@@ -47,6 +47,12 @@ public sealed class Cenario
     public required long Ida { get; init; }
     /// <summary>Um caminho salvo da ida à fazenda ("Sede do município", 25 km).</summary>
     public required long Caminho { get; init; }
+    /// <summary>Dez cochos de 0,85 m no pasto, com um problema em aberto (dois rachados, com foto).</summary>
+    public required long Estrutura { get; init; }
+    /// <summary>O problema dos cochos, com foto.</summary>
+    public required long Ocorrencia { get; init; }
+    /// <summary>Um trator da fazenda.</summary>
+    public required long Equipamento { get; init; }
     public required DateOnly Hoje { get; init; }
 
     public static async Task<Cenario> MontarAsync(ApiDeTeste api)
@@ -93,6 +99,14 @@ public sealed class Cenario
         var lancadas = await despesas.ListarAsync(fazenda);
         var despesa = lancadas.Single(d => !d.Despesa.EhDeslocamento).Despesa.Id;
         var ida = lancadas.Single(d => d.Despesa.EhDeslocamento).Despesa.Id;
+        var manutencao = new RepositorioManutencao(api.Fabrica);
+        var estrutura = await manutencao.CriarEstruturaAsync(fazenda, TipoEstrutura.Cocho, "Cochos do pasto", pasto, null, null, dono,
+            medidas: new MedidasEstrutura(10, 0.85m));
+        await manutencao.RegistrarOcorrenciaAsync(fazenda, estrutura, TipoOcorrencia.Problema, hoje.AddDays(-2), "Dois rachados", null, null,
+            new FotoRetorno("image/jpeg", FotoDeTeste), dono, quantidade: 2);
+        var ocorrencia = (await manutencao.OcorrenciasAsync(fazenda))[0].Id;
+        var equipamento = await new RepositorioDeslocamento(api.Fabrica).CadastrarEquipamentoAsync(fazenda, "Trator", TipoEquipamento.Trator, Combustivel.Diesel,
+            8, dono) ?? throw new InvalidOperationException("Equipamento não gravou.");
         var represa = Guid.NewGuid();
         await new RepositorioAgua(api.Fabrica).CadastrarAsync(fazenda, represa, "Represa do meio", pasto, 1500, 2.5m, 70, hoje.AddDays(-3), dono);
         await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
@@ -107,7 +121,8 @@ public sealed class Cenario
         {
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
             Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio, Compra = compra, Reserva = reserva, Protocolo = protocolo,
-            Custo = custo, Despesa = despesa, Ida = ida, Caminho = caminho.Id, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
+            Custo = custo, Despesa = despesa, Ida = ida, Caminho = caminho.Id, Estrutura = estrutura,
+            Ocorrencia = ocorrencia, Equipamento = equipamento, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
 
@@ -135,6 +150,9 @@ public sealed class Cenario
         "despesaId" => Despesa.ToString(CultureInfo.InvariantCulture),
         "idaId" => Ida.ToString(CultureInfo.InvariantCulture),
         "caminhoId" => Caminho.ToString(CultureInfo.InvariantCulture),
+        "estruturaId" => Estrutura.ToString(CultureInfo.InvariantCulture),
+        "ocorrenciaId" => Ocorrencia.ToString(CultureInfo.InvariantCulture),
+        "equipamentoId" => Equipamento.ToString(CultureInfo.InvariantCulture),
         "data" => Hoje.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
