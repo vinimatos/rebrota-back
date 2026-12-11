@@ -50,7 +50,7 @@
   diferença, sempre com o "O que é este número?" (`mudou.verdeExplica`). Área sempre em tarefas. Datas em ISO no
   JSON (`2026-12-08`); o front escreve por extenso ("8 de dezembro").
 - **Gravação responde `AvisoDto`** (título e resto do aviso do protótipo, `jaRegistrado` no reenvio, `id` do que
-  criou). Erros de campo com `Erros` (`new Erros().Se(...).Add(...)`, `Erros.Campo<T>(campo, mensagem)`); a chave sai
+  criou, `link` quando o aviso tinha botão). Erros de campo com `Erros` (`new Erros().Se(...).Add(...)`, `Erros.Campo<T>(campo, mensagem)`); a chave sai
   em camelCase, e item de lista como `nomes.{id}` ou `parteDoLote.{id}`.
 - **Número digitado vai como texto** ("2,5", como a pessoa escreveu) e é lido no handler (`Numeros.Ler` ou o leitor
   do Core): a mensagem de erro é a mesma do protótipo.
