@@ -19,6 +19,8 @@ public sealed class Cenario
     public required Guid Lote { get; init; }
     public required Guid LoteLeite { get; init; }
     public required Guid Represa { get; init; }
+    /// <summary>Um animal do lote de corte (brinco 101), pesado na balança.</summary>
+    public required Guid Animal { get; init; }
     /// <summary>O leite de anteontem do lote de leite.</summary>
     public required long Leite { get; init; }
     /// <summary>Uma venda do leite.</summary>
@@ -44,6 +46,10 @@ public sealed class Cenario
         var leite = (await repositorioLeite.DoDiaAsync(loteLeite, hoje.AddDays(-2)))!.Id;
         await repositorioLeite.LancarVendaAsync(fazenda, hoje.AddDays(-1), 900, 2250, "Laticínio da serra", dono);
         var vendaLeite = (await repositorioLeite.VendasAsync(fazenda))[0].Venda.Id;
+        var animais = new RepositorioAnimais(api.Fabrica);
+        var animal = await animais.CriarAsync(fazenda, lote, "101", SexoAnimal.Macho, "Nelore", hoje.AddYears(-2), dono)
+            ?? throw new InvalidOperationException("Animal não gravou.");
+        await animais.PesarAsync(fazenda, animal, hoje.AddDays(-1), 310, MetodoPesagem.Balanca, dono);
         var represa = Guid.NewGuid();
         await new RepositorioAgua(api.Fabrica).CadastrarAsync(fazenda, represa, "Represa do meio", pasto, 1500, 2.5m, 70, hoje.AddDays(-3), dono);
         await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
@@ -57,7 +63,7 @@ public sealed class Cenario
         return new Cenario
         {
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
-            Leite = leite, VendaLeite = vendaLeite,
+            Leite = leite, VendaLeite = vendaLeite, Animal = animal,
             Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
@@ -75,6 +81,7 @@ public sealed class Cenario
         "lancamentoId" => Leite.ToString(CultureInfo.InvariantCulture),
         "vendaLeiteId" => VendaLeite.ToString(CultureInfo.InvariantCulture),
         "represaId" => Represa.ToString(),
+        "animalId" => Animal.ToString(),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
         "de" => "medida",
