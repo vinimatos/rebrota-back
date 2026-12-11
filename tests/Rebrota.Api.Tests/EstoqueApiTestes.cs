@@ -1,0 +1,115 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Dapper;
+using Rebrota.Core.Dados;
+using Rebrota.Core.Dominio;
+
+namespace Rebrota.Api.Tests;
+
+/// <summary>O estoque: situação e filtro, lançamentos (reenvio, correção com a versão, exclusão lógica), mínimo, campo e calculadoras.</summary>
+[Collection(ColecaoApi.Nome)]
+public sealed class EstoqueApiTestes(ApiDeTeste api)
+{
+    private static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta) =>
+        await resposta.Content.ReadFromJsonAsync<JsonElement>(ApiDeTeste.Json);
+
+    private const string BoiForte = "racao|Boi Forte";
+
+    [FatoComApi]
+    public async Task Lancamentos_ReenvioCorrecaoComVersaoExclusaoEFiltro()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/estoque";
+
+        var tela = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
+        Assert.Equal(BoiForte, tela.GetProperty("situacao")[0].GetProperty("valor").GetString());
+        Assert.Equal(1, tela.GetProperty("lancamentos").GetArrayLength());
+        Assert.Equal($"/fazenda/{c.Fazenda}/estoque/compra/{c.Compra}", tela.GetProperty("lancamentos")[0].GetProperty("link").GetString());
+
+        var novaSaida = (await CorpoAsync(await cliente.GetAsync($"{rota}/movimentos/saida?produto=racao%7Cboi%20forte"))).GetProperty("data");
+        Assert.Equal(BoiForte, novaSaida.GetProperty("produto").GetString());
+        Assert.Equal(3, novaSaida.GetProperty("motivos").GetArrayLength());
+
+        var semProduto = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/movimentos/saida", new { kg = "50", motivo = "Perda", data = c.Hoje }));
+        Assert.True(semProduto.GetProperty("campos").TryGetProperty("produto", out _), semProduto.ToString());
+        var envio = Guid.NewGuid();
+        var saida = new { produto = BoiForte, kg = "50", motivo = "Perda", data = c.Hoje, envio };
+        var gravou = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/movimentos/saida", saida));
+        Assert.True(gravou.GetProperty("success").GetBoolean(), gravou.ToString());
+        Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/movimentos/saida", saida))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+
+        var compra = $"{rota}/movimentos/compra/{c.Compra}";
+        var aberta = (await CorpoAsync(await cliente.GetAsync(compra))).GetProperty("data");
+        Assert.Equal("1.000", aberta.GetProperty("kg").GetString());
+        var versao = aberta.GetProperty("versao").GetString();
+        var correcao = new { tipoProduto = "Racao", nome = "Boi Forte", kg = "1.200", valor = "2.400", data = c.Hoje.AddDays(-7), versao };
+        var corrigiu = await CorpoAsync(await cliente.PutAsJsonAsync(compra, correcao));
+        Assert.True(corrigiu.GetProperty("success").GetBoolean(), corrigiu.ToString());
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.PutAsJsonAsync(compra, correcao)).StatusCode);
+        Assert.Equal(1, (await CorpoAsync(await cliente.GetAsync(compra))).GetProperty("data").GetProperty("historico").GetArrayLength());
+
+        var filtrado = (await CorpoAsync(await cliente.GetAsync($"{rota}?tipo=saida"))).GetProperty("data");
+        Assert.Equal(1, filtrado.GetProperty("lancamentos").GetArrayLength());
+        Assert.Equal(50m, filtrado.GetProperty("kgSaidas").GetDecimal());
+        Assert.True(filtrado.GetProperty("filtro").GetProperty("comFiltro").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.OK, (await cliente.DeleteAsync(compra)).StatusCode);
+        Assert.True((await CorpoAsync(await cliente.GetAsync(compra))).GetProperty("data").GetProperty("soConsulta").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.PutAsJsonAsync(compra, correcao)).StatusCode);
+        Assert.Equal(1, (await CorpoAsync(await cliente.GetAsync($"{rota}?excluidos=true"))).GetProperty("data").GetProperty("lancamentos").GetArrayLength());
+    }
+
+    [FatoComApi]
+    public async Task Minimo_DefineTiraEProdutoDeForaE404()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/estoque/minimo";
+
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.PutAsJsonAsync(rota, new { produto = "racao|Outra", kg = "100" })).StatusCode);
+        var errado = await CorpoAsync(await cliente.PutAsJsonAsync(rota, new { produto = BoiForte }));
+        Assert.True(errado.GetProperty("campos").TryGetProperty("kg", out _), errado.ToString());
+        Assert.True((await CorpoAsync(await cliente.PutAsJsonAsync(rota, new { produto = BoiForte, kg = "300" }))).GetProperty("success").GetBoolean());
+        var tela = (await CorpoAsync(await cliente.GetAsync($"{rota}?produto={Uri.EscapeDataString(BoiForte)}"))).GetProperty("data");
+        Assert.Equal("300", tela.GetProperty("produtos")[0].GetProperty("kg").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync($"{rota}/tirar", new { produto = BoiForte })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.PostAsJsonAsync($"{rota}/tirar", new { produto = BoiForte })).StatusCode);
+    }
+
+    [FatoComApi]
+    public async Task Campo_ReservaCorteEstimativa_CalculadorasSoComDinheiro_Trilha()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var (_, suporte) = await api.PessoaAsync(Perfil.Admin, suporte: true);
+        var cliente = await api.EntrarAsync(suporte);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/estoque/campo";
+
+        var nova = await CorpoAsync(await cliente.PostAsJsonAsync(rota, new { tipo = "Capineira", nome = "Capineira do rio", area = c.Pasto, toneladas = "20" }));
+        Assert.True(nova.GetProperty("success").GetBoolean(), nova.ToString());
+        var envio = Guid.NewGuid();
+        var corte = new { kg = "800", data = c.Hoje, envio };
+        Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/{c.Reserva}/corte", corte))).GetProperty("success").GetBoolean());
+        Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/{c.Reserva}/corte", corte))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+        var tela = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
+        Assert.Equal(2, tela.GetProperty("reservas").GetArrayLength());
+        Assert.Contains(tela.GetProperty("reservas").EnumerateArray(), r => r.GetProperty("restaKg").GetDecimal() == 39200);
+        Assert.Equal(HttpStatusCode.BadRequest, (await cliente.PutAsJsonAsync($"{rota}/{c.Reserva}/estimativa", new { toneladas = "0" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await cliente.PutAsJsonAsync($"{rota}/{c.Reserva}/estimativa", new { toneladas = "35" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsync($"{rota}/{c.Reserva}/tirar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.PostAsync($"{rota}/{c.Reserva}/tirar", null)).StatusCode);
+
+        var calc = (await CorpoAsync(await cliente.GetAsync(
+            $"/api/v1/fazendas/{c.Fazenda}/estoque/calculadoras?silagemTarefas=10&silagemPorTarefa=8&palmaKgAnimal=20&produzirCusto=5000&produzirToneladas=20&comprarPrecoKg=0,40")))
+            .GetProperty("data");
+        Assert.Equal("42", calc.GetProperty("numeros").GetProperty("palmaAnimais").GetString());
+        Assert.NotEqual(JsonValueKind.Null, calc.GetProperty("silagem").ValueKind);
+        Assert.NotEqual(JsonValueKind.Null, calc.GetProperty("palma").ValueKind);
+        Assert.Equal(0.15m, calc.GetProperty("comprarProduzir").GetProperty("diferencaKg").GetDecimal());
+
+        await using var conexao = await api.Fabrica.AbrirAsync();
+        var trilha = (await conexao.QueryAsync<string>("SELECT descricao FROM evento_suporte WHERE usuario_id = @dono", new { dono = c.Dono })).ToList();
+        Assert.Contains(trilha, t => t.Contains("registrou um corte de palma ou capineira", StringComparison.Ordinal));
+    }
+}

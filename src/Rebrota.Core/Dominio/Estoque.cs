@@ -5,7 +5,8 @@ public sealed record ProdutoRacao(TipoSuplemento Tipo, string? Nome)
 {
     public string NomeNaTela => string.IsNullOrWhiteSpace(Nome) ? Tipo.Nome() : Nome.Trim();
 
-    /// <summary>A chave para juntar compras, contagens e o que os lotes comem (sem diferença de maiúscula ou espaço).</summary>
+    /// <summary>A chave para juntar compras, contagens e o que os lotes comem (sem diferença de maiúscula ou espaço). Não vai no JSON.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public (TipoSuplemento, string) Chave => (Tipo, (Nome ?? "").Trim().ToLowerInvariant());
 }
 
