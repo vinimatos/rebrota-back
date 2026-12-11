@@ -19,6 +19,10 @@ public sealed class Cenario
     public required Guid Lote { get; init; }
     public required Guid LoteLeite { get; init; }
     public required Guid Represa { get; init; }
+    /// <summary>O leite de anteontem do lote de leite.</summary>
+    public required long Leite { get; init; }
+    /// <summary>Uma venda do leite.</summary>
+    public required long VendaLeite { get; init; }
     /// <summary>Um "Isso bate?" do dono no pasto, com foto.</summary>
     public required long Retorno { get; init; }
     /// <summary>Uma medida da altura do capim no pasto, com foto.</summary>
@@ -35,7 +39,11 @@ public sealed class Cenario
         await gado.RegistrarPesagemAsync(lote, hoje.AddDays(-30), 290, 30, dono);
         await gado.RegistrarPesagemAsync(lote, hoje.AddDays(-1), 305, 30, dono);
         var loteLeite = await gado.CriarAsync(fazenda, "Vacas de leite", CategoriaLote.Vaca, 12, 420, caatinga, hoje.AddDays(-30), FinalidadeLote.Leite);
-        await new RepositorioLeite(api.Fabrica).LancarAsync(fazenda, loteLeite, hoje.AddDays(-2), 96, 12, dono);
+        var repositorioLeite = new RepositorioLeite(api.Fabrica);
+        await repositorioLeite.LancarAsync(fazenda, loteLeite, hoje.AddDays(-2), 96, 12, dono);
+        var leite = (await repositorioLeite.DoDiaAsync(loteLeite, hoje.AddDays(-2)))!.Id;
+        await repositorioLeite.LancarVendaAsync(fazenda, hoje.AddDays(-1), 900, 2250, "Laticínio da serra", dono);
+        var vendaLeite = (await repositorioLeite.VendasAsync(fazenda))[0].Venda.Id;
         var represa = Guid.NewGuid();
         await new RepositorioAgua(api.Fabrica).CadastrarAsync(fazenda, represa, "Represa do meio", pasto, 1500, 2.5m, 70, hoje.AddDays(-3), dono);
         await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
@@ -49,6 +57,7 @@ public sealed class Cenario
         return new Cenario
         {
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
+            Leite = leite, VendaLeite = vendaLeite,
             Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
@@ -62,6 +71,9 @@ public sealed class Cenario
         "fazendaId" => Fazenda.ToString(),
         "areaId" => Pasto.ToString(),
         "loteId" => Lote.ToString(),
+        "loteLeiteId" => LoteLeite.ToString(),
+        "lancamentoId" => Leite.ToString(CultureInfo.InvariantCulture),
+        "vendaLeiteId" => VendaLeite.ToString(CultureInfo.InvariantCulture),
         "represaId" => Represa.ToString(),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
