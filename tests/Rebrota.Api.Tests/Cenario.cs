@@ -1,3 +1,4 @@
+using System.Globalization;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
 using Rebrota.Core.Servicos;
@@ -18,6 +19,10 @@ public sealed class Cenario
     public required Guid Lote { get; init; }
     public required Guid LoteLeite { get; init; }
     public required Guid Represa { get; init; }
+    /// <summary>Um "Isso bate?" do dono no pasto, com foto.</summary>
+    public required long Retorno { get; init; }
+    /// <summary>Uma medida da altura do capim no pasto, com foto.</summary>
+    public required long MedidaCapim { get; init; }
     public required DateOnly Hoje { get; init; }
 
     public static async Task<Cenario> MontarAsync(ApiDeTeste api)
@@ -36,12 +41,20 @@ public sealed class Cenario
         await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
             [new ChuvaDia(hoje.AddDays(-20), 12), new ChuvaDia(hoje.AddDays(-10), 25.5)]);
         await new RepositorioChuva(api.Fabrica).GravarPluviometroAsync(fazenda, hoje.AddDays(-10), 22);
+        var retornos = new RepositorioRetornos(api.Fabrica);
+        var retorno = await retornos.ResponderAsync(pasto, dono, hoje, RespostaRetorno.NaoBate);
+        await retornos.ComplementarAsync(retorno, pasto, dono, "O capim está mais alto.", new FotoRetorno("image/jpeg", FotoDeTeste));
+        var medida = await new RepositorioCapim(api.Fabrica).RegistrarMedidaAsync(pasto, hoje.AddDays(-1), AlturaCapim.Joelho, lote,
+            new FotoRetorno("image/jpeg", FotoDeTeste), dono) ?? throw new InvalidOperationException("Medida do capim não gravou.");
         return new Cenario
         {
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
-            Represa = represa, Hoje = hoje,
+            Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
+
+    /// <summary>Os primeiros bytes de um JPEG: basta para a foto ir e voltar.</summary>
+    public static readonly byte[] FotoDeTeste = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46];
 
     /// <summary>O valor de cada parâmetro de rota nas rotas de leitura.</summary>
     public string Valor(string parametro) => parametro switch
@@ -50,7 +63,10 @@ public sealed class Cenario
         "areaId" => Pasto.ToString(),
         "loteId" => Lote.ToString(),
         "represaId" => Represa.ToString(),
-        "analiseId" or "retornoId" or "membroId" => "1",
+        "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
+        "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
+        "de" => "medida",
+        "analiseId" or "membroId" or "vedacaoId" => "1",
         "divisaoId" => Guid.Empty.ToString(),
         "passo" => "pesagem",
         _ => throw new InvalidOperationException($"Parâmetro de rota sem valor no cenário: {parametro}. Acrescente em Cenario.Valor."),

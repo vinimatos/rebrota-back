@@ -22,4 +22,16 @@ public abstract class RebrotaControllerBase(IMediator mediator) : ControllerBase
         var resultado = await Mediator.Send(pedido, cancelamento);
         return resultado.Success ? Ok(resultado) : BadRequest(resultado);
     }
+
+    /// <summary>
+    /// Um arquivo (foto): o próprio arquivo, guardado no aparelho por um dia (é privado: só quem vê a fazenda); sem ele,
+    /// o envelope com o erro (404).
+    /// </summary>
+    protected async Task<IActionResult> Arquivo(IRequest<BaseResult<Application.Dto.ArquivoDto>> pedido, CancellationToken cancelamento)
+    {
+        var resultado = await Mediator.Send(pedido, cancelamento);
+        if (!resultado.Success || resultado.Data is not { } arquivo) return BadRequest(resultado);
+        Response.Headers.CacheControl = "private, max-age=86400";
+        return File(arquivo.Conteudo, arquivo.Tipo, arquivo.Nome);
+    }
 }
