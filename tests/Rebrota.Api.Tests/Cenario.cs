@@ -51,6 +51,7 @@ public sealed class Cenario
         "loteId" => Lote.ToString(),
         "represaId" => Represa.ToString(),
         "analiseId" or "retornoId" or "membroId" => "1",
+        "divisaoId" => Guid.Empty.ToString(),
         "passo" => "pesagem",
         _ => throw new InvalidOperationException($"Parâmetro de rota sem valor no cenário: {parametro}. Acrescente em Cenario.Valor."),
     };

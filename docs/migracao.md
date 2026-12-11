@@ -22,6 +22,18 @@ mesmo banco durante a migração (as migrations são as mesmas, e o diário do D
 5. Upload (foto do retorno, KML, foto da melhoria): `multipart/form-data`, com os mesmos limites do protótipo.
 6. Marque a linha abaixo e anote a rota.
 
+### Do protótipo para a API (o que já ficou combinado)
+
+- **Fluxo em etapas** (separar pastos, tirar cerca, mudar cerca): cada etapa que só confere vira um `POST .../previa`
+  que devolve o que a tela mostra (partes, nomes sugeridos, lotes, mapa) sem gravar a fazenda; a gravação refaz a
+  conferência inteira. O que o protótipo guardava em campo escondido (a linha, os dois pastos) volta no corpo.
+- **`TempData.Avisar`** vira o `AvisoDto` da resposta (título, resto, `jaRegistrado`, destaque, `id`).
+- **Links**: onde a tela tinha link, a resposta traz o caminho da tela do front, igual ao do protótipo
+  (`/fazenda/{id}/agua`, `/lote/{id}`); o front decide como abrir.
+- **Mapa**: `JsonObject` pronto para o Leaflet (`DadosMapa`), com o GeoJSON do PostGIS.
+- **Serviços de tela** do protótipo (`Infraestrutura/*DaFazenda*`) que montam a resposta com vários repositórios
+  ficam em `Application/Servicos` (registrados sozinhos como scoped).
+
 ## Situação por área
 
 Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão, a consulta profissional e por fim a
@@ -30,7 +42,7 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 | # | Área do protótipo | Telas | Situação | Rotas |
 |---|---|---|---|---|
 | 0 | Conta (entrar, sair, senha) | 6 | **Feito** (entrar, renovar, sair, eu, senha). Falta: criar acesso (`Criacao`, com `LimiteCadastro`), preferências (`Index`) e o termo de uso (`Termo` + o bloqueio até aceitar) | `api/v1/auth/*` |
-| 1 | Fazenda: lista, detalhe, Meus pastos, "Isso bate?" | 16 | **Em andamento**: lista, detalhe, pastos e o retorno. Falta: comentário e foto do retorno, mapa (GeoJSON, `DadosMapa`), Início (`Index` + `ServicoPainelGerencial`), Água, represas, "O que mudou", dividir, juntar, mudar cerca, nomes, equipe, primeiros passos, menu | `api/v1/fazendas`, `.../{fazendaId}`, `.../pastos`, `.../pastos/{areaId}/retorno` |
+| 1 | Fazenda | 16 | **Feito**. O menu fica no front (sai do `AcessoDto`) | `api/v1/fazendas`, `.../{fazendaId}`, `.../inicio`, `.../mapa`, `.../pastos` (+ `mapa`, `{areaId}/retorno`, comentário, `mudou`, `nomes`, `medir`), `.../agua` (represas, ponto, qualidade, mapa para enviar), `.../dividir`, `.../divisoes/{id}/desfazer`, `.../juntar`, `.../mudar-cerca`, `.../equipe`, `.../dados`, `.../primeiros-passos` |
 | 2 | Área (detalhe, capim, vedação, saídas) | 4 | A fazer | |
 | 3 | Gado (lotes, pesagem, mudar, ração, escore, leite, reprodução…) | 25 | A fazer | |
 | 4 | Animal | 1 | A fazer | |

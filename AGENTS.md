@@ -49,6 +49,14 @@
   Exceção, por decisão do responsável: "O que mudou" mostra o verde medido nas duas fotos (0 a 1, duas casas) e a
   diferença, sempre com o "O que é este número?" (`mudou.verdeExplica`). Área sempre em tarefas. Datas em ISO no
   JSON (`2026-12-08`); o front escreve por extenso ("8 de dezembro").
+- **Gravação responde `AvisoDto`** (título e resto do aviso do protótipo, `jaRegistrado` no reenvio, `id` do que
+  criou). Erros de campo com `Erros` (`new Erros().Se(...).Add(...)`, `Erros.Campo<T>(campo, mensagem)`); a chave sai
+  em camelCase, e item de lista como `nomes.{id}` ou `parteDoLote.{id}`.
+- **Número digitado vai como texto** ("2,5", como a pessoa escreveu) e é lido no handler (`Numeros.Ler` ou o leitor
+  do Core): a mensagem de erro é a mesma do protótipo.
+- **Item da fazenda na rota ou no corpo** (área, represa, lote): `ItensDaFazenda` (nulo → 404). Rótulos dos enums para
+  o front em `GET api/v1/textos/rotulos`; as frases em `GET api/v1/textos`.
+- **Sem tupla nem delegate na resposta** (o teste de arquitetura percorre os DTOs): use um record.
 - **Enums no JSON** como o banco grava: minúsculas com sublinhado (`.Banco()`: `nao_bate`, `sem_dados`). Selo vai
   com código e texto (`SeloDto`): cor nunca é o único sinal.
 - **Banco:** SQL explícito com parâmetros. Geometria em EPSG:4674; GeoJSON sai do PostGIS (`ST_AsGeoJSON`); área
