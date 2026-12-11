@@ -53,6 +53,10 @@ public sealed class Cenario
     public required long Ocorrencia { get; init; }
     /// <summary>Um trator da fazenda.</summary>
     public required long Equipamento { get; init; }
+    /// <summary>Uma balança nova planejada em "Melhorias e obras", com uma foto.</summary>
+    public required long Melhoria { get; init; }
+    /// <summary>A foto da balança.</summary>
+    public required long FotoDaObra { get; init; }
     public required DateOnly Hoje { get; init; }
 
     public static async Task<Cenario> MontarAsync(ApiDeTeste api)
@@ -107,6 +111,10 @@ public sealed class Cenario
         var ocorrencia = (await manutencao.OcorrenciasAsync(fazenda))[0].Id;
         var equipamento = await new RepositorioDeslocamento(api.Fabrica).CadastrarEquipamentoAsync(fazenda, "Trator", TipoEquipamento.Trator, Combustivel.Diesel,
             8, dono) ?? throw new InvalidOperationException("Equipamento não gravou.");
+        var melhorias = new RepositorioMelhorias(api.Fabrica);
+        var melhoria = await melhorias.CriarAsync(fazenda, TipoMelhoria.Balanca, "Balança nova", dono, null);
+        await melhorias.GuardarFotoAsync(fazenda, melhoria, new FotoRetorno("image/jpeg", FotoDeTeste), "Onde vai ficar", dono, null);
+        var fotoDaObra = (await melhorias.FotosAsync(fazenda, melhoria))[0].Id;
         var represa = Guid.NewGuid();
         await new RepositorioAgua(api.Fabrica).CadastrarAsync(fazenda, represa, "Represa do meio", pasto, 1500, 2.5m, 70, hoje.AddDays(-3), dono);
         await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
@@ -122,7 +130,8 @@ public sealed class Cenario
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
             Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio, Compra = compra, Reserva = reserva, Protocolo = protocolo,
             Custo = custo, Despesa = despesa, Ida = ida, Caminho = caminho.Id, Estrutura = estrutura,
-            Ocorrencia = ocorrencia, Equipamento = equipamento, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
+            Ocorrencia = ocorrencia, Equipamento = equipamento, Melhoria = melhoria,
+            FotoDaObra = fotoDaObra, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
 
@@ -153,11 +162,13 @@ public sealed class Cenario
         "estruturaId" => Estrutura.ToString(CultureInfo.InvariantCulture),
         "ocorrenciaId" => Ocorrencia.ToString(CultureInfo.InvariantCulture),
         "equipamentoId" => Equipamento.ToString(CultureInfo.InvariantCulture),
+        "melhoriaId" => Melhoria.ToString(CultureInfo.InvariantCulture),
+        "fotoDaObraId" => FotoDaObra.ToString(CultureInfo.InvariantCulture),
         "data" => Hoje.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
         "de" => "medida",
-        "analiseId" or "modeloId" or "membroId" or "conferenciaId" or "estacaoId" or "exameId" or "vedacaoId" or "pesagemId" or "escoreId" or "suplementoId" => "1",
+        "analiseId" or "modeloId" or "membroId" or "conferenciaId" or "estacaoId" or "exameId" or "vedacaoId" or "pesagemId" or "escoreId" or "suplementoId" or "itemId" => "1",
         "divisaoId" => Guid.Empty.ToString(),
         "passo" => "pesagem",
         _ => throw new InvalidOperationException($"Parâmetro de rota sem valor no cenário: {parametro}. Acrescente em Cenario.Valor."),
