@@ -82,6 +82,7 @@ public sealed class Cenario
         "vendaLeiteId" => VendaLeite.ToString(CultureInfo.InvariantCulture),
         "represaId" => Represa.ToString(),
         "animalId" => Animal.ToString(),
+        "data" => Hoje.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
         "de" => "medida",
