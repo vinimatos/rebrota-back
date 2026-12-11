@@ -70,17 +70,18 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 
 ## Onde paramos (para retomar em outra conversa)
 
-Situação em 11 de dezembro de 2026, branch `claude/intelligent-thompson-jl9697`:
+Situação em 11 de dezembro de 2026, branch `claude/kind-wright-lxy7aj` (a partir do main com o PR 1):
 
-- **Feito:** Fazenda, Área e Gado inteiros (45 das 217 telas, quase todo o uso do produtor no campo) e o básico da
-  Conta (entrar, renovar, sair, eu, senha).
-- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 56 testes passando;
-  `tests/Rebrota.Core.Tests` com 1326 passando (208 pulados: os que pedem banco).
-- **Próxima área:** 4 (Animal: `Pages/Animal/Detalhe` do protótipo, com pesar, editar e tirar; trilhas "pesou um
-  animal", "corrigiu o cadastro de um animal" e "tirou um animal do cadastro"). Depois seguir a tabela: Chuva, Saúde,
-  Estoque, Manejo, Calendário/Histórico/Notificações, Custos, Manutenção/Melhorias, Autonomia/Simulador/Mercado,
-  Confinamento, Crédito, Cadastro pelo CAR, Consulta, Admin e Suporte. Também faltam, na Conta, criar acesso,
-  preferências e o termo de uso; e as rotinas e os `HttpClient` (abaixo).
+- **Feito:** as áreas 0 a 10 da tabela (Conta básica, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
+  Calendário/Histórico/Notificações e Custos).
+- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 76 testes passando;
+  `tests/Rebrota.Core.Tests` com 1534 passando (com o banco de teste ligado, nenhum pulado).
+- **Próxima área:** 11 (Manutenção e Melhorias: `Pages/Manutencao` e `Pages/Melhorias` do protótipo; as trilhas de
+  Melhorias estão no `OQueFez` do `FiltroSoLeitura`; as da Manutenção não têm nome lá e ganham texto próprio). Depois
+  seguir a tabela: Autonomia/Simulador/Mercado, Confinamento, Crédito, Cadastro pelo CAR, Consulta, Admin e Suporte.
+  Também faltam, na Conta, criar acesso, preferências e o termo de uso; e as rotinas e os `HttpClient` (abaixo).
+- **Ficou para o Crédito (14) e a Consulta (16):** responder ao relatório do CAR (`/notificacoes/car/{envio}`) e ao
+  pedido de dados (`/notificacoes/dados/{pedido}`); o sino já lista os dois com o link.
 
 Para retomar:
 
