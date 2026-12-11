@@ -80,7 +80,7 @@ public sealed class AcessoFazendaFilter(AcessoFazendaAttribute regra, Repositori
         {
             var dono = fazenda.DonoNome ?? "o produtor";
             await suporte.RegistrarAsync(usuario.Nome, fazenda.UsuarioId,
-                $"{fazenda.Nome}, em nome de {dono}: {regra.Trilha ?? "gravou na fazenda"}.", CancellationToken.None);
+                $"{fazenda.Nome}, em nome de {dono}: {contexto.TrilhaDetalhada ?? regra.Trilha ?? "gravou na fazenda"}.", CancellationToken.None);
         }
     }
 

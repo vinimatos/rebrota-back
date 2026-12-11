@@ -66,7 +66,7 @@ public sealed class Cenario
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
         "de" => "medida",
-        "analiseId" or "membroId" or "vedacaoId" => "1",
+        "analiseId" or "membroId" or "vedacaoId" or "pesagemId" or "escoreId" or "suplementoId" => "1",
         "divisaoId" => Guid.Empty.ToString(),
         "passo" => "pesagem",
         _ => throw new InvalidOperationException($"Parâmetro de rota sem valor no cenário: {parametro}. Acrescente em Cenario.Valor."),

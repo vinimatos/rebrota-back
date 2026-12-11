@@ -34,5 +34,11 @@ public sealed class ContextoDaFazenda
     /// <summary>Nome do dono quando o suporte grava em nome dele; nulo nos outros casos.</summary>
     public string? EmNomeDe => Acesso.EmNomeDoDono ? Fazenda.DonoNome ?? "o produtor" : null;
 
+    /// <summary>
+    /// O que foi feito, com o detalhe que só o handler sabe ("apagou de vez o lote Garrotes, com 3 pesagens"): troca o
+    /// texto fixo da <see cref="AcessoFazendaAttribute.Trilha"/> na trilha do suporte.
+    /// </summary>
+    public string? TrilhaDetalhada { get; set; }
+
     internal void Definir(Fazenda fazenda, AcessoNaFazenda acesso) => (_fazenda, _acesso) = (fazenda, acesso);
 }

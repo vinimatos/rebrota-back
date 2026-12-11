@@ -44,7 +44,7 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 | 0 | Conta (entrar, sair, senha) | 6 | **Feito** (entrar, renovar, sair, eu, senha). Falta: criar acesso (`Criacao`, com `LimiteCadastro`), preferências (`Index`) e o termo de uso (`Termo` + o bloqueio até aceitar) | `api/v1/auth/*` |
 | 1 | Fazenda | 16 | **Feito**. O menu fica no front (sai do `AcessoDto`) | `api/v1/fazendas`, `.../{fazendaId}`, `.../inicio`, `.../mapa`, `.../pastos` (+ `mapa`, `{areaId}/retorno`, comentário, `mudou`, `nomes`, `medir`), `.../agua` (represas, ponto, qualidade, mapa para enviar), `.../dividir`, `.../divisoes/{id}/desfazer`, `.../juntar`, `.../mudar-cerca`, `.../equipe`, `.../dados`, `.../primeiros-passos` |
 | 2 | Área (detalhe, capim, vedação, saídas) | 4 | **Feito** | `.../{fazendaId}/areas/{areaId}` (+ `retornos/{id}/foto`, `capim/medidas`, `capim/cortes`, `capim/usar-corte`, `capim/fotos/{de}/{id}`, `vedacao`, `vedacao/{id}/liberar|cancelar`, `saidas`) |
-| 3 | Gado (lotes, pesagem, mudar, ração, escore, leite, reprodução…) | 25 | A fazer | |
+| 3 | Gado (lotes, pesagem, mudar, ração, escore, leite, reprodução…) | 25 | **Em andamento**: rebanho, cadastrar, ficha do lote (com "Quanto o lote vai dar" já em frases), editar, encerrar, apagar de vez (suporte), mudar, pesagem e o que se apaga na ficha. Falta: ração, escore, água do lote, animais, comparar, conta, compra, suplemento, venda, vendas, leite (lançar, vender, vendas), famacha, reprodução (estação, diagnóstico), guia | `.../gado`, `.../gado/novo`, `.../lotes`, `.../lotes/{loteId}` (+ `editar`, `encerrar`, `apagar-de-vez`, `mudar`, `pesagem`, `pesagens`, `escores/{id}`, `comida/{id}`) |
 | 4 | Animal | 1 | A fazer | |
 | 5 | Chuva | 2 | A fazer | |
 | 6 | Saúde | 3 | A fazer | |
