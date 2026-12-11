@@ -12,3 +12,6 @@ public sealed record ObterFazendaQuery : IRequest<BaseResult<FazendaDto>>;
 
 /// <summary>"Meus pastos": a situação de cada área (sem as represas), o que pede mais atenção primeiro.</summary>
 public sealed record ListarPastosQuery : IRequest<BaseResult<PastosDto>>;
+
+/// <summary>O Início da fazenda: visão geral, painel, o que merece atenção, pastos, água, chuva, rebanho e mercado.</summary>
+public sealed record InicioQuery : IRequest<BaseResult<InicioDto>>;

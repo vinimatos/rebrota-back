@@ -1,0 +1,56 @@
+using Rebrota.Core.Dados;
+using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
+
+namespace Rebrota.Api.Tests;
+
+/// <summary>
+/// Uma fazenda com um pouco de tudo, para chamar as rotas com dado de verdade: dois pastos, um lote de corte pesado, um
+/// lote de leite, uma represa e chuva. Cada área migrada acrescenta aqui o que as rotas dela leem.
+/// </summary>
+public sealed class Cenario
+{
+    public required Guid Dono { get; init; }
+    public required string LoginDono { get; init; }
+    public required Guid Fazenda { get; init; }
+    public required Guid Pasto { get; init; }
+    public required Guid Caatinga { get; init; }
+    public required Guid Lote { get; init; }
+    public required Guid LoteLeite { get; init; }
+    public required Guid Represa { get; init; }
+    public required DateOnly Hoje { get; init; }
+
+    public static async Task<Cenario> MontarAsync(ApiDeTeste api)
+    {
+        var (dono, login) = await api.PessoaAsync();
+        var (fazenda, pasto, caatinga) = await api.FazendaAsync(dono);
+        var hoje = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("America/Bahia")).DateTime);
+        var gado = new RepositorioGado(api.Fabrica);
+        var lote = await gado.CriarAsync(fazenda, "Garrotes", CategoriaLote.Garrote, 30, 280, pasto, hoje.AddDays(-60));
+        await gado.RegistrarPesagemAsync(lote, hoje.AddDays(-30), 290, 30, dono);
+        await gado.RegistrarPesagemAsync(lote, hoje.AddDays(-1), 305, 30, dono);
+        var loteLeite = await gado.CriarAsync(fazenda, "Vacas de leite", CategoriaLote.Vaca, 12, 420, caatinga, hoje.AddDays(-30), FinalidadeLote.Leite);
+        await new RepositorioLeite(api.Fabrica).LancarAsync(fazenda, loteLeite, hoje.AddDays(-2), 96, 12, dono);
+        var represa = Guid.NewGuid();
+        await new RepositorioAgua(api.Fabrica).CadastrarAsync(fazenda, represa, "Represa do meio", pasto, 1500, 2.5m, 70, hoje.AddDays(-3), dono);
+        await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
+            [new ChuvaDia(hoje.AddDays(-20), 12), new ChuvaDia(hoje.AddDays(-10), 25.5)]);
+        await new RepositorioChuva(api.Fabrica).GravarPluviometroAsync(fazenda, hoje.AddDays(-10), 22);
+        return new Cenario
+        {
+            Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
+            Represa = represa, Hoje = hoje,
+        };
+    }
+
+    /// <summary>O valor de cada parâmetro de rota nas rotas de leitura.</summary>
+    public string Valor(string parametro) => parametro switch
+    {
+        "fazendaId" => Fazenda.ToString(),
+        "areaId" => Pasto.ToString(),
+        "loteId" => Lote.ToString(),
+        "represaId" => Represa.ToString(),
+        "analiseId" => "1",
+        _ => throw new InvalidOperationException($"Parâmetro de rota sem valor no cenário: {parametro}. Acrescente em Cenario.Valor."),
+    };
+}

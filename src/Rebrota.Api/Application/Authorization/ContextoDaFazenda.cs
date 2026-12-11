@@ -17,5 +17,22 @@ public sealed class ContextoDaFazenda
 
     public AcessoNaFazenda Acesso => _acesso ?? throw new InvalidOperationException("Rota sem [AcessoFazenda]: a fazenda não foi conferida.");
 
+    public Guid Id => Fazenda.Id;
+
+    /// <summary>Vê os dados do produtor (gado, estoque, custos): dono, equipe e suporte; o administrador comum não.</summary>
+    public bool VeGado => Acesso.VeDadosDoProdutor;
+
+    /// <summary>Só lê (o administrador comum vendo como o produtor): a resposta esconde as ações de gravar.</summary>
+    public bool SoLeitura => !Acesso.Grava;
+
+    /// <summary>O vaqueiro: sem preço, custo, venda ou conta.</summary>
+    public bool SemDinheiro => Acesso.SemDinheiro;
+
+    /// <summary>Vê dinheiro: vê os dados do produtor e não é vaqueiro.</summary>
+    public bool VeDinheiro => VeGado && !SemDinheiro;
+
+    /// <summary>Nome do dono quando o suporte grava em nome dele; nulo nos outros casos.</summary>
+    public string? EmNomeDe => Acesso.EmNomeDoDono ? Fazenda.DonoNome ?? "o produtor" : null;
+
     internal void Definir(Fazenda fazenda, AcessoNaFazenda acesso) => (_fazenda, _acesso) = (fazenda, acesso);
 }

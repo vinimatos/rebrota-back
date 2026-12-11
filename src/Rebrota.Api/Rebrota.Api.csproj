@@ -12,10 +12,12 @@
     <!-- Comentários XML vão para o Swagger (o front lê a descrição de cada rota) -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!--
-      CS1591: nem todo tipo público precisa de comentário. CA1000 e CA1716: o padrão do ClinicCloud
-      (BaseResult<T>.CreateSuccess/CreateFailure e a pasta Shared) é mantido de propósito.
+      CS1591: nem todo tipo público precisa de comentário; CS1572/CS1573/CS1734: o comentário pode explicar só os
+      parâmetros que pedem explicação (como no protótipo). CA1000 e CA1716: o padrão do ClinicCloud
+      (BaseResult<T>.CreateSuccess/CreateFailure e a pasta Shared) é mantido de propósito. CA1725: o handler chama o
+      token de "cancelamento", como o Core, em vez do nome da interface do MediatR.
     -->
-    <NoWarn>$(NoWarn);CS1591;CA1000;CA1716</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;CS1572;CS1573;CS1734;CA1000;CA1716;CA1725</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

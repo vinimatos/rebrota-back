@@ -71,4 +71,56 @@ public class ArquiteturaTestes
                 Assert.True(regra.Uso != UsoDaFazenda.Gravar, $"{Rota(a)} só lê, mas pede Uso = Gravar.");
         }
     }
+
+    /// <summary>
+    /// O JSON não leva tupla (sai sem os nomes, ou vazia) nem delegate: toda resposta é feita de records e tipos simples.
+    /// Percorre o tipo de cada rota, propriedade por propriedade.
+    /// </summary>
+    [Fact]
+    public void Resposta_SemTuplaNemDelegate()
+    {
+        var problemas = new List<string>();
+        var vistos = new HashSet<Type>();
+        foreach (var a in Acoes())
+            Percorrer(Desembrulhar(a.Acao.ReturnType), Rota(a), problemas, vistos);
+        Assert.True(problemas.Count == 0, "Tipos que não viram JSON direito:\n" + string.Join("\n", problemas.Distinct()));
+    }
+
+    private static Type Desembrulhar(Type tipo)
+    {
+        while (tipo.IsGenericType && tipo.GetGenericTypeDefinition() is var g
+               && (g == typeof(Task<>) || g == typeof(ActionResult<>)))
+            tipo = tipo.GetGenericArguments()[0];
+        return tipo;
+    }
+
+    private static void Percorrer(Type tipo, string caminho, List<string> problemas, HashSet<Type> vistos)
+    {
+        if (Nullable.GetUnderlyingType(tipo) is { } baixo) tipo = baixo;
+        if (tipo.IsPrimitive || tipo.IsEnum || tipo == typeof(string) || tipo == typeof(decimal) || tipo == typeof(Guid)
+            || tipo == typeof(DateOnly) || tipo == typeof(DateTime) || tipo == typeof(DateTimeOffset) || tipo == typeof(TimeOnly)
+            || tipo == typeof(TimeSpan) || tipo == typeof(object) || typeof(System.Text.Json.Nodes.JsonNode).IsAssignableFrom(tipo)
+            || typeof(IActionResult).IsAssignableFrom(tipo))
+            return;
+        if (tipo.FullName?.StartsWith("System.ValueTuple", StringComparison.Ordinal) == true
+            || tipo.FullName?.StartsWith("System.Tuple", StringComparison.Ordinal) == true
+            || typeof(Delegate).IsAssignableFrom(tipo))
+        {
+            problemas.Add($"{caminho}: {tipo.Name}");
+            return;
+        }
+        if (!vistos.Add(tipo)) return;
+        if (tipo.IsArray) { Percorrer(tipo.GetElementType()!, caminho + "[]", problemas, vistos); return; }
+        if (tipo.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(tipo))
+        {
+            foreach (var arg in tipo.GetGenericArguments()) Percorrer(arg, caminho + "[]", problemas, vistos);
+            return;
+        }
+        foreach (var p in tipo.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (p.GetIndexParameters().Length > 0 || p.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>() is not null) continue;
+            if (p.Name == "EqualityContract") continue;
+            Percorrer(p.PropertyType, $"{caminho} → {tipo.Name}.{p.Name}", problemas, vistos);
+        }
+    }
 }

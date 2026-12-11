@@ -158,8 +158,16 @@ public static class DependencyInjectionConfig
         services.AddSingleton<Relogio>();
         services.AddScoped<IUsuarioAtual, UsuarioAtual>();
         services.AddScoped<ContextoDaFazenda>();
+        services.AddScoped<ItensDaFazenda>();
         services.AddSingleton<ServicoTokens>();
         services.AddScoped<SessoesDaConta>();
+        // As montagens das telas (juntam repositórios e regras do Core): uma por requisição
+        foreach (var tipo in typeof(DependencyInjectionConfig).Assembly.GetTypes().Where(t =>
+                     t.Namespace == "Rebrota.Api.Application.Servicos" && t is { IsClass: true, IsAbstract: false, IsPublic: true }
+                     && !t.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false)
+                     && t.GetMethod("<Clone>$") is null && t.GetConstructors().Any(c => c.GetParameters().Length > 0)))
+            services.AddScoped(tipo);
+        services.AddScoped<ComparacaoDaFazenda>();
         return services;
     }
 }

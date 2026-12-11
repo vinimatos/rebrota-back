@@ -25,6 +25,21 @@ public sealed class FazendasController(IMediator mediator) : RebrotaControllerBa
     public Task<ActionResult<BaseResult<FazendaDto>>> Obter(Guid fazendaId, CancellationToken cancelamento) =>
         Responder(new ObterFazendaQuery(), cancelamento);
 
+    /// <summary>
+    /// O Início: o alto (números grandes, atenção, financeiro), o painel por grupo e "O que merece sua atenção?", cada
+    /// linha com a tela que abre. Quem vê o gado também guarda a autonomia do dia (para comparar depois).
+    /// </summary>
+    [HttpGet("{fazendaId:guid}/inicio")]
+    [AcessoFazenda(UsoDaFazenda.Ler)]
+    public Task<ActionResult<BaseResult<InicioDto>>> Inicio(Guid fazendaId, CancellationToken cancelamento) =>
+        Responder(new InicioQuery(), cancelamento);
+
+    /// <summary>"Mapa para enviar": a fazenda como está dividida hoje, para a imagem e o PDF montados no aparelho.</summary>
+    [HttpGet("{fazendaId:guid}/mapa")]
+    [AcessoFazenda(UsoDaFazenda.Ler)]
+    public Task<ActionResult<BaseResult<MapaParaEnviarDto>>> Mapa(Guid fazendaId, CancellationToken cancelamento) =>
+        Responder(new MapaParaEnviarQuery(), cancelamento);
+
     /// <summary>"Meus pastos": a situação de cada área, o que pede mais atenção primeiro.</summary>
     [HttpGet("{fazendaId:guid}/pastos")]
     [AcessoFazenda(UsoDaFazenda.Ler)]
