@@ -62,6 +62,14 @@ public sealed class RepositorioReproducao(FabricaConexao fabrica)
         }
     }
 
+    /// <summary>Este envio já marcou uma estação (o reenvio do celular é conferido antes, para não cruzar com ela mesma).</summary>
+    public async Task<bool> EstacaoJaGravadaAsync(Guid fazendaId, Guid envio, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return await conexao.ExecuteScalarAsync<bool>(
+            "SELECT EXISTS (SELECT 1 FROM estacao_monta WHERE fazenda_id = @fazendaId AND envio = @envio)", new { fazendaId, envio });
+    }
+
     /// <summary>Corrige as datas no lugar. Falso: não é da fazenda, cruza com outra ou deixaria um exame antes do tempo.</summary>
     public async Task<bool> CorrigirEstacaoAsync(Guid fazendaId, long id, DateOnly inicio, DateOnly fim, CancellationToken cancelamento = default)
     {
