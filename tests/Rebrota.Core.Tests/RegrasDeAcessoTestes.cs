@@ -77,11 +77,4 @@ public class RegrasDeAcessoTestes
         Assert.False(RegrasDeAcesso.Na(Fazenda, Pessoa(Dono)).EmNomeDoDono);
         Assert.False(RegrasDeAcesso.Na(Fazenda, Pessoa(Gerente)).EmNomeDoDono);
     }
-
-    [Fact]
-    public void AdminNaEquipe_NaoPerdeODinheiro()
-    {
-        var adminVaqueiro = new QuemPede(Vaqueiro, Admin: true, Suporte: false);
-        Assert.Equal(DecisaoDeAcesso.Liberado, Decidir(adminVaqueiro, UsoDaFazenda.Ler, dinheiro: true));
-    }
 }

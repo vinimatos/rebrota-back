@@ -1,0 +1,66 @@
+# Esteira da API: compila (avisos são erros) e roda todos os testes, inclusive os que usam o banco
+# (PostgreSQL + PostGIS, o mesmo do Neon), e confere o Dockerfile.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      banco:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: rebrota
+          POSTGRES_PASSWORD: rebrota_dev
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U rebrota"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      REBROTA_TESTE_BANCO: Host=localhost;Username=rebrota;Password=rebrota_dev;Database=postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Compilar
+        run: dotnet build Rebrota.slnx -c Release "/p:VersaoSha=${GITHUB_SHA::7}"
+
+      - name: Testar
+        run: dotnet test Rebrota.slnx -c Release --no-build --logger "console;verbosity=normal"
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir a imagem (sem publicar)
+        run: docker build --build-arg "VERSAO_SHA=${GITHUB_SHA::7}" -t rebrota-api:ci .

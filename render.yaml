@@ -1,0 +1,34 @@
+# Blueprint do Render: a API (Docker). O banco fica no Neon, fora do Render.
+# No painel do Render: New → Blueprint → escolha este repositório.
+#
+# Os serviços do pipeline (pasto-recortes, pasto-carga-sigmine e pasto-job-satelite) continuam no blueprint do
+# protótipo (pasto-satelite) até a virada: dois blueprints com os mesmos crons rodariam o job duas vezes no mesmo
+# banco. Na virada, eles passam para cá (ver docs/migracao.md).
+
+services:
+  - type: web
+    name: rebrota-api
+    runtime: docker
+    # Starter: não dorme sem uso (o gratuito leva cerca de um minuto para acordar)
+    plan: 0.5c-512mb
+    # Virginia: a mesma região do banco no Neon (AWS us-east-1)
+    region: virginia
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /saude
+    envVars:
+      # Connection string do Neon (postgresql://…?sslmode=require). O Render pede o valor na criação; nunca no repositório.
+      - key: ConnectionStrings__Rebrota
+        sync: false
+      # Chave do token de acesso: o Render gera uma aleatória. Trocar a chave derruba todos os tokens de acesso (o app
+      # renova sozinho com o token de renovação, que não depende dela).
+      - key: Tokens__Chave
+        generateValue: true
+      # Endereços do front (web) e do app (Capacitor), separados por vírgula
+      - key: Cors__Origens
+        sync: false
+      # Licença do MediatR (comercial; gratuita para empresa pequena). Sem ela, funciona e avisa no log.
+      - key: MediatR__LicenseKey
+        sync: false
+      - key: Sistema__FusoHorario
+        value: America/Bahia
