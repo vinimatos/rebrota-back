@@ -37,6 +37,8 @@ public sealed class Cenario
     public required long Compra { get; init; }
     /// <summary>Uma reserva de palma no campo (40 t).</summary>
     public required long Reserva { get; init; }
+    /// <summary>Um protocolo de adaptação "Ração da engorda" (duas semanas).</summary>
+    public required long Protocolo { get; init; }
     public required DateOnly Hoje { get; init; }
 
     public static async Task<Cenario> MontarAsync(ApiDeTeste api)
@@ -70,6 +72,8 @@ public sealed class Cenario
         var campo = new RepositorioVendaEComida(api.Fabrica);
         await campo.CriarReservaAsync(fazenda, TipoReserva.Palma, "Palmal da sede", null, 40, hoje.AddDays(-30), dono);
         var reserva = (await campo.ReservasAsync(fazenda))[0].Id;
+        var protocolo = await new RepositorioProtocolo(api.Fabrica).CriarAsync(fazenda, "Ração da engorda", FaseProtocolo.Engorda,
+            [new SemanaProtocolo(1, 0.3m, 0.5m), new SemanaProtocolo(2, 0.8m, 0.8m)], dono) ?? throw new InvalidOperationException("Protocolo não gravou.");
         var represa = Guid.NewGuid();
         await new RepositorioAgua(api.Fabrica).CadastrarAsync(fazenda, represa, "Represa do meio", pasto, 1500, 2.5m, 70, hoje.AddDays(-3), dono);
         await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
@@ -83,7 +87,7 @@ public sealed class Cenario
         return new Cenario
         {
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
-            Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio, Compra = compra, Reserva = reserva,
+            Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio, Compra = compra, Reserva = reserva, Protocolo = protocolo,
             Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
@@ -107,11 +111,12 @@ public sealed class Cenario
         "tipo" => "compra",
         "movimentoId" => Compra.ToString(CultureInfo.InvariantCulture),
         "reservaId" => Reserva.ToString(CultureInfo.InvariantCulture),
+        "protocoloId" => Protocolo.ToString(CultureInfo.InvariantCulture),
         "data" => Hoje.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
         "de" => "medida",
-        "analiseId" or "membroId" or "conferenciaId" or "estacaoId" or "exameId" or "vedacaoId" or "pesagemId" or "escoreId" or "suplementoId" => "1",
+        "analiseId" or "modeloId" or "membroId" or "conferenciaId" or "estacaoId" or "exameId" or "vedacaoId" or "pesagemId" or "escoreId" or "suplementoId" => "1",
         "divisaoId" => Guid.Empty.ToString(),
         "passo" => "pesagem",
         _ => throw new InvalidOperationException($"Parâmetro de rota sem valor no cenário: {parametro}. Acrescente em Cenario.Valor."),
