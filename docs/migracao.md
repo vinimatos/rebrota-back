@@ -53,7 +53,7 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 | 3 | Gado (lotes, pesagem, mudar, ração, escore, leite, reprodução…) | 25 | **Feito**: rebanho, cadastrar, ficha do lote (com "Quanto o lote vai dar" já em frases), editar, encerrar, apagar de vez (suporte), mudar, pesagem e o que se apaga na ficha; o que ele come (começar, trocar, corrigir), nota do corpo, água do lote, cor do olho (Famacha; o lote que não é de cabras ou ovelhas abre com `temFamacha` falso em vez de 404), raça e fase das fêmeas, animais pelo brinco (cadastrar, média do dia como pesagem), a folha da guia de trânsito e a reprodução (estação de monta, diagnóstico, anular exame; o reenvio de "marcar estação" agora é conferido antes da validação, que no protótipo o recusava por cruzar com ela mesma). a compra e as metas do lote (grava com `envio`, corrige com a `versao`, 409 se outro corrigiu antes) e "É uma boa compra?" (GET que não grava; os erros vêm dentro do `data`, só para o que foi escrito errado). "Vender, segurar ou confinar?" (a comparação e a conta inteira do técnico saem prontas em `ComparacaoDto`, para o confinamento e o Mercado usarem também), "O suplemento se paga?", vender (parte, todos, carência, engorda que encerra com o link) e vendas com a margem; o leite do dia do lote (o vaqueiro lança; lança, corrige com a `versao` e exclui de forma lógica, com o rastro em `AlteracaoDto`) e o leite da fazenda com as vendas do leite (tela de dinheiro) | `.../gado`, `.../gado/novo`, `.../lotes`, `.../lotes/{loteId}` (+ `editar`, `encerrar`, `apagar-de-vez`, `mudar`, `pesagem`, `pesagens`, `escores/{id}`, `comida/{id}`, `racao`, `escore`, `agua`, `famacha`, `detalhe`, `animais`, `animais/media`, `guia`), `.../gado/reproducao` (+ `estacao`, `estacoes`, `diagnostico`, `exames`), `.../lotes/{loteId}/conta`, `.../gado/compra`, `.../lotes/{loteId}/comparar`, `.../gado/suplemento`, `.../lotes/{loteId}/venda`, `.../lotes/{loteId}/vendas`, `.../gado/vendas`, `.../lotes/{loteLeiteId}/leite` (+ `{lancamentoId}`), `.../leite`, `.../leite/vendas` (+ `nova`, `{vendaLeiteId}`) |
 | 4 | Animal | 1 | **Feito**: a ficha (cadastro, idade, pesagens com o método, a última que vale), pesar (com `envio`; corrigir guarda a antiga, que sai das contas), corrigir o cadastro (também o lote) e tirar do cadastro (quem saiu abre só para consulta) | `.../{fazendaId}/animais/{animalId}` (+ `pesagens`, `saida`; `PUT` corrige o cadastro) |
 | 5 | Chuva | 2 | **Feito**: a tela (quanto choveu, acumulados com a origem, previsão com as fontes, trimestre, começo do inverno com a linha do tempo, lançamentos), lançar o pluviômetro (o mesmo dia corrige, então o reenvio não duplica) e apagar o dia; o relatório de seca (tela de dinheiro) | `.../{fazendaId}/chuva` (+ `pluviometro`, `pluviometro/{data}`, `relatorio-seca`) |
-| 6 | Saúde | 3 | A fazer | |
+| 6 | Saúde | 3 | **Feito**: próximas doses (selo), remédios (selo da validade), últimos 40 registros (carência aberta em frase; o vaqueiro não vê o custo), lançar (com `envio`; a morte baixa o lote e, quando morrem todos, encerra), excluir o lançado por engano (a morte não), guardar remédio e "acabou". Trilhas novas: o protótipo gravava "gravou em /Saude/..." | `.../{fazendaId}/saude` (+ `registro`, `registros`, `registros/{eventoId}`, `remedio`, `remedios`, `remedios/{remedioId}/acabou`) |
 | 7 | Estoque | 5 | A fazer | |
 | 8 | Manejo (protocolos) | 2 | A fazer | |
 | 9 | Calendário, Histórico, Notificações | 6 | A fazer | |
@@ -98,6 +98,14 @@ Para retomar:
    - Testes de arquitetura: rota que grava é `Gravar` ou `SoDono` com a `Trilha` (o texto do `OQueFez` do protótipo);
      GET nunca `Gravar`; resposta sem tupla nem delegate (record do domínio com tupla vira DTO).
 5. Ao terminar a área, marcar a linha da tabela acima com as rotas.
+
+## Encontrado na migração (a decidir)
+
+- **Apagar de vez um lote com registro de saúde** responde 500: a função `apagar_lote_de_vez` não apaga
+  `evento_saude`, que tem `ON DELETE RESTRICT` (igual no protótipo). Decidir entre apagar os registros na função
+  (migration nova) ou recusar com 409.
+- **Trilhas que o protótipo não nomeava** (caíam em "gravou em /Pagina"): aqui ganharam um texto próprio, no mesmo
+  estilo ("lançou um registro de saúde").
 
 ## Rotinas em segundo plano (ainda no protótipo)
 

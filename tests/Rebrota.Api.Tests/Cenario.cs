@@ -29,6 +29,10 @@ public sealed class Cenario
     public required long Retorno { get; init; }
     /// <summary>Uma medida da altura do capim no pasto, com foto.</summary>
     public required long MedidaCapim { get; init; }
+    /// <summary>Uma vacina no lote de leite, com a próxima dose marcada e carência.</summary>
+    public required long Saude { get; init; }
+    /// <summary>Um remédio guardado na fazenda.</summary>
+    public required long Remedio { get; init; }
     public required DateOnly Hoje { get; init; }
 
     public static async Task<Cenario> MontarAsync(ApiDeTeste api)
@@ -50,6 +54,12 @@ public sealed class Cenario
         var animal = await animais.CriarAsync(fazenda, lote, "101", SexoAnimal.Macho, "Nelore", hoje.AddYears(-2), dono)
             ?? throw new InvalidOperationException("Animal não gravou.");
         await animais.PesarAsync(fazenda, animal, hoje.AddDays(-1), 310, MetodoPesagem.Balanca, dono);
+        var saude = new RepositorioSaude(api.Fabrica);
+        await saude.RegistrarAsync(fazenda, loteLeite, TipoSaude.Vacina, hoje.AddDays(-5), "Aftosa", "5 ml", 30, 150, null, hoje.AddDays(20), dono,
+            carenciaDias: 30);
+        var evento = (await saude.EventosAsync(fazenda))[0].Id;
+        await saude.RegistrarRemedioAsync(fazenda, "Ivermectina", "1 frasco", hoje.AddDays(10), dono);
+        var remedio = (await saude.RemediosAsync(fazenda))[0].Id;
         var represa = Guid.NewGuid();
         await new RepositorioAgua(api.Fabrica).CadastrarAsync(fazenda, represa, "Represa do meio", pasto, 1500, 2.5m, 70, hoje.AddDays(-3), dono);
         await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
@@ -63,7 +73,7 @@ public sealed class Cenario
         return new Cenario
         {
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
-            Leite = leite, VendaLeite = vendaLeite, Animal = animal,
+            Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio,
             Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
@@ -82,6 +92,8 @@ public sealed class Cenario
         "vendaLeiteId" => VendaLeite.ToString(CultureInfo.InvariantCulture),
         "represaId" => Represa.ToString(),
         "animalId" => Animal.ToString(),
+        "eventoId" => Saude.ToString(CultureInfo.InvariantCulture),
+        "remedioId" => Remedio.ToString(CultureInfo.InvariantCulture),
         "data" => Hoje.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
