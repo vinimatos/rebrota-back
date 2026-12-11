@@ -1,0 +1,132 @@
+using Rebrota.Core.Dominio;
+using static Rebrota.Core.Servicos.Frases;
+
+namespace Rebrota.Core.Servicos;
+
+/// <summary>
+/// Estoque de ração, sem banco e sem tela. O estoque de hoje é conta: a última contagem do produtor (ou zero) mais
+/// as compras depois dela, menos o que os lotes comem pelo "O que ele come" (kg por animal × animais × dias) e as
+/// saídas avulsas (perda, empréstimo). Compras, contagens e saídas excluídas não entram (o repositório já as deixa de fora).
+/// Por isso a tela diz "deve ter" e pede para contar de vez em quando. Até quando dá: o que sobra ÷ o consumo de hoje.
+/// </summary>
+public sealed class ServicoEstoque(Frases frases)
+{
+    /// <summary>Menos que isso de dias: "acabando" (vai para "O que merece sua atenção?").</summary>
+    public const int DiasAcabando = 15;
+    public const int DiasAtencao = 30;
+    public const int TamanhoMaximoNome = 60;
+
+    private FrasesEstoque Textos => frases.Estoque;
+
+    /// <summary>Um item por produto comprado ou contado, do que acaba primeiro para o que dura mais.</summary>
+    public IReadOnlyList<SituacaoEstoque> Calcular(IReadOnlyList<CompraRacao> compras, IReadOnlyList<ContagemRacao> contagens,
+        IReadOnlyList<ConsumoRacao> consumos, DateOnly hoje, IReadOnlyList<SaidaRacao>? saidas = null, IReadOnlyList<MinimoRacao>? minimos = null)
+    {
+        saidas ??= [];
+        minimos ??= [];
+        var produtos = compras.Select(c => c.Produto).Concat(contagens.Select(c => c.Produto))
+            .GroupBy(p => p.Chave).Select(g => g.Last()).ToList();
+        var lista = new List<SituacaoEstoque>();
+        foreach (var produto in produtos)
+        {
+            var chave = produto.Chave;
+            var suasCompras = compras.Where(c => c.Produto.Chave == chave && c.Data <= hoje).OrderBy(c => c.Data).ThenBy(c => c.Id).ToList();
+            var contagem = contagens.Where(c => c.Produto.Chave == chave && c.Data <= hoje).OrderBy(c => c.Data).ThenBy(c => c.Id).LastOrDefault();
+            if (suasCompras.Count == 0 && contagem is null) continue;
+
+            // A conta começa na última contagem (as compras do mesmo dia já estavam nela) ou na primeira compra
+            var inicio = contagem?.Data ?? suasCompras[0].Data;
+            var entradas = suasCompras.Where(c => contagem is null || c.Data > contagem.Data).Sum(c => c.Kg);
+            // A saída do mesmo dia da contagem, como a compra, já estava nela
+            var avulsas = saidas.Where(s => s.Produto.Chave == chave && s.Data <= hoje && (contagem is null || s.Data > contagem.Data)).Sum(s => s.Kg);
+            var comido = consumos.Where(c => c.Produto.Chave == chave).Sum(c =>
+            {
+                var de = c.Desde > inicio ? c.Desde : inicio;
+                var ate = c.Ate is { } a && a < hoje ? a : hoje;
+                return ate > de ? c.KgDiaPorAnimal * c.Animais * (ate.DayNumber - de.DayNumber) : 0;
+            });
+            var conta = (contagem?.Kg ?? 0) + entradas - avulsas - comido;
+            var saldo = Math.Max(0, Math.Round(conta, 0, MidpointRounding.AwayFromZero));
+            var porDia = consumos.Where(c => c.Produto.Chave == chave && c.Ate is null && c.Desde <= hoje).Sum(c => c.KgDiaPorAnimal * c.Animais);
+            // O preço vem da compra mais recente com valor (o corte da palma ou da capineira entra sem custo)
+            decimal? preco = suasCompras.LastOrDefault(c => c.Valor > 0)?.PrecoKg;
+            var nome = produto.NomeNaTela;
+
+            if (conta <= 0)
+            {
+                lista.Add(new(produto, 0, porDia, null, preco, NivelEstoque.Acabou, contagem?.Data, Preencher(Textos.Acabou, ("produto", nome))));
+                continue;
+            }
+            if (porDia <= 0)
+            {
+                lista.Add(new(produto, saldo, 0, null, preco, NivelEstoque.SemConsumo, contagem?.Data,
+                    Preencher(Textos.SemConsumo, ("produto", nome), ("saldo", Numeros.Kg(saldo)))));
+                continue;
+            }
+            var dias = (int)Math.Floor(conta / porDia);
+            var fim = hoje.AddDays(dias);
+            var nivel = dias < DiasAcabando ? NivelEstoque.Acabando : dias < DiasAtencao ? NivelEstoque.Atencao : NivelEstoque.Bom;
+            lista.Add(new(produto, saldo, porDia, fim, preco, nivel, contagem?.Data,
+                Preencher(Textos.DaAte, ("produto", nome), ("saldo", Numeros.Kg(saldo)), ("consumo", Numeros.Kg(Math.Round(porDia, 1))),
+                    ("data", Datas.PorExtenso(fim, hoje)))));
+        }
+        // Estoque mínimo do produtor: o saldo chegou nele (ou acabou) e a frase diz quanto ele pediu
+        lista = [.. lista.Select(s => minimos.FirstOrDefault(m => m.Produto.Chave == s.Produto.Chave) is { } m
+            ? s with
+            {
+                MinimoKg = m.Kg,
+                FraseMinimo = s.SaldoKg <= m.Kg
+                    ? Preencher(Textos.AbaixoDoMinimo, ("produto", s.Produto.NomeNaTela), ("saldo", Numeros.Kg(s.SaldoKg)), ("minimo", Numeros.Kg(m.Kg)))
+                    : null,
+            }
+            : s)];
+        return [.. lista.OrderBy(s => s.Nivel switch { NivelEstoque.Acabou => 0, NivelEstoque.Acabando => 1, NivelEstoque.Atencao => 2, NivelEstoque.Bom => 3, _ => 4 })
+            .ThenBy(s => s.Ate ?? DateOnly.MaxValue)];
+    }
+
+    /// <summary>O preço por kg da compra mais recente deste produto (nulo: nunca comprado).</summary>
+    public static decimal? PrecoDoEstoque(IReadOnlyList<CompraRacao> compras, ProdutoRacao produto) =>
+        compras.Where(c => c.Produto.Chave == produto.Chave && c.Valor > 0).OrderBy(c => c.Data).ThenBy(c => c.Id).LastOrDefault()?.PrecoKg;
+
+    /// <summary>A compra: nome (opcional), kg, valor e dia. Erros por campo ("Nome", "Kg", "Valor", "Data").</summary>
+    public static Dictionary<string, string> ValidarCompra(string? nome, decimal? kg, decimal? valor, DateOnly? data, DateOnly hoje)
+    {
+        var erros = ValidarComum(nome, kg, data, hoje, "Informe quantos kg chegaram, ex.: 30.000.");
+        if (valor is null or < 0) erros["Valor"] = "Informe quanto pagou, em reais, ex.: 15.000.";
+        else if (valor > 100_000_000) erros["Valor"] = "Confira o valor.";
+        return erros;
+    }
+
+    /// <summary>A contagem: nome (opcional), kg (pode ser zero) e dia. Erros por campo ("Nome", "Kg", "Data").</summary>
+    public static Dictionary<string, string> ValidarContagem(string? nome, decimal? kg, DateOnly? data, DateOnly hoje) =>
+        ValidarComum(nome, kg, data, hoje, "Informe quantos kg tem agora (zero se acabou).", podeZero: true);
+
+    /// <summary>O estoque mínimo: kg acima de zero. Erros por campo ("Kg").</summary>
+    public static Dictionary<string, string> ValidarMinimo(decimal? kg)
+    {
+        var erros = new Dictionary<string, string>();
+        if (kg is null or <= 0) erros["Kg"] = "Informe abaixo de quantos kg quer ser avisado, ex.: 500.";
+        else if (kg > 1_000_000) erros["Kg"] = "Confira a quantidade: até 1.000.000 kg.";
+        return erros;
+    }
+
+    /// <summary>A saída avulsa: kg (mais que zero), motivo, descrição (opcional) e dia. Erros por campo ("Kg", "Motivo", "Descricao", "Data").</summary>
+    public static Dictionary<string, string> ValidarSaida(decimal? kg, MotivoSaida? motivo, string? descricao, DateOnly? data, DateOnly hoje)
+    {
+        var erros = ValidarComum(null, kg, data, hoje, "Informe quantos kg saíram, ex.: 250.");
+        if (motivo is null) erros["Motivo"] = "Escolha por que saiu.";
+        if (descricao is { Length: > 0 } d && d.Trim().Length > TamanhoMaximoNome) erros["Descricao"] = $"Use até {TamanhoMaximoNome} letras.";
+        return erros;
+    }
+
+    private static Dictionary<string, string> ValidarComum(string? nome, decimal? kg, DateOnly? data, DateOnly hoje, string faltaKg, bool podeZero = false)
+    {
+        var erros = new Dictionary<string, string>();
+        if (nome is { Length: > 0 } n && n.Trim().Length > TamanhoMaximoNome) erros["Nome"] = $"Use um nome mais curto (até {TamanhoMaximoNome} letras).";
+        if (kg is null || kg < 0 || (!podeZero && kg == 0)) erros["Kg"] = faltaKg;
+        else if (kg > 1_000_000) erros["Kg"] = "Confira a quantidade: até 1.000.000 kg.";
+        if (data is null) erros["Data"] = "Informe o dia.";
+        else if (data > hoje) erros["Data"] = "A data não pode ser depois de hoje.";
+        return erros;
+    }
+}

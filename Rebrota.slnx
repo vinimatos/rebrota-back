@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Rebrota.Api/Rebrota.Api.csproj" />
+    <Project Path="src/Rebrota.Core/Rebrota.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Rebrota.Api.Tests/Rebrota.Api.Tests.csproj" />
+    <Project Path="tests/Rebrota.Core.Tests/Rebrota.Core.Tests.csproj" />
+  </Folder>
+</Solution>

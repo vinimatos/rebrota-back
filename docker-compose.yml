@@ -1,0 +1,14 @@
+# Banco local para desenvolvimento: PostgreSQL 16 com PostGIS, igual ao Neon.
+services:
+  banco:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: rebrota
+      POSTGRES_USER: rebrota
+      POSTGRES_PASSWORD: rebrota_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - dados:/var/lib/postgresql/data
+volumes:
+  dados:

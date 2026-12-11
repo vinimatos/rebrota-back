@@ -1,0 +1,19 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,css,js,cshtml,html,xml,csproj,props,slnx,yml,yaml,sql}]
+indent_size = 2
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace
+
+# Testes descrevem o comportamento no nome do método, com sublinhados
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none

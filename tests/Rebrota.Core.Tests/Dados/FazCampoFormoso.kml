@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
+<Document>
+	<name>FazCampoFormoso.kml</name>
+	<open>1</open>
+ 
+	<StyleMap id="m_ylw-pushpin">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#s_ylw-pushpin</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#s_ylw-pushpin_hl0</styleUrl>
+		</Pair>
+	</StyleMap>
+ 
+	<StyleMap id="inPline">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#inline0</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#inline1</styleUrl>
+		</Pair>
+	</StyleMap>
+	<StyleMap id="inline">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#inline0</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#inline1</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Style id="inline0">
+		<LineStyle>
+			<color>ff0000ff</color>
+			<width>2</width>
+		</LineStyle>
+		<PolyStyle>
+			<fill>0</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="inline1">
+		<LineStyle>
+			<color>ff0000ff</color>
+			<width>2</width>
+		</LineStyle>
+		<PolyStyle>
+			<fill>0</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="SH_INSERT">
+		<IconStyle>
+			<scale>1.2</scale>
+			<Icon>
+				<href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle_highlight.png</href>
+			</Icon>
+		</IconStyle>
+	</Style>
+	<Style id="SN_INSERT">
+		<IconStyle>
+			<scale>1.2</scale>
+			<Icon>
+				<href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href>
+			</Icon>
+		</IconStyle>
+	</Style>
+	<StyleMap id="M_INSERT">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#SN_INSERT</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#SH_INSERT</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Style id="IconStyle0">
+		<IconStyle>
+			<Icon>
+			</Icon>
+		</IconStyle>
+	</Style>
+   <Style id="COLOR1">
+      <LineStyle>
+      <color>FF0000FF</color>
+      <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+         <fill>0</fill>
+      </PolyStyle>
+   </Style>
+   <Placemark>
+      <name>PLINHA-1</name>
+      <styleUrl>#COLOR1</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+		        	<LinearRing>
+			          <coordinates>
+                    -39.72698271414023,-11.71056535419790,0
+                    -39.72672525397360,-11.71143321047348,0
+                    -39.72648924732361,-11.71222877547118,0
+                    -39.72585971894508,-11.71437586988513,0
+                    -39.72547570665611,-11.71572321737485,0
+                    -39.72485329381408,-11.71790444040136,0
+                    -39.72585181124124,-11.71824135941524,0
+                    -39.72709216420755,-11.71864783267369,0
+                    -39.72991160786141,-11.71953855178686,0
+                    -39.73217655463319,-11.72023390422890,0
+                    -39.73274509224505,-11.72039413110246,0
+                    -39.73275116194751,-11.72042209504975,0
+                    -39.73293885284207,-11.72045822338332,0
+                    -39.73378534457585,-11.72068711278287,0
+                    -39.73443585065938,-11.72086820131443,0
+                    -39.73594533768878,-11.72130333434405,0
+                    -39.73995949468434,-11.72244749658727,0
+                    -39.73995118544677,-11.72190655987111,0
+                    -39.73991254050169,-11.71967969276572,0
+                    -39.73986939501800,-11.71739020377640,0
+                    -39.73984467936606,-11.71611015797868,0
+                    -39.73841395060323,-11.71564133958622,0
+                    -39.73671149331368,-11.71509214309806,0
+                    -39.73572875206622,-11.71477559562234,0
+                    -39.73585440062498,-11.71415335231300,0
+                    -39.73603884950325,-11.71319049323952,0
+                    -39.73638021864154,-11.71138711917727,0
+                    -39.73576085552357,-11.71118379529671,0
+                    -39.73325689740517,-11.71039122113867,0
+                    -39.73278377519604,-11.71024632393683,0
+                    -39.73082094571600,-11.70981704972573,0
+                    -39.72989419008644,-11.70960710050281,0
+                    -39.72910266677579,-11.71149193437440,0
+                    -39.72698271414024,-11.71056535419790,0
+                    -39.72698271414023,-11.71056535419790,0
+			          </coordinates>
+                    </LinearRing>
+		        </outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+ 
+   <Placemark>
+      <name>PLINHA-2</name>
+      <styleUrl>#COLOR1</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+		        	<LinearRing>
+			          <coordinates>
+                    -39.73991255500639,-11.71967968893395,0
+                    -39.73856195316674,-11.71933158278577,0
+                    -39.73692530217043,-11.71893935877883,0
+                    -39.73494599896304,-11.71847250981761,0
+                    -39.73474224018671,-11.71945415190881,0
+                    -39.73443583884816,-11.72086820729417,0
+			          </coordinates>
+                    </LinearRing>
+		        </outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+ 
+</Document>
+</kml>

@@ -1,0 +1,3 @@
+# Só para a carga da base de processos minerários da ANM (carregar_sigmine.py)
+pyshp>=2.3
+psycopg[binary]>=3.1
