@@ -1,0 +1,86 @@
+using System.Globalization;
+using Rebrota.Core.Dados;
+using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
+
+namespace Rebrota.Api.Tests;
+
+/// <summary>
+/// Uma fazenda com um pouco de tudo, para chamar as rotas com dado de verdade: dois pastos, um lote de corte pesado, um
+/// lote de leite, uma represa e chuva. Cada área migrada acrescenta aqui o que as rotas dela leem.
+/// </summary>
+public sealed class Cenario
+{
+    public required Guid Dono { get; init; }
+    public required string LoginDono { get; init; }
+    public required Guid Fazenda { get; init; }
+    public required Guid Pasto { get; init; }
+    public required Guid Caatinga { get; init; }
+    public required Guid Lote { get; init; }
+    public required Guid LoteLeite { get; init; }
+    public required Guid Represa { get; init; }
+    /// <summary>O leite de anteontem do lote de leite.</summary>
+    public required long Leite { get; init; }
+    /// <summary>Uma venda do leite.</summary>
+    public required long VendaLeite { get; init; }
+    /// <summary>Um "Isso bate?" do dono no pasto, com foto.</summary>
+    public required long Retorno { get; init; }
+    /// <summary>Uma medida da altura do capim no pasto, com foto.</summary>
+    public required long MedidaCapim { get; init; }
+    public required DateOnly Hoje { get; init; }
+
+    public static async Task<Cenario> MontarAsync(ApiDeTeste api)
+    {
+        var (dono, login) = await api.PessoaAsync();
+        var (fazenda, pasto, caatinga) = await api.FazendaAsync(dono);
+        var hoje = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("America/Bahia")).DateTime);
+        var gado = new RepositorioGado(api.Fabrica);
+        var lote = await gado.CriarAsync(fazenda, "Garrotes", CategoriaLote.Garrote, 30, 280, pasto, hoje.AddDays(-60));
+        await gado.RegistrarPesagemAsync(lote, hoje.AddDays(-30), 290, 30, dono);
+        await gado.RegistrarPesagemAsync(lote, hoje.AddDays(-1), 305, 30, dono);
+        var loteLeite = await gado.CriarAsync(fazenda, "Vacas de leite", CategoriaLote.Vaca, 12, 420, caatinga, hoje.AddDays(-30), FinalidadeLote.Leite);
+        var repositorioLeite = new RepositorioLeite(api.Fabrica);
+        await repositorioLeite.LancarAsync(fazenda, loteLeite, hoje.AddDays(-2), 96, 12, dono);
+        var leite = (await repositorioLeite.DoDiaAsync(loteLeite, hoje.AddDays(-2)))!.Id;
+        await repositorioLeite.LancarVendaAsync(fazenda, hoje.AddDays(-1), 900, 2250, "Laticínio da serra", dono);
+        var vendaLeite = (await repositorioLeite.VendasAsync(fazenda))[0].Venda.Id;
+        var represa = Guid.NewGuid();
+        await new RepositorioAgua(api.Fabrica).CadastrarAsync(fazenda, represa, "Represa do meio", pasto, 1500, 2.5m, 70, hoje.AddDays(-3), dono);
+        await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
+            [new ChuvaDia(hoje.AddDays(-20), 12), new ChuvaDia(hoje.AddDays(-10), 25.5)]);
+        await new RepositorioChuva(api.Fabrica).GravarPluviometroAsync(fazenda, hoje.AddDays(-10), 22);
+        var retornos = new RepositorioRetornos(api.Fabrica);
+        var retorno = await retornos.ResponderAsync(pasto, dono, hoje, RespostaRetorno.NaoBate);
+        await retornos.ComplementarAsync(retorno, pasto, dono, "O capim está mais alto.", new FotoRetorno("image/jpeg", FotoDeTeste));
+        var medida = await new RepositorioCapim(api.Fabrica).RegistrarMedidaAsync(pasto, hoje.AddDays(-1), AlturaCapim.Joelho, lote,
+            new FotoRetorno("image/jpeg", FotoDeTeste), dono) ?? throw new InvalidOperationException("Medida do capim não gravou.");
+        return new Cenario
+        {
+            Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
+            Leite = leite, VendaLeite = vendaLeite,
+            Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
+        };
+    }
+
+    /// <summary>Os primeiros bytes de um JPEG: basta para a foto ir e voltar.</summary>
+    public static readonly byte[] FotoDeTeste = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46];
+
+    /// <summary>O valor de cada parâmetro de rota nas rotas de leitura.</summary>
+    public string Valor(string parametro) => parametro switch
+    {
+        "fazendaId" => Fazenda.ToString(),
+        "areaId" => Pasto.ToString(),
+        "loteId" => Lote.ToString(),
+        "loteLeiteId" => LoteLeite.ToString(),
+        "lancamentoId" => Leite.ToString(CultureInfo.InvariantCulture),
+        "vendaLeiteId" => VendaLeite.ToString(CultureInfo.InvariantCulture),
+        "represaId" => Represa.ToString(),
+        "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
+        "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
+        "de" => "medida",
+        "analiseId" or "membroId" or "conferenciaId" or "estacaoId" or "exameId" or "vedacaoId" or "pesagemId" or "escoreId" or "suplementoId" => "1",
+        "divisaoId" => Guid.Empty.ToString(),
+        "passo" => "pesagem",
+        _ => throw new InvalidOperationException($"Parâmetro de rota sem valor no cenário: {parametro}. Acrescente em Cenario.Valor."),
+    };
+}

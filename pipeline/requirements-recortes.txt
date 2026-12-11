@@ -1,0 +1,5 @@
+# Só para o serviço de recortes (servico_recortes.py)
+rasterio>=1.3
+shapely>=2.0
+pyproj>=3.6
+numpy>=1.26

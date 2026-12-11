@@ -1,0 +1,10 @@
+# Só para o job diário do satélite (job_satelite.py): a leitura das cenas do analisar_fazenda.py e o banco
+pystac-client>=0.8
+rasterio>=1.3
+shapely>=2.0
+pyproj>=3.6
+numpy>=1.26
+pandas>=2.0
+psycopg[binary]>=3.1
+# a conexão é lida pelo mesmo código da carga da ANM (carregar_sigmine.py), que importa o pyshp
+pyshp>=2.3

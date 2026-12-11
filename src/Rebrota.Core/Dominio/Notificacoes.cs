@@ -1,0 +1,31 @@
+namespace Rebrota.Core.Dominio;
+
+/// <summary>
+/// Notificações da fazenda (sino do topo): o que aconteceu com o pasto e a chuva que vale o produtor saber. Não são
+/// pontos de atenção (problemas): são novidades, cada uma com o caminho para a tela que explica.
+/// <see cref="DoisSatelites"/>: uma vez por fazenda, quando chega a primeira foto boa do Landsat (mais fotos no tempo nublado).
+/// <see cref="Mercado"/>: aviso do mercado do boi, só para a pessoa que pediu (<see cref="NovaNotificacao.UsuarioId"/>).
+/// </summary>
+public enum TipoNotificacao { FotoNova, DescansoRespondeu, NaoRespondeu, ChuvaForte, DoisSatelites, Mercado }
+
+/// <summary>
+/// Uma notificação para gravar. A <see cref="Chave"/> é única por fazenda: gerar de novo não duplica. Com
+/// <see cref="UsuarioId"/>, só essa pessoa vê (o aviso do mercado); sem, o dono e a equipe.
+/// </summary>
+public sealed record NovaNotificacao(TipoNotificacao Tipo, string Chave, DateOnly Data, string Titulo, string Texto, string? Link,
+    Guid? UsuarioId = null);
+
+/// <summary>Uma notificação gravada, como a pessoa vê (com a fazenda e se ela já abriu).</summary>
+public sealed class Notificacao
+{
+    public long Id { get; init; }
+    public Guid FazendaId { get; init; }
+    public string FazendaNome { get; init; } = "";
+    public TipoNotificacao Tipo { get; init; }
+    public DateOnly Data { get; init; }
+    public string Titulo { get; init; } = "";
+    public string Texto { get; init; } = "";
+    public string? Link { get; init; }
+    public DateTimeOffset CriadaEm { get; init; }
+    public bool Lida { get; init; }
+}

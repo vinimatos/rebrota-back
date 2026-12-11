@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Regras e acesso a dados do Rebrota. Sem nada de ASP.NET: a API (Rebrota.Api) e os testes
+    referenciam este projeto; um worker futuro também pode.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.89" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
+
+  <!-- Frases da tela: editáveis sem mexer na regra -->
+  <ItemGroup>
+    <EmbeddedResource Include="Textos\frases.pt-BR.json" LogicalName="Rebrota.Core.Textos.frases.pt-BR.json" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rebrota.Core.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,29 @@
+namespace Rebrota.Core.Dominio;
+
+/// <summary>Datas por extenso, do jeito que se fala: "8 de novembro", "desde agosto".</summary>
+public static class Datas
+{
+    public static readonly string[] Meses =
+        ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+    public static readonly string[] MesesCurtos = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+    public static string NomeDoMes(int mes) => Meses[mes - 1];
+
+    public static string Maiuscula(string texto) => texto.Length == 0 ? texto : char.ToUpperInvariant(texto[0]) + texto[1..];
+
+    /// <summary>"8 de novembro"; com o ano só quando não é o ano de <paramref name="hoje"/>.</summary>
+    public static string PorExtenso(DateOnly data, DateOnly hoje) =>
+        data.Year == hoje.Year ? $"{data.Day} de {NomeDoMes(data.Month)}" : $"{data.Day} de {NomeDoMes(data.Month)} de {data.Year}";
+
+    /// <summary>"agosto", ou "dezembro de 2025" quando o mês é de outro ano.</summary>
+    public static string MesPorExtenso(int ano, int mes, int anoReferencia) =>
+        ano == anoReferencia ? NomeDoMes(mes) : $"{NomeDoMes(mes)} de {ano}";
+
+    /// <summary>"o começo de março", "o meio de março", "o fim de março de 2027" (o ano só quando não é o de <paramref name="hoje"/>).</summary>
+    public static string Periodo(DateOnly data, DateOnly hoje)
+    {
+        var parte = data.Day <= 10 ? "o começo" : data.Day <= 20 ? "o meio" : "o fim";
+        return data.Year == hoje.Year ? $"{parte} de {NomeDoMes(data.Month)}" : $"{parte} de {NomeDoMes(data.Month)} de {data.Year}";
+    }
+}

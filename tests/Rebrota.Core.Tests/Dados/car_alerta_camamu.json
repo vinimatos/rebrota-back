@@ -1,0 +1,52 @@
+{
+ "data": {
+  "alerts": {
+   "collection": [
+    {
+     "alertCode": "332276",
+     "areaHa": 2.29,
+     "detectedAt": "2021-04-27",
+     "publishedAt": "2021-06-15T03:00:00Z",
+     "deforestationClasses": [
+      "Agricultura"
+     ],
+     "crossedBiomes": [
+      "Mata Atlântica"
+     ],
+     "geometryWkt": "POLYGON((-39.3492186 -14.0214672,-39.3478346 -14.0214672,-39.3478346 -14.0200831,-39.3492186 -14.0200831,-39.3492186 -14.0214672))"
+    },
+    {
+     "alertCode": "190001",
+     "areaHa": 0.43,
+     "detectedAt": "2019-03-10",
+     "publishedAt": "2019-05-02",
+     "deforestationClasses": [
+      "Agropecuária"
+     ],
+     "crossedBiomes": [
+      "Mata Atlântica"
+     ],
+     "geometryWkt": "POLYGON((-39.3508266 -14.0210751,-39.3502266 -14.0210751,-39.3502266 -14.0204752,-39.3508266 -14.0204752,-39.3508266 -14.0210751))"
+    },
+    {
+     "alertCode": "190002",
+     "areaHa": 0.43,
+     "detectedAt": "2022-08-01",
+     "publishedAt": "2022-09-01",
+     "deforestationClasses": [
+      "Agropecuária"
+     ],
+     "crossedBiomes": [
+      "Mata Atlântica"
+     ],
+     "geometryWkt": "POLYGON((-39.3458266 -14.0200752,-39.3452266 -14.0200752,-39.3452266 -14.0194752,-39.3458266 -14.0194752,-39.3458266 -14.0200752))"
+    }
+   ],
+   "metadata": {
+    "currentPage": 1,
+    "totalPages": 1,
+    "totalCount": 3
+   }
+  }
+ }
+}

@@ -1,0 +1,173 @@
+using Npgsql;
+using Rebrota.Api.Application;
+using Rebrota.Api.Application.Authorization;
+using Rebrota.Api.Handlers.CommandHandlers;
+using Rebrota.Api.Infrastructure;
+using Rebrota.Api.Infrastructure.Seguranca;
+using Rebrota.Core.Dados;
+using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
+
+namespace Rebrota.Api.Configurations;
+
+/// <summary>
+/// Registro do Core e da API. Repositórios por requisição (cada operação abre e fecha a sua conexão do pool); regras
+/// do Core como singletons (são puras). Os números ajustáveis vêm das seções do appsettings, com os padrões do Core.
+/// </summary>
+public static class DependencyInjectionConfig
+{
+    public static IServiceCollection AddBanco(this IServiceCollection services, string stringConexao)
+    {
+        ConfiguracaoDapper.Configurar();
+        services.AddSingleton(NpgsqlDataSource.Create(stringConexao));
+        services.AddSingleton<FabricaConexao>();
+        return services;
+    }
+
+    public static IServiceCollection AddRepositorios(this IServiceCollection services)
+    {
+        services.AddScoped<RepositorioAgua>();
+        services.AddScoped<RepositorioAlteracoes>();
+        services.AddScoped<RepositorioAnimais>();
+        services.AddScoped<RepositorioAreas>();
+        services.AddScoped<RepositorioAutonomia>();
+        services.AddScoped<RepositorioAutorizacaoDados>();
+        services.AddScoped<RepositorioAvisosDoMercado>();
+        services.AddScoped<RepositorioCapim>();
+        services.AddScoped<RepositorioCenarios>();
+        services.AddScoped<RepositorioChuva>();
+        services.AddScoped<RepositorioCiclos>();
+        services.AddScoped<RepositorioClima>();
+        services.AddScoped<RepositorioConsultaCar>();
+        services.AddScoped<RepositorioConsultaLocal>();
+        services.AddScoped<RepositorioContaDoLote>();
+        services.AddScoped<RepositorioCotacoes>();
+        services.AddScoped<RepositorioCredito>();
+        services.AddScoped<RepositorioCurrais>();
+        services.AddScoped<RepositorioCustos>();
+        services.AddScoped<RepositorioDeslocamento>();
+        services.AddScoped<RepositorioDespesas>();
+        services.AddScoped<RepositorioDivisao>();
+        services.AddScoped<RepositorioEnvioCar>();
+        services.AddScoped<RepositorioEquipe>();
+        services.AddScoped<RepositorioEscore>();
+        services.AddScoped<RepositorioEstoque>();
+        services.AddScoped<RepositorioFaixaNormal>();
+        services.AddScoped<RepositorioFazendas>();
+        services.AddScoped<RepositorioGado>();
+        services.AddScoped<RepositorioHoraDeMudar>();
+        services.AddScoped<RepositorioImportacao>();
+        services.AddScoped<RepositorioIngredientes>();
+        services.AddScoped<RepositorioLeite>();
+        services.AddScoped<RepositorioLeituras>();
+        services.AddScoped<RepositorioLotacao>();
+        services.AddScoped<RepositorioManutencao>();
+        services.AddScoped<RepositorioMelhorias>();
+        services.AddScoped<RepositorioModelos>();
+        services.AddScoped<RepositorioModelosProtocolo>();
+        services.AddScoped<RepositorioNotasVisita>();
+        services.AddScoped<RepositorioNotificacoes>();
+        services.AddScoped<RepositorioParametros>();
+        services.AddScoped<RepositorioParametrosPasto>();
+        services.AddScoped<RepositorioPrecoFuturo>();
+        services.AddScoped<RepositorioPrimeirosPassos>();
+        services.AddScoped<RepositorioPrivacidade>();
+        services.AddScoped<RepositorioProcessamentos>();
+        services.AddScoped<RepositorioProtocolo>();
+        services.AddScoped<RepositorioReproducao>();
+        services.AddScoped<RepositorioRetornos>();
+        services.AddScoped<RepositorioSaude>();
+        services.AddScoped<RepositorioSessoesApi>();
+        services.AddScoped<RepositorioSuporte>();
+        services.AddScoped<RepositorioUsuarios>();
+        services.AddScoped<RepositorioVedacao>();
+        services.AddScoped<RepositorioVendaEComida>();
+        return services;
+    }
+
+    public static IServiceCollection AddRegrasDoCore(this IServiceCollection services, IConfiguration configuracao)
+    {
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(Frases.Padrao);
+        services.AddSingleton(configuracao.GetSection("Gado").Get<ConfiguracaoGado>() ?? new ConfiguracaoGado());
+        services.AddSingleton(configuracao.GetSection("Leite").Get<ConfiguracaoLeite>() ?? new ConfiguracaoLeite());
+        services.AddSingleton(configuracao.GetSection("Represa").Get<ConfiguracaoRepresa>() ?? new ConfiguracaoRepresa());
+        services.AddSingleton(configuracao.GetSection("Divisao").Get<ConfiguracaoDivisao>() ?? new ConfiguracaoDivisao());
+        services.AddSingleton(configuracao.GetSection("ConsultaCar").Get<ConfiguracaoConsultaCar>() ?? new ConfiguracaoConsultaCar());
+        services.AddSingleton(configuracao.GetSection("Cotacoes").Get<ConfiguracaoCotacoes>() ?? new ConfiguracaoCotacoes());
+        services.AddSingleton<ContextoClimatico>();
+        services.AddSingleton<LeituraDoPastoService>();
+        services.AddSingleton<LinhaDoTempo>();
+        services.AddSingleton<PrevisaoTrimestre>();
+        services.AddSingleton<ServicoAguaDoLote>();
+        services.AddSingleton<ServicoAtencao>();
+        services.AddSingleton<ServicoAutonomia>();
+        services.AddSingleton<ServicoAutorizacaoDados>();
+        services.AddSingleton<ServicoCadastro>();
+        services.AddSingleton<ServicoCalendario>();
+        services.AddSingleton<ServicoCalor>();
+        services.AddSingleton<ServicoCapim>();
+        services.AddSingleton<ServicoCapimPeloSatelite>();
+        services.AddSingleton<ServicoCarNaFazenda>();
+        services.AddSingleton<ServicoCenariosDeChuva>();
+        services.AddSingleton<ServicoChanceDeFaltar>();
+        services.AddSingleton<ServicoChuva>();
+        services.AddSingleton<ServicoComidaParaASeca>();
+        services.AddSingleton<ServicoConsultaCar>();
+        services.AddSingleton<ServicoConsultaLocal>();
+        services.AddSingleton<ServicoCredito>();
+        services.AddSingleton<ServicoCustos>();
+        services.AddSingleton<ServicoDetalheLote>();
+        services.AddSingleton<ServicoDivisao>();
+        services.AddSingleton<ServicoEscore>();
+        services.AddSingleton<ServicoEstoque>();
+        services.AddSingleton<ServicoGado>();
+        services.AddSingleton<ServicoGanho>();
+        services.AddSingleton<ServicoGuiaDeTransito>();
+        services.AddSingleton<ServicoHoraDeMudar>();
+        services.AddSingleton<ServicoInverno>();
+        services.AddSingleton<ServicoLeite>();
+        services.AddSingleton<ServicoManutencao>();
+        services.AddSingleton<ServicoMudancaDoPasto>();
+        services.AddSingleton<ServicoNotaVisita>();
+        services.AddSingleton<ServicoPainelGerencial>();
+        services.AddSingleton<ServicoPalma>();
+        services.AddSingleton<ServicoPrevisaoDoTempo>();
+        services.AddSingleton<ServicoPrevisaoPasto>();
+        services.AddSingleton<ServicoPrimeirosPassos>();
+        services.AddSingleton<ServicoProtocolo>();
+        services.AddSingleton<ServicoRelatorioSeca>();
+        services.AddSingleton<ServicoRepresa>();
+        services.AddSingleton<ServicoReproducao>();
+        services.AddSingleton<ServicoResultadoDoLote>();
+        services.AddSingleton<ServicoRetratoCredito>();
+        services.AddSingleton<ServicoSaude>();
+        services.AddSingleton<ServicoSecaLonga>();
+        services.AddSingleton<ServicoSimulador>();
+        services.AddSingleton<ServicoSuplementoQuePaga>();
+        services.AddSingleton<ServicoTelaLotacao>();
+        services.AddSingleton<ServicoVedacao>();
+        services.AddSingleton<ServicoVerminose>();
+        services.AddScoped<ServicoPainel>();
+        return services;
+    }
+
+    public static IServiceCollection AddAplicacao(this IServiceCollection services)
+    {
+        services.AddHttpContextAccessor();
+        services.AddSingleton<Relogio>();
+        services.AddScoped<IUsuarioAtual, UsuarioAtual>();
+        services.AddScoped<ContextoDaFazenda>();
+        services.AddScoped<ItensDaFazenda>();
+        services.AddSingleton<ServicoTokens>();
+        services.AddScoped<SessoesDaConta>();
+        // As montagens das telas (juntam repositórios e regras do Core): uma por requisição
+        foreach (var tipo in typeof(DependencyInjectionConfig).Assembly.GetTypes().Where(t =>
+                     t.Namespace == "Rebrota.Api.Application.Servicos" && t is { IsClass: true, IsAbstract: false, IsPublic: true }
+                     && !t.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false)
+                     && t.GetMethod("<Clone>$") is null && t.GetConstructors().Any(c => c.GetParameters().Length > 0)))
+            services.AddScoped(tipo);
+        services.AddScoped<ComparacaoDaFazenda>();
+        return services;
+    }
+}

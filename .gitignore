@@ -1,0 +1,22 @@
+# .NET
+[Bb]in/
+[Oo]bj/
+*.user
+.vs/
+.idea/
+.vscode/*
+TestResults/
+artefatos/
+
+# Pipeline Python
+.venv/
+__pycache__/
+*.pyc
+pipeline/resultado/
+
+# Segredos locais (copie do appsettings.Development.exemplo.json)
+.env
+src/Rebrota.Api/appsettings.Development.json
+
+# Grafo do graphify
+graphify-out/
