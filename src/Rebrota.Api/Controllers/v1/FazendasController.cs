@@ -39,17 +39,4 @@ public sealed class FazendasController(IMediator mediator) : RebrotaControllerBa
     [AcessoFazenda(UsoDaFazenda.Ler)]
     public Task<ActionResult<BaseResult<MapaParaEnviarDto>>> Mapa(Guid fazendaId, CancellationToken cancelamento) =>
         Responder(new MapaParaEnviarQuery(), cancelamento);
-
-    /// <summary>"Meus pastos": a situação de cada área, o que pede mais atenção primeiro.</summary>
-    [HttpGet("{fazendaId:guid}/pastos")]
-    [AcessoFazenda(UsoDaFazenda.Ler)]
-    public Task<ActionResult<BaseResult<PastosDto>>> Pastos(Guid fazendaId, CancellationToken cancelamento) =>
-        Responder(new ListarPastosQuery(), cancelamento);
-
-    /// <summary>"Isso bate?" de uma área. Responder de novo no mesmo dia troca a resposta.</summary>
-    [HttpPut("{fazendaId:guid}/pastos/{areaId:guid}/retorno")]
-    [AcessoFazenda(UsoDaFazenda.Gravar, Trilha = "respondeu se a área bate com o que vê")]
-    public Task<ActionResult<BaseResult<RetornoDto>>> Retorno(Guid fazendaId, Guid areaId, [FromBody] RetornoRequest corpo,
-        CancellationToken cancelamento) =>
-        Responder(new ResponderRetornoCommand(areaId, corpo.Resposta), cancelamento);
 }

@@ -19,7 +19,7 @@ namespace Rebrota.Api.Tests;
 [Collection(ColecaoApi.Nome)]
 public sealed partial class RotasDeGravacaoTestes(ApiDeTeste api)
 {
-    private static IEnumerable<(HttpMethod Metodo, string Rota, AcessoFazendaAttribute Regra)> RotasDeGravacao() =>
+    private static IEnumerable<(HttpMethod Metodo, string Rota, AcessoFazendaAttribute Regra, bool Formulario)> RotasDeGravacao() =>
         typeof(Program).Assembly.GetTypes()
             .Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract)
             .SelectMany(c => c.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -28,7 +28,8 @@ public sealed partial class RotasDeGravacaoTestes(ApiDeTeste api)
                 {
                     var verbo = m.GetCustomAttribute<HttpMethodAttribute>()!;
                     return (new HttpMethod(verbo.HttpMethods.Single()), $"{c.GetCustomAttribute<RouteAttribute>()!.Template}/{verbo.Template}".TrimEnd('/'),
-                        m.GetCustomAttribute<AcessoFazendaAttribute>()!);
+                        m.GetCustomAttribute<AcessoFazendaAttribute>()!,
+                        m.GetCustomAttribute<ConsumesAttribute>()?.ContentTypes.Contains("multipart/form-data") == true);
                 }));
 
     [GeneratedRegex(@"\{(\w+)(:[^}]*)?\}")]
@@ -51,20 +52,23 @@ public sealed partial class RotasDeGravacaoTestes(ApiDeTeste api)
         var erros = new List<string>();
         var rotas = RotasDeGravacao().ToList();
         Assert.NotEmpty(rotas);
-        foreach (var (metodo, modelo, regra) in rotas)
+        foreach (var (metodo, modelo, regra, formulario) in rotas)
         {
             var rota = "/" + Parametro().Replace(modelo, m => cenario.Valor(m.Groups[1].Value));
             var esperado = new Dictionary<string, HttpStatusCode?>
             {
                 ["estranho"] = HttpStatusCode.NotFound,
-                ["admin"] = regra.DadosDoProdutor ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden,
-                // O vaqueiro grava o que não é dinheiro (a rota decide o resto): aqui só se confere o dinheiro
-                ["vaqueiro"] = regra.Dinheiro ? HttpStatusCode.NotFound : null,
+                ["admin"] = regra.DadosDoProdutor || regra.Uso == UsoDaFazenda.SoDono ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden,
+                // O vaqueiro grava o que não é dinheiro (a rota decide o resto): aqui só se confere o que ele não alcança
+                ["vaqueiro"] = regra.Dinheiro || regra.SemVaqueiro || regra.Uso == UsoDaFazenda.SoDono ? HttpStatusCode.NotFound : null,
             };
             foreach (var (perfil, cliente) in clientes)
             {
                 if (esperado[perfil] is not { } status) continue;
-                using var pedido = new HttpRequestMessage(metodo, rota) { Content = JsonContent.Create(new { }) };
+                using var pedido = new HttpRequestMessage(metodo, rota)
+                {
+                    Content = formulario ? new MultipartFormDataContent { { new StringContent("x"), "campo" } } : JsonContent.Create(new { }),
+                };
                 var resposta = await cliente.SendAsync(pedido);
                 if (resposta.StatusCode != status)
                     erros.Add($"{perfil} {metodo} {modelo}: {(int)resposta.StatusCode}, esperado {(int)status}. {await resposta.Content.ReadAsStringAsync()}");

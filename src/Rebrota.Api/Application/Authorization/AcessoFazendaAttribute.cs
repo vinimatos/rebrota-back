@@ -33,6 +33,12 @@ public sealed class AcessoFazendaAttribute : TypeFilterAttribute
     /// <summary>Preço, custo, venda ou conta: o vaqueiro não vê (404).</summary>
     public bool Dinheiro { get; init; }
 
+    /// <summary>
+    /// Só quem cuida do cadastro da fazenda (o dono, o gerente e o suporte): o vaqueiro não chega (404), como nos
+    /// primeiros passos do protótipo.
+    /// </summary>
+    public bool SemVaqueiro { get; init; }
+
     /// <summary>O que foi feito, em palavras, para a trilha do suporte ("cadastrou um lote").</summary>
     public string? Trilha { get; init; }
 }
@@ -52,7 +58,10 @@ public sealed class AcessoFazendaFilter(AcessoFazendaAttribute regra, Repositori
         }
 
         var acesso = RegrasDeAcesso.Na(fazenda, usuario.QuemPede);
-        switch (RegrasDeAcesso.Decidir(acesso, regra.Uso, regra.DadosDoProdutor, regra.Dinheiro))
+        var decisao = regra.SemVaqueiro && acesso.Papel == PapelEquipe.Vaqueiro
+            ? DecisaoDeAcesso.NaoEncontrada
+            : RegrasDeAcesso.Decidir(acesso, regra.Uso, regra.DadosDoProdutor, regra.Dinheiro);
+        switch (decisao)
         {
             case DecisaoDeAcesso.NaoEncontrada:
                 context.Result = NaoEncontrada();

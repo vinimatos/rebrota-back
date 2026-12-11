@@ -58,9 +58,9 @@ public sealed partial class RotasDeLeituraTestes(ApiDeTeste api)
             {
                 ["dono"] = HttpStatusCode.OK,
                 ["estranho"] = HttpStatusCode.NotFound,
-                ["admin"] = regra.DadosDoProdutor ? HttpStatusCode.NotFound : HttpStatusCode.OK,
+                ["admin"] = regra.DadosDoProdutor || regra.Uso == UsoDaFazenda.SoDono ? HttpStatusCode.NotFound : HttpStatusCode.OK,
                 ["suporte"] = HttpStatusCode.OK,
-                ["vaqueiro"] = regra.Dinheiro ? HttpStatusCode.NotFound : HttpStatusCode.OK,
+                ["vaqueiro"] = regra.Dinheiro || regra.SemVaqueiro || regra.Uso == UsoDaFazenda.SoDono ? HttpStatusCode.NotFound : HttpStatusCode.OK,
             };
             foreach (var (perfil, cliente) in clientes)
             {
