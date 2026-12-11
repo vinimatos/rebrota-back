@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    API do Rebrota (front web, tablet e o app Android/iOS). Só orquestra: regra e SQL ficam no Rebrota.Core.
+    Versão em execução (GET /versao): "1.0.0+<sha curto>". VersaoSha vem do CI ou do Dockerfile; build local fica "+local".
+  -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <VersaoSha Condition="'$(VersaoSha)' == ''">local</VersaoSha>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <InformationalVersion>$(Version)+$(VersaoSha)</InformationalVersion>
+    <!-- Comentários XML vão para o Swagger (o front lê a descrição de cada rota) -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!--
+      CS1591: nem todo tipo público precisa de comentário. CA1000 e CA1716: o padrão do ClinicCloud
+      (BaseResult<T>.CreateSuccess/CreateFailure e a pasta Shared) é mantido de propósito.
+    -->
+    <NoWarn>$(NoWarn);CS1591;CA1000;CA1716</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rebrota.Core\Rebrota.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Scripts de db/migrations vão dentro do assembly e são aplicados pelo DbUp na inicialização -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\db\migrations\*.sql" LogicalName="Rebrota.Migracoes.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rebrota.Api.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="dbup-postgresql" Version="7.0.1" />
+    <PackageReference Include="MediatR" Version="14.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.10" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
+    <!-- Dependência do JwtBearer (Microsoft.IdentityModel.Tokens pede a 10.0.2, com falha conhecida: GHSA-jhxf-6qff-p2jg) -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>
