@@ -39,6 +39,14 @@ public sealed class Cenario
     public required long Reserva { get; init; }
     /// <summary>Um protocolo de adaptação "Ração da engorda" (duas semanas).</summary>
     public required long Protocolo { get; init; }
+    /// <summary>Um custo fixo de energia (R$ 300 todo mês desde dois meses atrás).</summary>
+    public required long Custo { get; init; }
+    /// <summary>Uma despesa de remédio do lote de corte (R$ 80, três dias atrás).</summary>
+    public required long Despesa { get; init; }
+    /// <summary>Uma ida à fazenda de carro pelo caminho salvo (R$ 60, ontem).</summary>
+    public required long Ida { get; init; }
+    /// <summary>Um caminho salvo da ida à fazenda ("Sede do município", 25 km).</summary>
+    public required long Caminho { get; init; }
     public required DateOnly Hoje { get; init; }
 
     public static async Task<Cenario> MontarAsync(ApiDeTeste api)
@@ -74,6 +82,17 @@ public sealed class Cenario
         var reserva = (await campo.ReservasAsync(fazenda))[0].Id;
         var protocolo = await new RepositorioProtocolo(api.Fabrica).CriarAsync(fazenda, "Ração da engorda", FaseProtocolo.Engorda,
             [new SemanaProtocolo(1, 0.3m, 0.5m), new SemanaProtocolo(2, 0.8m, 0.8m)], dono) ?? throw new InvalidOperationException("Protocolo não gravou.");
+        var custos = new RepositorioCustos(api.Fabrica);
+        await custos.LancarAsync(fazenda, CategoriaCusto.Energia, "Conta de luz", 300, new DateOnly(hoje.Year, hoje.Month, 1).AddMonths(-2), true, dono);
+        var custo = (await custos.LancamentosAsync(fazenda))[0].Custo.Id;
+        var despesas = new RepositorioDespesas(api.Fabrica);
+        await despesas.LancarAsync(fazenda, CategoriaDespesa.Medicamentos, "Vermífugo", 80, hoje.AddDays(-3), lote, dono);
+        var caminho = await new RepositorioDeslocamento(api.Fabrica).SalvarTrajetoAsync(fazenda, "Sede do município", 25, dono);
+        await despesas.LancarViagemAsync(fazenda, new ViagemPronta(60, new Viagem(MeioDaViagem.Carro, TrajetoId: caminho.Id, Origem: caminho.Origem, Km: 50,
+            ValorDeclarado: true), null), hoje.AddDays(-1), dono, null);
+        var lancadas = await despesas.ListarAsync(fazenda);
+        var despesa = lancadas.Single(d => !d.Despesa.EhDeslocamento).Despesa.Id;
+        var ida = lancadas.Single(d => d.Despesa.EhDeslocamento).Despesa.Id;
         var represa = Guid.NewGuid();
         await new RepositorioAgua(api.Fabrica).CadastrarAsync(fazenda, represa, "Represa do meio", pasto, 1500, 2.5m, 70, hoje.AddDays(-3), dono);
         await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
@@ -88,7 +107,7 @@ public sealed class Cenario
         {
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
             Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio, Compra = compra, Reserva = reserva, Protocolo = protocolo,
-            Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
+            Custo = custo, Despesa = despesa, Ida = ida, Caminho = caminho.Id, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
 
@@ -112,6 +131,10 @@ public sealed class Cenario
         "movimentoId" => Compra.ToString(CultureInfo.InvariantCulture),
         "reservaId" => Reserva.ToString(CultureInfo.InvariantCulture),
         "protocoloId" => Protocolo.ToString(CultureInfo.InvariantCulture),
+        "custoId" => Custo.ToString(CultureInfo.InvariantCulture),
+        "despesaId" => Despesa.ToString(CultureInfo.InvariantCulture),
+        "idaId" => Ida.ToString(CultureInfo.InvariantCulture),
+        "caminhoId" => Caminho.ToString(CultureInfo.InvariantCulture),
         "data" => Hoje.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
