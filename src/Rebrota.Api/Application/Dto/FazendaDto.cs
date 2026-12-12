@@ -20,3 +20,12 @@ public sealed record FazendaDto(
     string? CarCodigo,
     bool AConferir,
     AcessoDto Acesso);
+
+/// <summary>Uma tela para guardar de antemão: o caminho da tela no front e a rota GET da API com os dados dela.</summary>
+public sealed record TelaSemSinalDto(string Tela, string Api);
+
+/// <summary>
+/// O que o celular baixa antes de ficar sem sinal (o <c>sem-sinal.js</c> do protótipo): as telas principais e, para quem
+/// vê o gado, as de lançamento, as de cada lote, de cada pasto, de cada estrutura e o trato do dia de cada engorda no curral.
+/// </summary>
+public sealed record SemSinalDto(IReadOnlyList<TelaSemSinalDto> Telas);

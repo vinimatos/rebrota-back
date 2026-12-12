@@ -15,3 +15,9 @@ public sealed record ListarPastosQuery : IRequest<BaseResult<PastosDto>>;
 
 /// <summary>O Início da fazenda: visão geral, painel, o que merece atenção, pastos, água, chuva, rebanho e mercado.</summary>
 public sealed record InicioQuery : IRequest<BaseResult<InicioDto>>;
+
+/// <summary>
+/// As telas que o celular guarda de antemão para abrirem na roça sem sinal (o <c>TelasSemSinal</c> do protótipo), cada
+/// uma com a rota da API que traz os dados dela.
+/// </summary>
+public sealed record SemSinalQuery : IRequest<BaseResult<SemSinalDto>>;
