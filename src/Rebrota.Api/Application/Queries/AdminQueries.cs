@@ -18,3 +18,15 @@ public sealed record FazendaDaAdminQuery(Guid Id) : IRequest<BaseResult<FazendaD
 
 /// <summary>O KML das áreas para o <c>analisar_fazenda.py</c> (não sai enquanto a fazenda está "a conferir").</summary>
 public sealed record ZonasKmlQuery(Guid Id) : IRequest<BaseResult<ArquivoDto>>;
+
+/// <summary>O gado de todas as fazendas numa tabela (lotes, locais, pesagens ou suplementos). Só o suporte.</summary>
+public sealed record GadoDaAdminQuery(string? Tabela) : IRequest<BaseResult<GadoDaAdminDto>>;
+
+/// <summary>A mesma tabela em CSV para planilha brasileira.</summary>
+public sealed record GadoCsvQuery(string? Tabela) : IRequest<BaseResult<ArquivoDto>>;
+
+/// <summary>O catálogo de alimentos do confinamento.</summary>
+public sealed record AlimentosDaAdminQuery : IRequest<BaseResult<AlimentosDaAdminDto>>;
+
+/// <summary>Os números de uma área (as leituras em páginas).</summary>
+public sealed record AreaDaAdminQuery(Guid Id, int Pagina) : IRequest<BaseResult<AreaDaAdminDto>>;

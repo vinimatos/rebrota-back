@@ -159,3 +159,119 @@ public sealed class FazendaDaAdminQueryHandler(RepositorioFazendas fazendas, Rep
             $"{Rebrota.Core.Servicos.ResultadoDoScript.NomeDeZona(f.Nome)}_areas_{relogio.Hoje:yyyy-MM-dd}.kml"));
     }
 }
+
+/// <summary>
+/// O gado de todas as fazendas (porta do <c>Admin/Gado</c>): lotes, lugares, pesagens e o que comem, com o CSV. Base da
+/// calibração futura; dados do produtor, por isso só o suporte. Tabela desconhecida: 404.
+/// </summary>
+public sealed class GadoDaAdminQueryHandler(RepositorioGado gado, Relogio relogio) :
+    IRequestHandler<GadoDaAdminQuery, BaseResult<GadoDaAdminDto>>,
+    IRequestHandler<GadoCsvQuery, BaseResult<ArquivoDto>>
+{
+    public const int LimiteNaTela = 200;
+    private static readonly AbaDoGadoDto[] Abas =
+        [new("lotes", "Lotes"), new("locais", "Onde estiveram"), new("pesagens", "Pesagens"), new("suplementos", "O que comem")];
+
+    public async Task<BaseResult<GadoDaAdminDto>> Handle(GadoDaAdminQuery request, CancellationToken cancellationToken)
+    {
+        var tabela = request.Tabela ?? "lotes";
+        if (!RepositorioGado.Tabelas.ContainsKey(tabela)) return BaseResult<GadoDaAdminDto>.NaoEncontrado("Tabela não encontrada.");
+        var (colunas, linhas) = await gado.TabelaAsync(tabela, cancellationToken);
+        return BaseResult<GadoDaAdminDto>.CreateSuccess(new GadoDaAdminDto(Abas, tabela, colunas,
+            [.. linhas.Take(LimiteNaTela).Select(l => (IReadOnlyList<string>)[.. l.Select(Valor)])], linhas.Count, LimiteNaTela,
+            $"/api/v1/admin/gado/csv?tabela={tabela}"));
+    }
+
+    /// <summary>CSV para planilha brasileira: ponto e vírgula, vírgula decimal, UTF-8 com BOM.</summary>
+    public async Task<BaseResult<ArquivoDto>> Handle(GadoCsvQuery request, CancellationToken cancellationToken)
+    {
+        var tabela = request.Tabela ?? "lotes";
+        if (!RepositorioGado.Tabelas.ContainsKey(tabela)) return BaseResult<ArquivoDto>.NaoEncontrado("Tabela não encontrada.");
+        var (colunas, linhas) = await gado.TabelaAsync(tabela, cancellationToken);
+        var texto = new System.Text.StringBuilder();
+        texto.AppendLine(string.Join(';', colunas.Select(Celula)));
+        foreach (var linha in linhas)
+            texto.AppendLine(string.Join(';', linha.Select(v => Celula(Valor(v)))));
+        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(texto.ToString())).ToArray();
+        return BaseResult<ArquivoDto>.CreateSuccess(new ArquivoDto(bytes, "text/csv; charset=utf-8", $"gado_{tabela}_{relogio.Hoje:yyyy-MM-dd}.csv"));
+    }
+
+    private string Valor(object? valor) => valor switch
+    {
+        null => "",
+        DateTime d when d.TimeOfDay == TimeSpan.Zero && d.Kind != DateTimeKind.Utc => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        DateOnly d => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        DateTime d => Formatos.Instante(new DateTimeOffset(DateTime.SpecifyKind(d, DateTimeKind.Utc)), relogio.Fuso),
+        DateTimeOffset d => Formatos.Instante(d, relogio.Fuso),
+        decimal n => n.ToString("0.###", Formatos.PtBr),
+        bool b => b ? "sim" : "não",
+        _ => Convert.ToString(valor, System.Globalization.CultureInfo.InvariantCulture) ?? "",
+    };
+
+    private static string Celula(string texto) =>
+        texto.AsSpan().IndexOfAny(";\"\n\r") >= 0 ? $"\"{texto.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : texto;
+}
+
+/// <summary>O catálogo de alimentos do confinamento (porta do OnGet do <c>Admin/Alimentos</c>), com os números como no formulário.</summary>
+public sealed class AlimentosDaAdminQueryHandler(RepositorioIngredientes ingredientes, Relogio relogio) :
+    IRequestHandler<AlimentosDaAdminQuery, BaseResult<AlimentosDaAdminDto>>
+{
+    public async Task<BaseResult<AlimentosDaAdminDto>> Handle(AlimentosDaAdminQuery request, CancellationToken cancellationToken)
+    {
+        static string P(decimal valor) => valor.ToString("#,##0.##", Numeros.PtBr);
+        var catalogo = await ingredientes.CatalogoAsync(cancellationToken);
+        return BaseResult<AlimentosDaAdminDto>.CreateSuccess(new AlimentosDaAdminDto([.. catalogo.Select(c => new AlimentoDoCatalogoDto(c.Codigo, c.Nome, c.Classe,
+            c.NaoUsual, P(c.Composicao.MsPct), P(c.Composicao.PbPct), P(c.Composicao.NdtPct), P(c.Composicao.FdnPct), P(c.Composicao.EePct), c.Fonte, c.AValidar,
+            c.AtualizadoEm is { } em ? Formatos.Quando(em, relogio.Fuso, relogio.Hoje) : null, c.AtualizadoPor))]));
+    }
+}
+
+/// <summary>
+/// Os números de uma área (porta do <c>Admin/Area</c>): o que o produtor lê hoje, a resposta à chuva (a mesma conta do
+/// "O que pode vir", aberta para conferir), as leituras de cada imagem, a faixa normal e o gráfico técnico. Inclusive
+/// área desativada. Não existe: 404.
+/// </summary>
+public sealed class AreaDaAdminQueryHandler(RepositorioAreas areas, RepositorioFazendas fazendas, RepositorioLeituras leituras,
+    Rebrota.Core.Servicos.ServicoPainel painel, RepositorioChuva chuva, Relogio relogio) :
+    IRequestHandler<AreaDaAdminQuery, BaseResult<AreaDaAdminDto>>
+{
+    private static readonly string RegraDaChuva = FormattableString.Invariant(
+        $"Verdejou = o NDVI subiu {Rebrota.Core.Servicos.ServicoChuva.SubidaQueVerdeja:0.00} ou mais até {Rebrota.Core.Servicos.ServicoChuva.JanelaDeResposta} dias depois, comparado com a última leitura de até {Rebrota.Core.Servicos.ServicoChuva.LeituraAntesMaxima} dias antes.");
+
+    public async Task<BaseResult<AreaDaAdminDto>> Handle(AreaDaAdminQuery request, CancellationToken cancellationToken)
+    {
+        var id = request.Id;
+        var area = await areas.ObterAsync(id, cancellationToken);
+        var fazenda = area is null ? null : await fazendas.ObterAsync(area.FazendaId, cancellationToken);
+        if (area is null || fazenda is null) return BaseResult<AreaDaAdminDto>.NaoEncontrado("Área não encontrada.");
+        var hoje = relogio.Hoje;
+        var situacao = (await painel.DaAreaAsync(area, hoje, cancellationToken)).Situacao;
+
+        var serie = await chuva.ChuvaAsync(fazenda.Id, Rebrota.Core.Servicos.ServicoPainel.InicioDoHistorico, hoje, cancellationToken);
+        Rebrota.Core.Servicos.RespostaAChuva? resposta = null;
+        IReadOnlyList<PulsoNaAdminDto> pulsos = [];
+        if (serie.Count > 0)
+        {
+            var validas = (await leituras.ValidasAsync([id], Rebrota.Core.Servicos.ServicoPainel.InicioDoHistorico, cancellationToken))[id];
+            resposta = Rebrota.Core.Servicos.ServicoChuva.Aprender(serie, validas);
+            pulsos = [.. Rebrota.Core.Servicos.ServicoChuva.PulsosAvaliados(serie, validas).OrderByDescending(p => p.Inicio)
+                .Select(p => new PulsoNaAdminDto(p.Inicio, p.Mm.ToString("0", Formatos.PtBr), p.Verdejou))];
+        }
+        var pagina = await leituras.ListarDaAreaAsync(id, Paginas.Normalizar(request.Pagina), cancellationToken);
+        var faixas = await leituras.FaixasTecnicasAsync(id, cancellationToken);
+        var pontos = await leituras.PontosTecnicosAsync(id, cancellationToken);
+        static string Pct(double valor) => valor.ToString("0.#", Formatos.PtBr);
+
+        return BaseResult<AreaDaAdminDto>.CreateSuccess(new AreaDaAdminDto(area.Id, area.Nome, area.Tipo, Formatos.Tarefas(area.Tarefas), area.Ativa,
+            fazenda.Id, fazenda.Nome, AdminLinks.Fazenda(fazenda.Id),
+            new SeloDto(situacao.Selo.Banco(), situacao.Selo.Nome()), situacao.FrasePrincipal, [.. situacao.Frases], situacao.Situacao?.ToString(),
+            situacao.PosicaoEntreAnos, situacao.AnosComparados, RegraDaChuva, serie.Count, resposta, pulsos,
+            [.. pagina.Itens.Select(l => new LeituraNaAdminDto(l.Data, l.Satelite, l.CenaId, Formatos.Indice(l.Ndvi), Formatos.Indice(l.Ndti), Pct(l.PctLimpa), l.Valida))],
+            pagina.Total, pagina.Numero, pagina.TotalPaginas,
+            [.. faixas.Select(f => new FaixaNaAdminDto(f.Indice, f.Mes, Formatos.Indice(f.Menor), Formatos.Indice(f.P25), Formatos.Indice(f.Mediana),
+                Formatos.Indice(f.P75), Formatos.Indice(f.Maior), f.AnosUsados, [.. f.Anos().Keys.Order()],
+                f.AnosUsados < Rebrota.Core.Servicos.LeituraDoPastoService.MinimoAnos))],
+            [.. pontos.Where(p => p.Valida).Select(p => new PontoTecnicoDto(p.Data, p.Ndvi, p.Ndti))],
+            [.. pontos.Where(p => !p.Valida).Select(p => new PontoTecnicoDto(p.Data, p.Ndvi, null))]));
+    }
+}

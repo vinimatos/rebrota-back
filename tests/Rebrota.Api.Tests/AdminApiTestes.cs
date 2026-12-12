@@ -240,6 +240,58 @@ public sealed class AdminApiTestes(ApiDeTeste api)
         Assert.Equal(2, tela.GetProperty("chuva").GetProperty("dias").GetInt32());
     }
 
+    [FatoComApi]
+    public async Task Gado_SoSuporte_TabelaECsv()
+    {
+        var (_, admin) = await AdminAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/v1/admin/gado")).StatusCode);
+        var (_, login) = await api.PessoaAsync(Perfil.Admin, suporte: true);
+        var suporte = await api.EntrarAsync(login);
+
+        var tela = (await CorpoAsync(await suporte.GetAsync("/api/v1/admin/gado?tabela=pesagens"))).GetProperty("data");
+        Assert.Equal("pesagens", tela.GetProperty("tabela").GetString());
+        Assert.Contains("peso_medio_kg", tela.GetProperty("colunas").EnumerateArray().Select(c => c.GetString()));
+        Assert.Equal(4, tela.GetProperty("abas").GetArrayLength());
+        Assert.Equal(HttpStatusCode.NotFound, (await suporte.GetAsync("/api/v1/admin/gado?tabela=senhas")).StatusCode);
+
+        var csv = await suporte.GetAsync("/api/v1/admin/gado/csv?tabela=lotes");
+        Assert.Equal("text/csv", csv.Content.Headers.ContentType?.MediaType);
+        var bytes = await csv.Content.ReadAsByteArrayAsync();
+        Assert.Equal(0xEF, bytes[0]);
+        Assert.StartsWith("fazenda;lote;", System.Text.Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3), StringComparison.Ordinal);
+    }
+
+    [FatoComApi]
+    public async Task Alimentos_CatalogoECorrecao_EAreaComOsNumeros()
+    {
+        var (_, admin) = await AdminAsync();
+        var catalogo = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/alimentos"))).GetProperty("data").GetProperty("catalogo");
+        var item = catalogo.EnumerateArray().First();
+        var codigo = item.GetProperty("codigo").GetString();
+
+        var vazio = await CorpoAsync(await admin.PutAsJsonAsync($"/api/v1/admin/alimentos/{codigo}", new { fonte = "x" }));
+        Assert.True(vazio.GetProperty("campos").TryGetProperty("fonte", out _));
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/v1/admin/alimentos/nao-existe", new { })).StatusCode);
+        // Corrigido com os mesmos números: o catálogo dos outros testes não muda
+        string? T(string campo) => item.GetProperty(campo).GetString();
+        var corrigido = await admin.PutAsJsonAsync($"/api/v1/admin/alimentos/{codigo}", new
+        {
+            nome = T("nome"), classe = T("classe"), naoUsual = item.GetProperty("naoUsual").GetBoolean(), ms = T("ms"), pb = T("pb"), ndt = T("ndt"),
+            fdn = T("fdn"), ee = T("ee"), fonte = T("fonte"), aValidar = item.GetProperty("aValidar").GetBoolean(),
+        });
+        Assert.Equal(HttpStatusCode.OK, corrigido.StatusCode);
+        Assert.Equal($"{T("nome")} corrigido no catálogo.", (await CorpoAsync(corrigido)).GetProperty("data").GetProperty("titulo").GetString());
+
+        var (dono, _) = await api.PessoaAsync();
+        var (fazenda, pasto, _) = await api.FazendaAsync(dono);
+        var area = (await CorpoAsync(await admin.GetAsync($"/api/v1/admin/areas/{pasto}"))).GetProperty("data");
+        Assert.Equal("Manga de baixo", area.GetProperty("nome").GetString());
+        Assert.Equal($"/admin/fazendas/{fazenda}", area.GetProperty("linkFazenda").GetString());
+        Assert.Equal(0, area.GetProperty("total").GetInt32());
+        Assert.StartsWith("Verdejou = o NDVI subiu 0.05", area.GetProperty("regraDaChuva").GetString(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/v1/admin/areas/{Guid.NewGuid()}")).StatusCode);
+    }
+
     private static async Task<HttpResponseMessage> EnviarAsync(HttpClient cliente, string url, params (string Nome, string Conteudo)[] arquivos)
     {
         using var formulario = new MultipartFormDataContent { { new StringContent("1"), "marcador" } };

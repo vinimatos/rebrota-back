@@ -102,3 +102,40 @@ public sealed record FazendaDaAdminDto(Guid Id, string Nome, string Municipio, s
     ChuvaGravadaNaAdminDto? Chuva, IReadOnlyList<Rebrota.Core.Servicos.MesConferido> ConferenciaChuva, IReadOnlyList<FonteDaPrevisaoNaAdminDto> Previsao,
     bool MetConfigurado, IReadOnlyList<AvaliacaoNaAdminDto> Avaliacoes, IReadOnlyList<PessoaParaEscolherDto> Donos, IReadOnlyList<MembroNaAdminDto> Membros,
     IReadOnlyList<PessoaParaEscolherDto> ParaEquipe);
+
+/// <summary>Uma aba da tabela do gado (a chave vai em <c>?tabela=</c>).</summary>
+public sealed record AbaDoGadoDto(string Chave, string Titulo);
+
+/// <summary>O gado de todas as fazendas numa das tabelas (os valores já em texto, como no CSV); a tela mostra até <see cref="LimiteNaTela"/> linhas.</summary>
+public sealed record GadoDaAdminDto(IReadOnlyList<AbaDoGadoDto> Abas, string Tabela, IReadOnlyList<string> Colunas, IReadOnlyList<IReadOnlyList<string>> Linhas,
+    int Total, int LimiteNaTela, string Csv);
+
+/// <summary>Um alimento do catálogo: a composição média (como digitada no formulário), a fonte e quem corrigiu por último.</summary>
+public sealed record AlimentoDoCatalogoDto(string Codigo, string Nome, ClasseIngrediente Classe, bool NaoUsual, string Ms, string Pb, string Ndt, string Fdn, string Ee,
+    string Fonte, bool AValidar, string? AtualizadoEm, string? AtualizadoPor);
+
+/// <summary>O catálogo de alimentos do confinamento, que as fazendas copiam com "Adicionar da lista".</summary>
+public sealed record AlimentosDaAdminDto(IReadOnlyList<AlimentoDoCatalogoDto> Catalogo);
+
+/// <summary>Uma leitura do satélite numa área (válida ou descartada).</summary>
+public sealed record LeituraNaAdminDto(DateOnly Data, string Satelite, string CenaId, string Ndvi, string Ndti, string PctLimpa, bool Valida);
+
+/// <summary>A faixa normal de um mês: os percentis e os anos usados (poucos anos: <see cref="PoucosAnos"/>).</summary>
+public sealed record FaixaNaAdminDto(Indice Indice, int Mes, string Menor, string P25, string Mediana, string P75, string Maior, int AnosUsados,
+    IReadOnlyList<int> Anos, bool PoucosAnos);
+
+/// <summary>Um pulso de chuva conferido no satélite: quando começou, quanto choveu e quando verdejou (nulo: não verdejou).</summary>
+public sealed record PulsoNaAdminDto(DateOnly Inicio, string Mm, DateOnly? Verdejou);
+
+/// <summary>Um ponto do gráfico técnico (o NDTI só nas leituras válidas).</summary>
+public sealed record PontoTecnicoDto(DateOnly X, double Ndvi, double? Ndti);
+
+/// <summary>
+/// Os números de uma área, só para o administrador: o que o produtor lê hoje, a resposta à chuva com a regra explicada,
+/// as leituras de cada imagem (paginadas), a faixa normal por mês e o gráfico técnico.
+/// </summary>
+public sealed record AreaDaAdminDto(Guid Id, string Nome, TipoArea Tipo, string Tamanho, bool Ativa, Guid FazendaId, string FazendaNome, string LinkFazenda,
+    SeloDto Selo, string FrasePrincipal, IReadOnlyList<string> Frases, string? Situacao, int PosicaoEntreAnos, int AnosComparados,
+    string RegraDaChuva, int DiasDeChuva, Rebrota.Core.Servicos.RespostaAChuva? Resposta, IReadOnlyList<PulsoNaAdminDto> Pulsos,
+    IReadOnlyList<LeituraNaAdminDto> Leituras, int Total, int Pagina, int TotalPaginas, IReadOnlyList<FaixaNaAdminDto> Faixas,
+    IReadOnlyList<PontoTecnicoDto> Validas, IReadOnlyList<PontoTecnicoDto> Descartadas);

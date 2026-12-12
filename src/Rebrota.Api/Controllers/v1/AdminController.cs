@@ -158,4 +158,31 @@ public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(
         }
         return await Responder(new ImportarResultadoCommand(id, enviados), cancelamento);
     }
+
+    /// <summary>O gado de todas as fazendas numa tabela (<c>lotes</c>, <c>locais</c>, <c>pesagens</c> ou <c>suplementos</c>; até 200 linhas). Só o suporte.</summary>
+    [HttpGet("gado")]
+    [Authorize(Policy = AutenticacaoConfig.PoliticaSuporte)]
+    public Task<ActionResult<BaseResult<GadoDaAdminDto>>> Gado([FromQuery] string? tabela, CancellationToken cancelamento) =>
+        Responder(new GadoDaAdminQuery(tabela), cancelamento);
+
+    /// <summary>A tabela do gado inteira em CSV para planilha brasileira (ponto e vírgula, vírgula decimal, UTF-8 com BOM). Só o suporte.</summary>
+    [HttpGet("gado/csv")]
+    [Authorize(Policy = AutenticacaoConfig.PoliticaSuporte)]
+    public Task<IActionResult> GadoCsv([FromQuery] string? tabela, CancellationToken cancelamento) => Arquivo(new GadoCsvQuery(tabela), cancelamento);
+
+    /// <summary>O catálogo de alimentos do confinamento.</summary>
+    [HttpGet("alimentos")]
+    public Task<ActionResult<BaseResult<AlimentosDaAdminDto>>> Alimentos(CancellationToken cancelamento) =>
+        Responder(new AlimentosDaAdminQuery(), cancelamento);
+
+    /// <summary>Corrigir um alimento do catálogo: vale para as cópias novas, não muda as que as fazendas já têm.</summary>
+    [HttpPut("alimentos/{codigo}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> CorrigirAlimento(string codigo, [FromBody] CorrigirAlimentoRequest corpo, CancellationToken cancelamento) =>
+        Responder(new CorrigirAlimentoCommand(codigo, corpo.Nome, corpo.Classe, corpo.NaoUsual, corpo.Ms, corpo.Pb, corpo.Ndt, corpo.Fdn, corpo.Ee, corpo.Fonte,
+            corpo.AValidar), cancelamento);
+
+    /// <summary>Os números de uma área: o que o produtor lê, a resposta à chuva, as leituras (50 por página), a faixa normal e o gráfico técnico.</summary>
+    [HttpGet("areas/{id:guid}")]
+    public Task<ActionResult<BaseResult<AreaDaAdminDto>>> Area(Guid id, [FromQuery] int pagina, CancellationToken cancelamento) =>
+        Responder(new AreaDaAdminQuery(id, pagina), cancelamento);
 }

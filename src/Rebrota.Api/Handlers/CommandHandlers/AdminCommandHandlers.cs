@@ -524,3 +524,28 @@ public sealed class ImportarResultadoCommandHandler(RepositorioFazendas fazendas
     private static BaseResult<AvisoDto> Aviso(string titulo, string detalhe) =>
         BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe), titulo);
 }
+
+/// <summary>
+/// Corrigir um alimento do catálogo (porta do OnPost do <c>Admin/Alimentos</c>). Vale para as cópias novas; as que as
+/// fazendas já têm não mudam (cada fazenda corrige a sua pelo laudo). Código que não está no catálogo: 404.
+/// </summary>
+public sealed class CorrigirAlimentoCommandHandler(RepositorioIngredientes ingredientes, IUsuarioAtual usuario) :
+    IRequestHandler<CorrigirAlimentoCommand, BaseResult<AvisoDto>>
+{
+    public async Task<BaseResult<AvisoDto>> Handle(CorrigirAlimentoCommand request, CancellationToken cancellationToken)
+    {
+        var catalogo = await ingredientes.CatalogoAsync(cancellationToken);
+        if (catalogo.FirstOrDefault(c => c.Codigo == request.Codigo) is not { } item) return BaseResult<AvisoDto>.NaoEncontrado("Alimento não encontrado.");
+        var (ms, pb, ndt, fdn, ee) = (Numeros.Ler(request.Ms), Numeros.Ler(request.Pb), Numeros.Ler(request.Ndt), Numeros.Ler(request.Fdn), Numeros.Ler(request.Ee));
+        var fonte = request.Fonte?.Trim() ?? "";
+        var erros = new Erros().Juntar(ServicoDieta.ValidarIngrediente(request.Nome, request.Classe, ms, pb, ndt, fdn, ee, null))
+            .Se(fonte.Length is < 3 or > 300, "fonte", "Diga de onde vêm os números (de 3 a 300 letras).");
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        var dados = new DadosIngrediente(request.Nome!.Trim(), request.Classe!.Value, request.NaoUsual,
+            new ComposicaoIngrediente(ms!.Value, pb!.Value, ndt!.Value, fdn!.Value, ee!.Value), null, null);
+        if (!await ingredientes.CorrigirCatalogoAsync(item.Codigo, dados, fonte, request.AValidar, usuario.Id, cancellationToken))
+            return BaseResult<AvisoDto>.NaoEncontrado("Alimento não encontrado.");
+        var titulo = $"{dados.Nome} corrigido no catálogo.";
+        return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, "Vale para quem adicionar daqui em diante. Os alimentos que as fazendas já têm não mudam."), titulo);
+    }
+}

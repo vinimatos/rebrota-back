@@ -28,3 +28,7 @@ public sealed record AlterarAreaNaAdminRequest(string? Nome, TipoArea? Tipo, boo
 
 /// <summary>Quem entra na equipe (um acesso de produtor já criado) e o papel.</summary>
 public sealed record PorNaEquipeRequest(Guid? UsuarioId, PapelEquipe? Papel);
+
+/// <summary>A correção de um alimento do catálogo (os números como digitados, com vírgula).</summary>
+public sealed record CorrigirAlimentoRequest(string? Nome, ClasseIngrediente? Classe, bool NaoUsual, string? Ms, string? Pb, string? Ndt, string? Fdn,
+    string? Ee, string? Fonte, bool AValidar);

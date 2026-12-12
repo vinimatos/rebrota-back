@@ -60,3 +60,7 @@ public sealed record ArquivoEnviado(string Nome, byte[] Conteudo);
 /// a chuva, a água das represas e os modelos. Cada arquivo é reconhecido pelo cabeçalho.
 /// </summary>
 public sealed record ImportarResultadoCommand(Guid Id, IReadOnlyList<ArquivoEnviado> Arquivos) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Corrigir um alimento do catálogo: nome, classe, composição (como digitada), a fonte e se ainda está a validar.</summary>
+public sealed record CorrigirAlimentoCommand(string Codigo, string? Nome, ClasseIngrediente? Classe, bool NaoUsual, string? Ms, string? Pb, string? Ndt,
+    string? Fdn, string? Ee, string? Fonte, bool AValidar) : IRequest<BaseResult<AvisoDto>>;
