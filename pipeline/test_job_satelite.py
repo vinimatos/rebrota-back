@@ -167,6 +167,9 @@ def test_pedido_da_fila_e_agendado_uma_vez_por_dia(con):
     assert con.execute("SELECT origem, status FROM processamento").fetchall() == [("manual", "concluido")]
     # o agendado do dia roda uma vez só (a hora de começar é conferida só no dia de hoje)
     job.rodar(con, hoje=HOJE, **vazio)
+    # o agendado é gravado com a hora real (now()): fica no dia HOJE, para o teste não depender do dia em que roda
+    con.execute("UPDATE processamento SET pedido_em = %s WHERE origem = 'agendado'",
+                (dt.datetime.combine(HOJE, dt.time(10), job.FUSO),))
     job.rodar(con, hoje=HOJE, **vazio)
     assert con.execute("SELECT count(*) FROM processamento WHERE origem = 'agendado'").fetchone()[0] == 1
     # --so-fila não cria o agendado
