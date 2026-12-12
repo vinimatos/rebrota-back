@@ -191,6 +191,28 @@ public static class DependencyInjectionConfig
     }
 
     /// <summary>O tempo limite de verdade é o de cada pedido (na configuração da fonte); este é só o teto.</summary>
+    /// <summary>
+    /// As fontes públicas da consulta por CAR (SICAR, INPE, IBAMA, queimadas, MapBiomas Alerta, camadas do CAR, INCRA e
+    /// recortes), a consulta por CAR e pela localização, e o freio do cadastro aberto. O servidor do CAR só fala TLS 1.2
+    /// com troca de chave RSA: o manipulador dele aceita essa cifra (ver <see cref="ClienteSicar.Manipulador"/>).
+    /// </summary>
+    public static IServiceCollection AddConsultaCar(this IServiceCollection services)
+    {
+        services.AddHttpClient<IClienteSicar, ClienteSicar>(ClienteDasFontes).ConfigurePrimaryHttpMessageHandler(ClienteSicar.Manipulador);
+        services.AddHttpClient<IClienteInpe, ClienteInpe>(ClienteDasFontes);
+        services.AddHttpClient<IClienteIbama, ClienteIbama>(ClienteDasFontes);
+        services.AddHttpClient<IClienteQueimadas, ClienteQueimadas>(ClienteDasFontes);
+        services.AddHttpClient<IClienteAlerta, ClienteAlerta>(ClienteDasFontes);
+        services.AddHttpClient<IClienteCarTemas, ClienteCarTemas>(ClienteDasFontes).ConfigurePrimaryHttpMessageHandler(ClienteSicar.Manipulador);
+        services.AddHttpClient<IClienteIncra, ClienteIncra>(ClienteDasFontes);
+        services.AddHttpClient<IClienteRecortes, ClienteRecortes>(ClienteDasFontes);
+        services.AddScoped<ConsultaPorCar>();
+        services.AddScoped<ConsultaPorLocal>();
+        services.AddSingleton<LimiteCadastro>();
+        services.AddScoped<ImovelDoCadastro>();
+        return services;
+    }
+
     private static void ClienteDasFontes(HttpClient http)
     {
         http.Timeout = TimeSpan.FromSeconds(60);

@@ -34,6 +34,7 @@ builder.Services
     .AddRegrasDoCore(builder.Configuration)
     .AddAplicacao()
     .AddMercado(builder.Configuration)
+    .AddConsultaCar()
     .AddAutenticacao(builder.Configuration)
     .AddRateLimitConfig(builder.Configuration)
     .AddSwaggerConfig();

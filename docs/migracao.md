@@ -62,7 +62,7 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 | 12 | Autonomia, Simulador, Mercado | 4 | **Feito**. Autonomia: as frases do cartão, os complementos que acabam antes, o que falta lançar, as secas longas (com o link do simulador para quem grava e vê dinheiro), "e se a chuva demorar", o balanço por fonte com a faixa, "se uma fonte secar" e as últimas contas. Lotação: a conta até a data (`?ate`), as frases (resposta e selo, falta, só pasto, dias, quem sai primeiro, avisos, reservas, como funciona), o capim de cada pasto (sem medida primeiro, com o `medidaId`), gravar a medida com `envio` e tirar. Simulador (dinheiro): as premissas com os mesmos nomes do endereço do protótipo (`h`, `vLote`, `cTipo`, `tItem`, `sLote`, `chuva`, `pFonte`, `foco`...), o preço da praça nos campos vazios, antes/depois, o dinheiro para atravessar, o "Fiz isso" de cada mudança, a `consulta` e os cenários guardados. Mercado (dinheiro): o cartão do preço, o resumo com o link, os lotes de corte (venda, bolsa do mês, comparador), a bolsa, o histórico com o gráfico, o boi magro, as outras praças e os avisos da pessoa (só o dono e a equipe; o suporte recebe 404). Os clientes do mercado (SEAGRI, B3, AgroDoc) entram com `AddHttpClient` em `AddMercado`, e a `RotinaDeCotacoes` foi para `Jobs/` (desligada até a virada) | `.../{fazendaId}/autonomia`; `.../lotacao` (`?ate`; + `medidas`, `medidas/{medidaId}`); `.../simulador` (+ `cenarios`, `cenarios/{cenarioId}`); `.../mercado` (+ `avisos`: POST pede, DELETE para) |
 | 13 | Confinamento | 11 | **Feito**: a tela (currais com capacidade, gado e água; as engordas no curral com o dia, a etapa e o trato de hoje, todos veem; as planejadas com o resumo, só quem vê dinheiro), o curral (novo, corrigir com a `versao` e 409, excluir; com gado: 409), os números da fazenda (`editar` com o histórico; mudar com motivo, voltar ao do sistema), os alimentos (do catálogo, cadastrar, corrigir com a `versao`, excluir; o excluído só para consulta, 409 ao gravar; preço do quilo e excluir preço), a dieta (`p{id}` no endereço, como no protótipo) e a engorda: planejar (a dieta final vai em `partes`, id do alimento → parte; o que impede vem no campo `dieta`; as fases da adaptação saem dela), corrigir a planejada com a `versao`, excluir; o plano (resumo, cocho, conta do técnico, peso do lote, carência, como foi, alertas, entrada do lote) com o preço da arroba oferecido e a entrada do lote; começar; o trato do dia (o vaqueiro também lança; as frases de cada leitura vêm prontas em `sugestoes`, para funcionar sem sinal) e "Vender, segurar ou confinar?" (`ComparacaoDto`) | `.../{fazendaId}/confinamento`; `.../currais` (+ `novo`, `{curralId}`); `.../numeros` (`?editar`; + `{chave}`); `.../alimentos` (+ `catalogo`, `novo`, `{alimentoId}`, `{alimentoId}/precos`, `.../precos/{precoId}`); `.../dieta`; `.../engordas` (+ `nova`, `{cicloId}`, `{cicloId}/editar`, `preco`, `entrada`, `comecar`, `hoje?data`, `tratos`, `comparar?lote`) |
 | 14 | Crédito (no banco, CAR, dados) | 3 | **Feito**: as três partes da tela numa resposta só (o guia filtrado por `perfil` e `objetivo`, a lista "Já tenho" / "Não preciso", os relatórios do CAR aceitos, o conteúdo do arquivo de frases em `textos`, os links das três partes do front), marcar e desmarcar documento, deixar um agente de crédito ver os dados e tirar (só o dono ou o suporte: `SoDono`), o relatório do CAR aceito (mapa em `JsonNode`; tirar da fazenda) e as aberturas do agente; no sino (`api/v1/notificacoes`), responder ao relatório do CAR e ao pedido de dados (de outra pessoa: 404; já respondido: 409) | `.../{fazendaId}/credito` (`?perfil&objetivo`; + `documentos/{documento}`, `autorizacoes`, `autorizacoes/{autorizacaoId}`, `dados/{autorizacaoId}`, `car/{envioId}`); `api/v1/notificacoes/car/{envioId}` (+ `aceitar`, `recusar`), `api/v1/notificacoes/dados/{pedidoId}` (+ `aceitar`, `recusar`) |
-| 15 | Cadastro pelo CAR | 3 | A fazer | |
+| 15 | Cadastro pelo CAR | 3 | **Feito**: criar o acesso sem login (`POST api/v1/cadastro`, a conta nasce em análise; 5 contas por IP por hora com o `LimiteCadastro`: 409 com a frase "muitos"; login já usado: campo `login`), a tela da fazenda (quantas esperam a conferência, o limite de 3, se já tem fazenda, a conversa com o suporte), buscar pelo número e pelo GPS (prévia, mapa em `JsonObject` com o "Você está aqui", os CARs para escolher, a recusa com 200 em `recusa` e o `guardar` para a busca guardada no celular sem sinal; 30 buscas por hora) e cadastrar (busca de novo no SICAR; já cadastrado, cancelado, entra numa vizinha ou no limite: 409). Só o produtor; outro perfil: 404. Os clientes do CAR entraram com o `AddHttpClient` (`AddConsultaCar`). | `POST api/v1/cadastro` (sem login); `GET api/v1/cadastro/fazenda`, `POST .../fazenda/busca`, `POST .../fazenda/gps`, `POST .../fazenda` |
 | 16 | Consulta por CAR e pela localização (técnico e agente de crédito) | 5 | A fazer (política própria, como o `FiltroConsulta`) | |
 | 17 | Área técnica (`Admin`) | 13 | A fazer (política `admin`) | |
 | 18 | Painel de suporte | 4 | A fazer (política `suporte`, ações na trilha) | |
@@ -72,13 +72,14 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 
 Situação em 12 de dezembro de 2026, branch `claude/kind-wright-lxy7aj` (a partir do main com o PR 1):
 
-- **Feito:** as áreas 0 a 14 da tabela (Conta básica, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
-  Calendário/Histórico/Notificações, Custos, Manutenção, Melhorias, Autonomia, Simulador e Mercado, Confinamento, Crédito).
-- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 93 testes passando;
+- **Feito:** as áreas 0 a 15 da tabela (Conta básica, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
+  Calendário/Histórico/Notificações, Custos, Manutenção, Melhorias, Autonomia, Simulador e Mercado, Confinamento, Crédito,
+  Cadastro pelo CAR com o criar acesso).
+- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 96 testes passando;
   `tests/Rebrota.Core.Tests` com 1534 passando (com o banco de teste ligado, nenhum pulado).
-- **Próxima a migrar:** 15 (Cadastro pelo CAR, `Pages/Fazenda/Car*` ou onde estiver no protótipo; registra os clientes
-  do CAR com o `AddHttpClient`). Depois seguir a tabela: Consulta, Admin e Suporte.
-  Também faltam, na Conta, criar acesso, preferências e o termo de uso; e as rotinas e os `HttpClient` (abaixo).
+- **Próxima a migrar:** 16 (Consulta por CAR e pela localização, `Pages/Consulta*` do protótipo; política própria para
+  técnico e agente de crédito, como o `FiltroConsulta`; os clientes do CAR já estão registrados em `AddConsultaCar`).
+  Depois seguir a tabela: Admin e Suporte. Também faltam, na Conta, as preferências e o termo de uso; e as rotinas (abaixo).
 
 Para retomar:
 
@@ -93,6 +94,9 @@ Para retomar:
      `Cenario.Valor`, e o dado que a rota lê entra em `Cenario.MontarAsync`. Se dois parâmetros de mesmo tipo
      apontam para coisas diferentes, use nomes diferentes (ex.: `loteLeiteId` para o lote de leite).
    - `RotasDeGravacaoTestes`: manda `{}` a toda rota de gravação; lista no request é anulável e o handler aguenta nulo.
+   - O SICAR nos testes é o `SicarDeTeste` (`api.Sicar.Guardar(imovel)`, `api.Sicar.ForaDoAr(codigo)`): nenhum teste
+     pergunta ao cadastro oficial de verdade.
+   - Erros por campo vêm em `campos` (chaves em camelCase).
    - Testes de arquitetura: rota que grava é `Gravar` ou `SoDono` com a `Trilha` (o texto do `OQueFez` do protótipo);
      GET nunca `Gravar`; resposta sem tupla nem delegate (record do domínio com tupla vira DTO).
 5. Ao terminar a área, marcar a linha da tabela acima com as rotas.
@@ -112,6 +116,10 @@ Para retomar:
   confinamento. A entrada do lote fora de andamento também é 409 (o protótipo só avisava "Não salvou"). No sino, a
   resposta a um relatório do CAR ou pedido de dados já respondido é 409 com a frase "já respondido" (o protótipo voltava
   para os avisos com ela).
+- **Cadastro pelo CAR:** a busca recusada (não achou, fora do ar, cancelado, já cadastrado, muitas buscas) responde 200
+  com a frase em `recusa`, como a tela mostrava; o cadastrar recusado responde 409. O `marcadoEm` do celular sem sinal não
+  vem para a API: o front sabe de qual busca guardada é a resposta e usa o `guardar`. O aviso de "em análise" sai na
+  própria resposta do criar acesso (o protótipo levava o login pelo TempData para a tela seguinte).
 - **Dieta final da engorda com o que impede:** o protótipo mostrava a lista abaixo dos alimentos; aqui ela vem no campo
   `dieta` dos erros, numa frase só.
 
@@ -128,8 +136,8 @@ até lá, **só uma das duas aplicações** pode rodá-las, para não buscar e g
 - `RecalculoDaFaixaNormal` (depois do job do satélite)
 
 Os clientes das fontes públicas estão no Core. Os do mercado (SEAGRI, B3, AgroDoc) já estão registrados com o
-`AddHttpClient` (`AddMercado`, em `DependencyInjectionConfig`); os do CAR (`ClientesConsultaCar.cs`) entram com a
-Consulta (16) e o Cadastro pelo CAR (15). As rotinas que entrarem em `Jobs/` usam a mesma chave `Rotinas:Ligadas`.
+`AddHttpClient` (`AddMercado`, em `DependencyInjectionConfig`), e os do CAR (`ClientesConsultaCar.cs`, com a
+`ConsultaPorCar`, a `ConsultaPorLocal` e o `LimiteCadastro`) em `AddConsultaCar`. As rotinas que entrarem em `Jobs/` usam a mesma chave `Rotinas:Ligadas`.
 
 ## Virada (quando o front estiver no ar)
 
