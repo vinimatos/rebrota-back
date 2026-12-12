@@ -147,6 +147,23 @@ Para retomar:
 - **Termo de uso:** o protótipo redirecionava para `/conta/termo`; aqui a rota responde 403 com "Aceite o termo de uso
   para continuar." (o front leva à tela do termo), e o aceite pede a versão lida: se o termo mudou nesse meio-tempo, 409.
 
+## Servidor do CAR instável (12/12/2026)
+
+O `geoserver.car.gov.br` (WFS do SICAR, usado no cadastro pelo CAR e na consulta) passou a derrubar a conexão logo
+depois de abrir, sem responder, também a partir de uma conexão comum no Brasil: não é bloqueio do Render nem defeito do
+Rebrota. Feito aqui (vale para o rebrota.app só depois da virada, porque hoje ele roda o protótipo):
+
+- O cliente do SICAR e o dos temas do CAR pedem de novo quando a conexão cai sem resposta: 3 tentativas ao todo
+  (`ConsultaCar:TentativasCar`), com pausa de 1 s e depois 2 s (`ConsultaCar:SegundosEntreTentativas`). Demora e erro
+  com resposta do servidor não se repetem.
+- Toda falha de fonte vai para o log (evento `FonteFalhou`), com o serviço, a tentativa e o motivo técnico; antes, o
+  motivo era descartado e o log do Render não mostrava nada.
+- As frases `foraDoAr` (cadastro) e `sicarForaDoAr` (consulta) dizem que o problema é no serviço do governo.
+
+Próximo passo combinado: uma cópia dos imóveis do CAR no banco (perímetros dos estados com fazenda, como a carga do
+SIGMINE), para a busca por número e por GPS funcionar com o SICAR fora do ar. Primeiro, medir o tamanho da camada da
+Bahia (`sicar:sicar_imoveis_ba`) para ver o custo no Neon.
+
 ## Rotinas em segundo plano (todas em `Jobs/`, ligadas em produção pelo `render.yaml`)
 
 Estas rodavam dentro do protótipo (`BackgroundService`). Estão aqui, em `Jobs/` (como no ClinicCloud), iguais às

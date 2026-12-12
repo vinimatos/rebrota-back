@@ -5,6 +5,7 @@ using System.Net.Security;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging;
 using Rebrota.Core.Dominio;
 
 namespace Rebrota.Core.Servicos;
@@ -16,6 +17,13 @@ public sealed class ConfiguracaoConsultaCar
     public string UrlInpe { get; init; } = "https://terrabrasilis.dpi.inpe.br/geoserver/ows";
     /// <summary>O SICAR responde em menos de 1 s; mais que isso é serviço com problema.</summary>
     public int SegundosSicar { get; init; } = 10;
+    /// <summary>
+    /// Os serviços do CAR (SICAR e consulta pública) às vezes derrubam a conexão sem responder: quantas vezes pedir ao todo
+    /// antes de desistir. Só a conexão derrubada é repetida; demora e erro do servidor, não.
+    /// </summary>
+    public int TentativasCar { get; init; } = 3;
+    /// <summary>A pausa antes da 2ª tentativa; a da 3ª é o dobro.</summary>
+    public double SegundosEntreTentativas { get; init; } = 1;
     /// <summary>O INPE responde em ~1 s, mas a primeira busca numa camada já levou 13 s.</summary>
     public int SegundosInpe { get; init; } = 20;
     /// <summary>Consultas novas por pessoa por hora (as reaproveitadas não contam).</summary>
@@ -159,10 +167,32 @@ public sealed record CamadasInpe(string Espaco, string Desmatamento, string Limi
         new($"prodes-{b.Espaco}-nb", "yearly_deforestation", "biome_border", $"conservation_units_{b.Nome}_biome", $"indigenous_area_{b.Nome}_biome");
 }
 
-/// <summary>Base dos clientes: tempo limite curto por pedido e o motivo da falha em palavras.</summary>
-public abstract class ClienteFonte(HttpClient http)
+/// <summary>
+/// Base dos clientes: tempo limite curto por pedido e o motivo da falha em palavras. Com <c>tentativas</c>, a conexão
+/// derrubada sem resposta (o que os serviços do CAR fazem quando estão instáveis) é pedida de novo, com pausa crescente.
+/// Toda falha vai para o log com o motivo técnico (a tela só mostra o motivo em palavras).
+/// </summary>
+public abstract class ClienteFonte(HttpClient http, ILogger? logger = null)
 {
-    protected async Task<(string? Corpo, string? Falha)> BaixarAsync(string url, int segundos, CancellationToken cancelamento)
+    /// <summary>Motivo da conexão derrubada sem resposta (sem código HTTP).</summary>
+    public const string SemConexao = "não foi possível falar com o serviço";
+
+    private static readonly Action<ILogger, string, int, string, Exception?> LogFalha = LoggerMessage.Define<string, int, string>(
+        LogLevel.Warning, new EventId(4101, "FonteFalhou"), "Fonte {Servico} falhou na tentativa {Tentativa}: {Motivo}");
+
+    protected async Task<(string? Corpo, string? Falha)> BaixarAsync(string url, int segundos, CancellationToken cancelamento,
+        int tentativas = 1, double segundosEntreTentativas = 0)
+    {
+        for (var tentativa = 1; ; tentativa++)
+        {
+            var (corpo, falha, caiu) = await BaixarUmaVezAsync(url, segundos, tentativa, cancelamento);
+            if (!caiu || tentativa >= tentativas)
+                return (corpo, caiu && tentativas > 1 ? $"o serviço do governo derrubou a conexão {tentativas} vezes seguidas" : falha);
+            await Task.Delay(TimeSpan.FromSeconds(segundosEntreTentativas * Math.Pow(2, tentativa - 1)), cancelamento);
+        }
+    }
+
+    private async Task<(string? Corpo, string? Falha, bool Caiu)> BaixarUmaVezAsync(string url, int segundos, int tentativa, CancellationToken cancelamento)
     {
         using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancelamento);
         limite.CancelAfter(TimeSpan.FromSeconds(segundos));
@@ -170,17 +200,27 @@ public abstract class ClienteFonte(HttpClient http)
         {
             using var resposta = await http.GetAsync(url, HttpCompletionOption.ResponseContentRead, limite.Token);
             if (!resposta.IsSuccessStatusCode)
-                return (null, $"respondeu com erro {(int)resposta.StatusCode}");
-            return (await resposta.Content.ReadAsStringAsync(limite.Token), null);
+                return (null, Registrar(url, tentativa, $"respondeu com erro {(int)resposta.StatusCode}", null), false);
+            return (await resposta.Content.ReadAsStringAsync(limite.Token), null, false);
         }
         catch (OperationCanceledException) when (!cancelamento.IsCancellationRequested)
         {
-            return (null, $"não respondeu em {segundos} segundos");
+            return (null, Registrar(url, tentativa, $"não respondeu em {segundos} segundos", null), false);
         }
         catch (HttpRequestException erro)
         {
-            return (null, erro.StatusCode is HttpStatusCode codigo ? $"respondeu com erro {(int)codigo}" : "não foi possível falar com o serviço");
+            return erro.StatusCode is HttpStatusCode codigo
+                ? (null, Registrar(url, tentativa, $"respondeu com erro {(int)codigo}", erro), false)
+                : (null, Registrar(url, tentativa, SemConexao, erro), true);
         }
+    }
+
+    /// <summary>Grava a falha no log (o serviço sem o endereço inteiro, que leva o filtro) e devolve o motivo.</summary>
+    private string Registrar(string url, int tentativa, string motivo, Exception? erro)
+    {
+        if (logger is not null)
+            LogFalha(logger, Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host + u.AbsolutePath : "?", tentativa, motivo, erro);
+        return motivo;
     }
 
     /// <summary>
@@ -208,7 +248,7 @@ public abstract class ClienteFonte(HttpClient http)
         }
         catch (HttpRequestException erro)
         {
-            return (null, erro.StatusCode is HttpStatusCode codigo ? $"respondeu com erro {(int)codigo}" : "não foi possível falar com o serviço",
+            return (null, erro.StatusCode is HttpStatusCode codigo ? $"respondeu com erro {(int)codigo}" : SemConexao,
                 erro.StatusCode is HttpStatusCode c ? (int)c : 0);
         }
     }
@@ -247,7 +287,7 @@ public abstract class ClienteFonte(HttpClient http)
 /// WFS público do GeoServer do CAR. Uma camada por UF (<c>sicar:sicar_imoveis_ba</c>), filtro pelo código. Sem
 /// documentação oficial nem garantia: queda, demora e mudança de formato voltam como "fora do ar" com o motivo.
 /// </summary>
-public sealed class ClienteSicar(HttpClient http, ConfiguracaoConsultaCar configuracao) : ClienteFonte(http), IClienteSicar
+public sealed class ClienteSicar(HttpClient http, ConfiguracaoConsultaCar configuracao, ILogger<ClienteSicar>? logger = null) : ClienteFonte(http, logger), IClienteSicar
 {
     /// <summary>
     /// O servidor do CAR só aceita TLS 1.2 com troca de chave RSA (AES256-GCM-SHA384, sem sigilo futuro), que o .NET no
@@ -274,7 +314,7 @@ public sealed class ClienteSicar(HttpClient http, ConfiguracaoConsultaCar config
             ("typeName", $"sicar:sicar_imoveis_{codigo[..2].ToLowerInvariant()}"),
             ("outputFormat", "application/json"), ("srsName", "EPSG:4674"),
             ("CQL_FILTER", $"cod_imovel='{codigo}'"));
-        var (corpo, falha) = await BaixarAsync(url, configuracao.SegundosSicar, cancelamento);
+        var (corpo, falha) = await BaixarAsync(url, configuracao.SegundosSicar, cancelamento, configuracao.TentativasCar, configuracao.SegundosEntreTentativas);
         return corpo is null ? Fonte.ForaDoAr<ImovelSicar>(falha!) : LeitorSicar.Ler(corpo, codigo);
     }
 
@@ -294,7 +334,7 @@ public sealed class ClienteSicar(HttpClient http, ConfiguracaoConsultaCar config
             ("typeName", $"sicar:sicar_imoveis_{uf.ToLowerInvariant()}"),
             ("outputFormat", "application/json"), ("srsName", "EPSG:4674"), ("maxFeatures", MaximoNoRetangulo.ToString(CultureInfo.InvariantCulture)),
             ("CQL_FILTER", $"BBOX(geo_area_imovel,{Numero(r.MinLat)},{Numero(r.MinLon)},{Numero(r.MaxLat)},{Numero(r.MaxLon)})"));
-        var (corpo, falha) = await BaixarAsync(url, configuracao.SegundosSicar, cancelamento);
+        var (corpo, falha) = await BaixarAsync(url, configuracao.SegundosSicar, cancelamento, configuracao.TentativasCar, configuracao.SegundosEntreTentativas);
         return corpo is null ? Fonte.ForaDoAr<IReadOnlyList<ImovelSicar>>(falha!) : LeitorSicar.LerVarios(corpo);
     }
 }
@@ -513,7 +553,7 @@ public sealed class ClienteAlerta(HttpClient http, ConfiguracaoConsultaCar confi
 /// com todas as camadas filtradas pelo código, e os dados do imóvel na API (data da última retificação), ao mesmo tempo.
 /// A API falhar não derruba as camadas (fica sem a data).
 /// </summary>
-public sealed class ClienteCarTemas(HttpClient http, ConfiguracaoConsultaCar configuracao) : ClienteFonte(http), IClienteCarTemas
+public sealed class ClienteCarTemas(HttpClient http, ConfiguracaoConsultaCar configuracao, ILogger<ClienteCarTemas>? logger = null) : ClienteFonte(http, logger), IClienteCarTemas
 {
     /// <summary>Camadas temáticas da consulta pública (as <c>mv_</c> são cópias para o mapa e ficam de fora).</summary>
     public static readonly string[] Camadas =
@@ -538,7 +578,7 @@ public sealed class ClienteCarTemas(HttpClient http, ConfiguracaoConsultaCar con
             ("propertyName", "nu_retificacao,dt_atualizacao,geom"),
             ("CQL_FILTER", string.Join(";", Camadas.Select(_ => filtro))),
             ("outputFormat", "application/json"), ("srsName", "EPSG:4674"));
-        var temas = BaixarAsync(url, configuracao.SegundosCarTemas, cancelamento);
+        var temas = BaixarAsync(url, configuracao.SegundosCarTemas, cancelamento, configuracao.TentativasCar, configuracao.SegundosEntreTentativas);
         var detalhe = BaixarAsync($"{configuracao.UrlCarApi.TrimEnd('/')}/totalizer/getDeatilsByIdentifier/{Uri.EscapeDataString(codigo)}",
             configuracao.SegundosCarTemas, cancelamento);
         var (corpo, falha) = await temas;
