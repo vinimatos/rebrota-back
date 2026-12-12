@@ -57,6 +57,10 @@ public sealed class Cenario
     public required long Melhoria { get; init; }
     /// <summary>A foto da balança.</summary>
     public required long FotoDaObra { get; init; }
+    /// <summary>Um curral vazio de 20 m × 10 m, com 15 m de cocho e 10 m × 5 m de sombra, bebendo na represa.</summary>
+    public required Guid Curral { get; init; }
+    /// <summary>O milho moído do catálogo, adicionado aos alimentos do confinamento, com o preço de R$ 1,20 o quilo.</summary>
+    public required long Alimento { get; init; }
     public required DateOnly Hoje { get; init; }
 
     public static async Task<Cenario> MontarAsync(ApiDeTeste api)
@@ -125,13 +129,19 @@ public sealed class Cenario
         await retornos.ComplementarAsync(retorno, pasto, dono, "O capim está mais alto.", new FotoRetorno("image/jpeg", FotoDeTeste));
         var medida = await new RepositorioCapim(api.Fabrica).RegistrarMedidaAsync(pasto, hoje.AddDays(-1), AlturaCapim.Joelho, lote,
             new FotoRetorno("image/jpeg", FotoDeTeste), dono) ?? throw new InvalidOperationException("Medida do capim não gravou.");
+        var curral = await new RepositorioCurrais(api.Fabrica).CadastrarAsync(fazenda,
+            new CurralNovo("Curral da sede", 20, 10, 15, false, 10, 5, represa, null, null), dono);
+        var ingredientes = new RepositorioIngredientes(api.Fabrica);
+        var alimento = (await ingredientes.AdicionarDoCatalogoAsync(fazenda, "milho_moido", dono, null)).Id
+            ?? throw new InvalidOperationException("Alimento não entrou.");
+        await ingredientes.GravarPrecoAsync(fazenda, alimento, 1.2m, hoje.AddDays(-5), dono, null);
         return new Cenario
         {
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
             Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio, Compra = compra, Reserva = reserva, Protocolo = protocolo,
             Custo = custo, Despesa = despesa, Ida = ida, Caminho = caminho.Id, Estrutura = estrutura,
             Ocorrencia = ocorrencia, Equipamento = equipamento, Melhoria = melhoria,
-            FotoDaObra = fotoDaObra, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
+            FotoDaObra = fotoDaObra, Curral = curral, Alimento = alimento, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
 
@@ -164,11 +174,14 @@ public sealed class Cenario
         "equipamentoId" => Equipamento.ToString(CultureInfo.InvariantCulture),
         "melhoriaId" => Melhoria.ToString(CultureInfo.InvariantCulture),
         "fotoDaObraId" => FotoDaObra.ToString(CultureInfo.InvariantCulture),
+        "curralId" => Curral.ToString(),
+        "alimentoId" => Alimento.ToString(CultureInfo.InvariantCulture),
         "data" => Hoje.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
         "de" => "medida",
-        "analiseId" or "modeloId" or "membroId" or "conferenciaId" or "estacaoId" or "exameId" or "vedacaoId" or "pesagemId" or "escoreId" or "suplementoId" or "itemId" or "medidaId" or "cenarioId" => "1",
+        "analiseId" or "modeloId" or "membroId" or "conferenciaId" or "estacaoId" or "exameId" or "vedacaoId" or "pesagemId" or "escoreId" or "suplementoId" or "itemId" or "medidaId" or "cenarioId" or "precoId" => "1",
+        "chave" => CatalogoParametros.Todos[0].Chave,
         "divisaoId" => Guid.Empty.ToString(),
         "passo" => "pesagem",
         _ => throw new InvalidOperationException($"Parâmetro de rota sem valor no cenário: {parametro}. Acrescente em Cenario.Valor."),
