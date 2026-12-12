@@ -350,3 +350,74 @@ public sealed class ClimaDaAdminQueryHandler(RepositorioClima clima, Relogio rel
             Rebrota.Core.Servicos.ContextoClimatico.TamanhoMaximoTexto, Rebrota.Core.Servicos.ContextoClimatico.TamanhoMaximoFonte));
     }
 }
+
+/// <summary>
+/// As cotações na área técnica (porta dos OnGet do <c>Admin/Cotacoes</c> e do <c>Admin/CotacoesDoDia</c>). Cotação não se
+/// edita: a lançada à mão por engano sai com "Excluir"; a da busca automática não se exclui.
+/// </summary>
+public sealed class CotacoesDaAdminQueryHandler(RepositorioCotacoes cotacoes, RepositorioParametros parametros, RepositorioPrecoFuturo futuros,
+    Rebrota.Core.Servicos.ConfiguracaoCotacoes configuracao, Relogio relogio) :
+    IRequestHandler<CotacoesDaAdminQuery, BaseResult<CotacoesDaAdminDto>>,
+    IRequestHandler<CotacoesDoDiaQuery, BaseResult<CotacoesDoDiaDto>>
+{
+    /// <summary>A fonte das praças acompanhadas: o preço vem do site do Agrolink, lançado à mão.</summary>
+    public const string FonteAgrolink = "Agrolink";
+    private static readonly System.Globalization.CultureInfo PtBr = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+
+    public async Task<BaseResult<CotacoesDaAdminDto>> Handle(CotacoesDaAdminQuery request, CancellationToken cancellationToken)
+    {
+        var hoje = relogio.Hoje;
+        var semAtualizacao = await cotacoes.PracasSemAtualizacaoAsync(hoje, Rebrota.Core.Servicos.ServicoCotacao.DiasSemAtualizarPraca, cancellationToken);
+        var ultimas = await cotacoes.UltimasPorPracaAsync(cancellationToken);
+        List<FonteDeCotacaoDto> fontes = [];
+        foreach (var (codigo, nome, codigoBusca) in BuscaDeCotacoesAgora.Fontes)
+            fontes.Add(new FonteDeCotacaoDto(codigo, nome, [.. (await cotacoes.BuscasAsync(codigoBusca, 5, cancellationToken)).Select(b => new BuscaNaAdminDto(
+                Formatos.Instante(b.Inicio, relogio.Fuso), b.Fim is { } fim ? Formatos.Instante(fim, relogio.Fuso) : null, b.Desde, b.Ate, b.Status, b.Lidas, b.Novas,
+                b.UltimaData, b.Mensagem, b.Usuario))]));
+        var curva = await futuros.UltimaCurvaAsync(hoje, cancellationToken);
+        var pracas = await cotacoes.PracasAsync(cancellationToken);
+        var historico = await cotacoes.HistoricoAsync(null, Paginas.Normalizar(request.Pagina), cancellationToken);
+        var validade = (int)(await parametros.ParametrosAsync(null, cancellationToken)).CotacaoValidadeDias;
+
+        var pedida = !string.IsNullOrWhiteSpace(request.Praca) && request.Praca.Trim().Length <= Rebrota.Core.Servicos.ServicoCotacao.TamanhoMaximoPraca;
+        var sugestao = new SugestaoDeCotacaoDto(CategoriaCotacao.BoiGordo, UnidadeCotacao.Arroba, pedida ? request.Praca!.Trim() : null,
+            pedida && request.Uf is { Length: 2 } uf && uf.All(char.IsAsciiLetter) ? uf.ToUpperInvariant() : "BA", hoje, pedida ? FonteAgrolink : null,
+            Guid.NewGuid(), pedida);
+
+        return BaseResult<CotacoesDaAdminDto>.CreateSuccess(new CotacoesDaAdminDto(hoje, validade,
+            [.. semAtualizacao.Select(p => new PracaSemAtualizacaoDto(p.Praca, p.Uf, p.UltimaCotacao, p.DiasSemAtualizar,
+                $"/admin/cotacoes?praca={Uri.EscapeDataString(p.Praca)}&uf={p.Uf}"))],
+            [.. ultimas.Select(Cotacao)], fontes, configuracao.EstadosAgroDoc,
+            [.. curva.Select(c => new VencimentoNaAdminDto(Rebrota.Core.Servicos.LeitorB3.Contrato(c.Vencimento), c.Vencimento, c.Pregao, Numeros.Reais(c.Ajuste)))],
+            [.. pracas.Select(p => new PracaDaCotacaoDto($"{p.Uf}|{p.PracaChave}", p.Praca, p.Uf, p.Latitude, p.Longitude))],
+            [.. historico.Itens.Select(Cotacao)], historico.Total, historico.Numero, historico.TotalPaginas, sugestao, Categorias()));
+    }
+
+    public async Task<BaseResult<CotacoesDoDiaDto>> Handle(CotacoesDoDiaQuery request, CancellationToken cancellationToken)
+    {
+        var categoria = request.Categoria ?? CategoriaCotacao.BoiGordo;
+        if (!Enum.IsDefined(categoria)) return BaseResult<CotacoesDoDiaDto>.NaoEncontrado("Categoria não encontrada.");
+        var hoje = relogio.Hoje;
+        var ultimas = await UltimasDaCategoriaAsync(cotacoes, categoria, cancellationToken);
+        // A fonte de costume: a da cotação lançada à mão mais nova
+        var manual = ultimas.Where(c => c.Origem == OrigemCotacao.Manual).MaxBy(c => c.CriadoEm);
+        return BaseResult<CotacoesDoDiaDto>.CreateSuccess(new CotacoesDoDiaDto(categoria, categoria.Nome(), hoje, manual?.Fonte, manual?.Url, Guid.NewGuid(),
+            [.. ultimas.Select(c => new LinhaDoDiaDto(c.Praca, c.Uf, c.Preco.ToString(c.Preco % 1 == 0 ? "0" : "0.00", PtBr),
+                c.Data < hoje, // a que já tem o preço de hoje vem desmarcada
+                Numeros.Reais(c.Preco), c.Data)),
+             new LinhaDoDiaDto(null, "BA", null, true, null, null)],
+            Categorias()));
+    }
+
+    /// <summary>As praças públicas da categoria com preço por arroba, a mais nova de cada uma, em ordem de nome.</summary>
+    public static async Task<List<Cotacao>> UltimasDaCategoriaAsync(RepositorioCotacoes cotacoes, CategoriaCotacao categoria, CancellationToken cancelamento) =>
+        [.. (await cotacoes.UltimasPorPracaAsync(cancelamento))
+            .Where(c => c.Categoria == categoria && c.Unidade == UnidadeCotacao.Arroba && c.FazendaId is null)
+            .OrderBy(c => c.Uf, StringComparer.Ordinal).ThenBy(c => c.Praca, StringComparer.CurrentCulture)];
+
+    private static CotacaoNaAdminDto Cotacao(Cotacao c) => new(c.Id, c.Categoria, c.Categoria.Nome(), Numeros.Reais(c.Preco),
+        c.Unidade.Nome() + (c.PesoReferenciaKg is { } kg ? $" de {Numeros.Kg(kg)}" : ""), c.Praca, c.Uf, c.Data, c.Origem.Nome(), c.Fonte, c.Url, c.Usuario,
+        c.Valendo, c.Valendo && c.Origem != OrigemCotacao.Automatica);
+
+    private static OpcaoNaAdminDto[] Categorias() => [.. Enum.GetValues<CategoriaCotacao>().Select(c => new OpcaoNaAdminDto(c.ToString(), c.Nome()))];
+}

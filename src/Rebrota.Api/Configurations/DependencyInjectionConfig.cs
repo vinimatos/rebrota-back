@@ -185,6 +185,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<BuscaDeCotacoes>();
         services.AddScoped<BuscaDoBoiNaBolsa>();
         services.AddScoped<BuscaDaAgroDoc>();
+        services.AddSingleton<BuscaDeCotacoesAgora>();
         if (configuracao.GetValue("Rotinas:Ligadas", false))
             services.AddHostedService<RotinaDeCotacoes>();
         return services;

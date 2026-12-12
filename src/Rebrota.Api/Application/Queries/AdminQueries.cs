@@ -1,4 +1,5 @@
 using MediatR;
+using Rebrota.Core.Dominio;
 using Rebrota.Api.Application.Dto;
 using Rebrota.Api.Shared;
 
@@ -42,3 +43,9 @@ public sealed record ProtocolosDaAdminQuery : IRequest<BaseResult<ProtocolosDaAd
 
 /// <summary>As notas do clima na região.</summary>
 public sealed record ClimaDaAdminQuery : IRequest<BaseResult<ClimaDaAdminDto>>;
+
+/// <summary>As cotações na área técnica. Com <see cref="Praca"/> (do "Lançar cotação" de uma praça sem atualização), o formulário vem preenchido.</summary>
+public sealed record CotacoesDaAdminQuery(int Pagina, string? Praca, string? Uf) : IRequest<BaseResult<CotacoesDaAdminDto>>;
+
+/// <summary>"Lançar o dia" de uma categoria.</summary>
+public sealed record CotacoesDoDiaQuery(CategoriaCotacao? Categoria) : IRequest<BaseResult<CotacoesDoDiaDto>>;

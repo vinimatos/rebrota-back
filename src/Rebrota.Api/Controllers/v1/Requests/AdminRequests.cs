@@ -46,3 +46,13 @@ public sealed record ModeloProtocoloRequest(string? Nome, string? Fase, IReadOnl
 
 /// <summary>Uma nota do clima.</summary>
 public sealed record NotaClimaRequest(FenomenoClima? Fenomeno, string? Texto, string? Fonte, DateOnly? Inicio, DateOnly? Fim, string? Ufs);
+
+/// <summary>Uma cotação de outra fonte, com os números como digitados e o código do envio.</summary>
+public sealed record LancarCotacaoRequest(CategoriaCotacao? Categoria, UnidadeCotacao? Unidade, string? PesoReferenciaKg, string? Praca, string? Uf, DateOnly? Data,
+    string? Preco, string? Fonte, string? Url, Guid? Envio);
+
+/// <summary>O ponto de uma praça: a chave "UF|praça" (das praças da tela) e o ponto colado do mapa.</summary>
+public sealed record PontoDaPracaRequest(string? Praca, string? Ponto);
+
+/// <summary>"Lançar o dia": a categoria, o dia, a fonte, o endereço, o envio e as praças.</summary>
+public sealed record LancarDiaRequest(CategoriaCotacao? Categoria, DateOnly? Data, string? Fonte, string? Endereco, Guid? Envio, IReadOnlyList<LinhaDoDiaDigitada>? Linhas);

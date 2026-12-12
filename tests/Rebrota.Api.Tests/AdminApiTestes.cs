@@ -372,6 +372,59 @@ public sealed class AdminApiTestes(ApiDeTeste api)
         Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/v1/admin/clima/{notaId}")).StatusCode);
     }
 
+    [FatoComApi]
+    public async Task Cotacoes_LancarPontoExcluir_BuscaDesconhecida_ELancarODia()
+    {
+        var (_, admin) = await AdminAsync();
+        // Uma praça só deste teste, em Roraima e há um ano: fora das contas das fazendas dos outros testes
+        var sufixo = Guid.NewGuid().ToString("N")[..8];
+        var praca = $"Praça Teste {sufixo}";
+        var data = DateTime.Today.AddYears(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var tela = (await CorpoAsync(await admin.GetAsync($"/api/v1/admin/cotacoes?praca={Uri.EscapeDataString(praca)}&uf=rr"))).GetProperty("data");
+        var sugestao = tela.GetProperty("sugestao");
+        Assert.True(sugestao.GetProperty("pracaPedida").GetBoolean());
+        Assert.Equal("RR", sugestao.GetProperty("uf").GetString());
+        Assert.Equal("Agrolink", sugestao.GetProperty("fonte").GetString());
+        Assert.Equal(3, tela.GetProperty("fontes").GetArrayLength());
+
+        var invalida = await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/cotacoes", new { categoria = "BoiGordo", unidade = "Arroba", preco = "muito" }));
+        Assert.True(invalida.GetProperty("campos").TryGetProperty("preco", out _));
+        Assert.True(invalida.GetProperty("campos").TryGetProperty("praca", out _));
+        var cotacao = new { categoria = "BoiGordo", unidade = "Arroba", praca, uf = "RR", data, preco = "410", fonte = "Agrolink", envio = Guid.NewGuid() };
+        Assert.Equal("Cotação lançada.", (await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/cotacoes", cotacao))).GetProperty("data").GetProperty("titulo").GetString());
+        Assert.True((await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/cotacoes", cotacao))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+
+        tela = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/cotacoes"))).GetProperty("data");
+        var chave = tela.GetProperty("pracas").EnumerateArray().Single(p => p.GetProperty("praca").GetString() == praca).GetProperty("chave").GetString();
+        var semPraca = await CorpoAsync(await admin.PutAsJsonAsync("/api/v1/admin/cotacoes/pracas/ponto", new { praca = "XX|nada", ponto = "-2.8, -60.7" }));
+        Assert.True(semPraca.GetProperty("campos").TryGetProperty("praca", out _));
+        var ponto = await admin.PutAsJsonAsync("/api/v1/admin/cotacoes/pracas/ponto", new { praca = chave, ponto = "-2.8, -60.7" });
+        Assert.Equal($"Ponto de {praca} gravado.", (await CorpoAsync(ponto)).GetProperty("data").GetProperty("titulo").GetString());
+
+        var lancada = tela.GetProperty("historico").EnumerateArray().First(c => c.GetProperty("praca").GetString() == praca);
+        Assert.True(lancada.GetProperty("podeExcluir").GetBoolean());
+        Assert.Equal("R$ 410,00", lancada.GetProperty("preco").GetString());
+        var id = lancada.GetProperty("id").GetInt64();
+        Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync($"/api/v1/admin/cotacoes/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/v1/admin/cotacoes/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync("/api/v1/admin/cotacoes/buscas/outra", null)).StatusCode);
+
+        var dia = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/cotacoes/dia"))).GetProperty("data");
+        Assert.Equal("BoiGordo", dia.GetProperty("categoria").GetString());
+        var outra = dia.GetProperty("linhas").EnumerateArray().Last();
+        Assert.Equal(JsonValueKind.Null, outra.GetProperty("praca").ValueKind);
+        var doDia = $"Praça Dia {sufixo}";
+        var semEnvio = await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/cotacoes/dia", new { data, fonte = "Agrolink" }));
+        Assert.True(semEnvio.GetProperty("campos").TryGetProperty("envio", out _));
+        var pedido = new { categoria = "BoiGordo", data, fonte = "Agrolink", envio = Guid.NewGuid(), linhas = new[] { new { praca = doDia, uf = "RR", preco = "300", lancar = true } } };
+        var gravado = (await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/cotacoes/dia", pedido))).GetProperty("data");
+        Assert.Equal("1 cotação lançada.", gravado.GetProperty("titulo").GetString());
+        Assert.True((await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/cotacoes/dia", pedido))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+        tela = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/cotacoes"))).GetProperty("data");
+        var doDiaId = tela.GetProperty("historico").EnumerateArray().First(c => c.GetProperty("praca").GetString() == doDia).GetProperty("id").GetInt64();
+        Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync($"/api/v1/admin/cotacoes/{doDiaId}")).StatusCode);
+    }
+
     private static async Task<HttpResponseMessage> EnviarAsync(HttpClient cliente, string url, params (string Nome, string Conteudo)[] arquivos)
     {
         using var formulario = new MultipartFormDataContent { { new StringContent("1"), "marcador" } };

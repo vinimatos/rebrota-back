@@ -179,3 +179,42 @@ public sealed record NotaDoClimaDto(long Id, FenomenoClima Fenomeno, string Feno
 /// <summary>As notas do clima na região (as antigas ficam guardadas para o histórico) e os fenômenos para escolher.</summary>
 public sealed record ClimaDaAdminDto(IReadOnlyList<NotaDoClimaDto> Notas, DateOnly Hoje, IReadOnlyList<OpcaoNaAdminDto> Fenomenos, int TamanhoMaximoTexto,
     int TamanhoMaximoFonte);
+
+/// <summary>Uma cotação na área técnica: preço, unidade, praça, de onde veio e se ainda vale (a lançada à mão sai com "Excluir").</summary>
+public sealed record CotacaoNaAdminDto(long Id, CategoriaCotacao Categoria, string CategoriaNome, string Preco, string Unidade, string Praca, string Uf, DateOnly Data,
+    string Origem, string Fonte, string? Url, string? Usuario, bool Valendo, bool PodeExcluir);
+
+/// <summary>Uma rodada da busca automática: quando, o período, o andamento, quantas leu e quantas eram novas, e o motivo da falha.</summary>
+public sealed record BuscaNaAdminDto(string Inicio, string? Fim, DateOnly Desde, DateOnly Ate, StatusBuscaCotacao Status, int Lidas, int Novas, DateOnly? UltimaData,
+    string? Mensagem, string? Usuario);
+
+/// <summary>Uma fonte de busca automática: o código do "Buscar agora", o nome e as últimas rodadas.</summary>
+public sealed record FonteDeCotacaoDto(string Codigo, string Nome, IReadOnlyList<BuscaNaAdminDto> Buscas);
+
+/// <summary>Uma praça acompanhada sem cotação do boi gordo há dias, com o "Lançar cotação" já preenchido.</summary>
+public sealed record PracaSemAtualizacaoDto(string Praca, string Uf, DateOnly? UltimaCotacao, int? DiasSemAtualizar, string LinkLancar);
+
+/// <summary>Uma praça com cotação pública e o ponto dela no mapa (a chave vai no formulário do ponto).</summary>
+public sealed record PracaDaCotacaoDto(string Chave, string Praca, string Uf, double? Latitude, double? Longitude);
+
+/// <summary>Um vencimento do boi gordo na bolsa, no último pregão gravado.</summary>
+public sealed record VencimentoNaAdminDto(string Contrato, DateOnly Vencimento, DateOnly Pregao, string Ajuste);
+
+/// <summary>O formulário de lançar cotação já preenchido (do "Lançar cotação" de uma praça, boi gordo por arroba do Agrolink).</summary>
+public sealed record SugestaoDeCotacaoDto(CategoriaCotacao Categoria, UnidadeCotacao Unidade, string? Praca, string Uf, DateOnly Data, string? Fonte, Guid Envio,
+    bool PracaPedida);
+
+/// <summary>
+/// As cotações na área técnica: as praças sem atualização, a mais nova de cada praça, as buscas automáticas, a curva da bolsa,
+/// as praças com o ponto no mapa, o histórico (paginado) e o formulário de lançar.
+/// </summary>
+public sealed record CotacoesDaAdminDto(DateOnly Hoje, int ValidadeDias, IReadOnlyList<PracaSemAtualizacaoDto> SemAtualizacao, IReadOnlyList<CotacaoNaAdminDto> Ultimas,
+    IReadOnlyList<FonteDeCotacaoDto> Fontes, IReadOnlyList<string> EstadosAgroDoc, IReadOnlyList<VencimentoNaAdminDto> Curva, IReadOnlyList<PracaDaCotacaoDto> Pracas,
+    IReadOnlyList<CotacaoNaAdminDto> Historico, int Total, int Pagina, int TotalPaginas, SugestaoDeCotacaoDto Sugestao, IReadOnlyList<OpcaoNaAdminDto> Categorias);
+
+/// <summary>Uma praça no "Lançar o dia": o preço já preenchido com o último, se vai ser lançada e o último preço para conferir.</summary>
+public sealed record LinhaDoDiaDto(string? Praca, string Uf, string? Preco, bool Lancar, string? UltimoPreco, DateOnly? UltimaData);
+
+/// <summary>"Lançar o dia": as praças da categoria (preço por arroba) e a linha da "Outra praça" no fim, com a fonte de costume.</summary>
+public sealed record CotacoesDoDiaDto(CategoriaCotacao Categoria, string CategoriaNome, DateOnly Data, string? Fonte, string? Endereco, Guid Envio,
+    IReadOnlyList<LinhaDoDiaDto> Linhas, IReadOnlyList<OpcaoNaAdminDto> Categorias);

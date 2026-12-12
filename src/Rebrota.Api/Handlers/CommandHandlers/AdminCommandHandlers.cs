@@ -677,3 +677,74 @@ public sealed class NotasDoClimaCommandHandlers(RepositorioClima clima, IUsuario
 
     private static BaseResult<AvisoDto> Aviso(string titulo, string? detalhe) => BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe), titulo);
 }
+
+/// <summary>
+/// As cotações na área técnica (porta dos OnPost do <c>Admin/Cotacoes</c> e do <c>Admin/CotacoesDoDia</c>): lançar de outra
+/// fonte, o ponto da praça, excluir a lançada por engano (sai das contas, fica no histórico), "Buscar agora" e "Lançar o dia".
+/// </summary>
+public sealed class CotacoesNaAdminCommandHandlers(RepositorioCotacoes cotacoes, BuscaDeCotacoesAgora buscaAgora, IUsuarioAtual usuario, Relogio relogio) :
+    IRequestHandler<LancarCotacaoCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<GravarPontoDaPracaCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<ExcluirCotacaoCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<BuscarCotacoesAgoraCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<LancarDiaCommand, BaseResult<AvisoDto>>
+{
+    public async Task<BaseResult<AvisoDto>> Handle(LancarCotacaoCommand request, CancellationToken cancellationToken)
+    {
+        var (peso, preco) = (Numeros.Ler(request.PesoReferenciaKg), Numeros.Ler(request.Preco));
+        var erros = new Erros().Juntar(ServicoCotacao.ValidarManual(request.Categoria is { } c && Enum.IsDefined(c) ? c : null,
+                request.Unidade is { } u && Enum.IsDefined(u) ? u : null, peso, request.Praca, request.Uf, request.Data, preco, request.Fonte, request.Url,
+                relogio.Hoje, naFazenda: false))
+            .Se(!string.IsNullOrWhiteSpace(request.PesoReferenciaKg) && peso is null, "pesoReferenciaKg", "Informe o peso em kg, ex.: 375.")
+            .Se(!string.IsNullOrWhiteSpace(request.Preco) && preco is null, "preco", "Informe o preço em reais, ex.: 410.");
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        var gravou = await cotacoes.LancarAsync(null, request.Categoria!.Value, request.Unidade!.Value, peso, request.Praca!, request.Uf!, request.Data!.Value,
+            preco!.Value, request.Fonte!, request.Url, usuario.Id, request.Envio, cancellationToken);
+        return Aviso(gravou ? "Cotação lançada." : "Essa cotação já estava lançada.", "Ela entra nas contas a partir de agora, se for a mais nova da categoria.",
+            jaRegistrado: !gravou);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(GravarPontoDaPracaCommand request, CancellationToken cancellationToken)
+    {
+        var escolhida = (await cotacoes.PracasAsync(cancellationToken)).FirstOrDefault(p => $"{p.Uf}|{p.PracaChave}" == request.Praca);
+        if (escolhida is null) return Erros.Campo<AvisoDto>("praca", "Escolha a praça.");
+        if (ServicoCotacao.LerPonto(request.Ponto, out var erro) is not var (latitude, longitude)) return Erros.Campo<AvisoDto>("ponto", erro ?? "");
+        await cotacoes.GravarPontoDaPracaAsync(escolhida.Uf, escolhida.PracaChave, latitude, longitude, usuario.Id, cancellationToken);
+        return Aviso($"Ponto de {escolhida.Praca} gravado.", "O produtor passa a ver a distância dessa praça até a fazenda.");
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(ExcluirCotacaoCommand request, CancellationToken cancellationToken) =>
+        await cotacoes.ExcluirAsync(request.Id, null, usuario.Id, cancellationToken)
+            ? Aviso("Cotação excluída.", "Ela saiu das contas e continua no histórico.")
+            : BaseResult<AvisoDto>.NaoEncontrado("Cotação não encontrada.");
+
+    public Task<BaseResult<AvisoDto>> Handle(BuscarCotacoesAgoraCommand request, CancellationToken cancellationToken)
+    {
+        if (!buscaAgora.Iniciar(request.Fonte, usuario.Id)) return Task.FromResult(BaseResult<AvisoDto>.NaoEncontrado("Fonte não encontrada."));
+        var titulo = request.Fonte switch { "seagri" => "Busca na SEAGRI-BA iniciada.", "bolsa" => "Busca na bolsa iniciada.", _ => "Busca na AgroDoc iniciada." };
+        return Task.FromResult(Aviso(titulo, "Consulte as cotações daqui a pouco para ver o que veio."));
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(LancarDiaCommand request, CancellationToken cancellationToken)
+    {
+        var categoria = request.Categoria ?? CategoriaCotacao.BoiGordo;
+        if (!Enum.IsDefined(categoria)) return Erros.Campo<AvisoDto>("categoria", "Escolha a categoria.");
+        if (request.Envio is not { } envio) return Erros.Campo<AvisoDto>("envio", "Falta o código do envio: abra o \"Lançar o dia\" de novo.");
+        var linhas = request.Linhas is { Count: > 0 } l ? l : [new LinhaDoDiaDigitada(null, "BA", null, true)];
+        var (lancar, problemas) = ServicoCotacao.ValidarDia(categoria, [.. linhas.Select(x => new LinhaDoDia(x.Praca, x.Uf, x.Preco, x.Lancar))],
+            request.Data, request.Fonte, request.Endereco, envio, relogio.Hoje);
+        if (problemas.Remove("Url", out var erroUrl)) problemas["Endereco"] = erroUrl;
+        var erros = new Erros().Juntar(problemas);
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        var gravadas = await cotacoes.LancarDiaAsync(categoria, request.Data!.Value, request.Fonte!.Trim(),
+            string.IsNullOrWhiteSpace(request.Endereco) ? null : request.Endereco.Trim(), lancar, usuario.Id, cancellationToken);
+        var dia = request.Data.Value.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        if (gravadas == 0) return Aviso("Essas cotações já estavam lançadas.", $"{categoria.Nome()}, {dia}.", jaRegistrado: true);
+        var titulo = gravadas == 1 ? "1 cotação lançada." : $"{gravadas} cotações lançadas.";
+        return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, $"{categoria.Nome()}, {dia}. Elas entram nas contas a partir de agora.",
+            Destaque: gravadas == 1 ? "Cotação lançada" : $"{gravadas} cotações lançadas"), titulo);
+    }
+
+    private static BaseResult<AvisoDto> Aviso(string titulo, string detalhe, bool jaRegistrado = false) =>
+        BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe, JaRegistrado: jaRegistrado), titulo);
+}

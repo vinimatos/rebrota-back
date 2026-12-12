@@ -7,6 +7,7 @@ using Rebrota.Api.Application.Queries;
 using Rebrota.Api.Configurations;
 using Rebrota.Api.Controllers.v1.Requests;
 using Rebrota.Api.Shared;
+using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Controllers.v1;
 
@@ -247,4 +248,44 @@ public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(
 
     private static GravarModeloProtocoloCommand Modelo(long? id, ModeloProtocoloRequest corpo) => new(id, corpo.Nome, corpo.Fase, corpo.Para, corpo.ComoDar,
         corpo.Cuidados, corpo.AvisoRegiao, corpo.Fonte, corpo.FonteLink, corpo.AValidar, corpo.Nota, corpo.Publicado, corpo.Ordem, corpo.Semanas);
+
+    /// <summary>
+    /// As cotações: praças sem atualização, a mais nova de cada praça, as buscas automáticas, a curva da bolsa, as praças com
+    /// o ponto, o histórico (50 por página) e o formulário. Com <c>?praca=&amp;uf=</c>, o formulário vem preenchido.
+    /// </summary>
+    [HttpGet("cotacoes")]
+    public Task<ActionResult<BaseResult<CotacoesDaAdminDto>>> Cotacoes([FromQuery] int pagina, [FromQuery] string? praca, [FromQuery] string? uf,
+        CancellationToken cancelamento) =>
+        Responder(new CotacoesDaAdminQuery(pagina, praca, uf), cancelamento);
+
+    /// <summary>Lançar uma cotação de outra fonte. Reenvio com o mesmo <c>envio</c>: <c>jaRegistrado</c>.</summary>
+    [HttpPost("cotacoes")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> LancarCotacao([FromBody] LancarCotacaoRequest corpo, CancellationToken cancelamento) =>
+        Responder(new LancarCotacaoCommand(corpo.Categoria, corpo.Unidade, corpo.PesoReferenciaKg, corpo.Praca, corpo.Uf, corpo.Data, corpo.Preco, corpo.Fonte,
+            corpo.Url, corpo.Envio), cancelamento);
+
+    /// <summary>Excluir a cotação lançada por engano: sai das contas e fica no histórico. A da busca automática ou já excluída: 404.</summary>
+    [HttpDelete("cotacoes/{cotacaoId:long}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> ExcluirCotacao(long cotacaoId, CancellationToken cancelamento) =>
+        Responder(new ExcluirCotacaoCommand(cotacaoId), cancelamento);
+
+    /// <summary>Gravar (ou corrigir) o ponto de uma praça, colado do mapa ("latitude, longitude"): o produtor passa a ver a distância.</summary>
+    [HttpPut("cotacoes/pracas/ponto")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PontoDaPraca([FromBody] PontoDaPracaRequest corpo, CancellationToken cancelamento) =>
+        Responder(new GravarPontoDaPracaCommand(corpo.Praca, corpo.Ponto), cancelamento);
+
+    /// <summary>"Buscar agora" (<c>seagri</c>, <c>bolsa</c> ou <c>agrodoc</c>): roda por trás; as rodadas aparecem nas cotações. Fonte desconhecida: 404.</summary>
+    [HttpPost("cotacoes/buscas/{fonte}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> BuscarAgora(string fonte, CancellationToken cancelamento) =>
+        Responder(new BuscarCotacoesAgoraCommand(fonte), cancelamento);
+
+    /// <summary>"Lançar o dia" de uma categoria: as praças com o último preço já preenchido e a "Outra praça".</summary>
+    [HttpGet("cotacoes/dia")]
+    public Task<ActionResult<BaseResult<CotacoesDoDiaDto>>> CotacoesDoDia([FromQuery] CategoriaCotacao? categoria, CancellationToken cancelamento) =>
+        Responder(new CotacoesDoDiaQuery(categoria), cancelamento);
+
+    /// <summary>Gravar o dia: as praças marcadas, mesmo dia e mesma fonte, por arroba. Reenvio: <c>jaRegistrado</c>.</summary>
+    [HttpPost("cotacoes/dia")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> LancarDia([FromBody] LancarDiaRequest corpo, CancellationToken cancelamento) =>
+        Responder(new LancarDiaCommand(corpo.Categoria, corpo.Data, corpo.Fonte, corpo.Endereco, corpo.Envio, corpo.Linhas), cancelamento);
 }
