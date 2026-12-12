@@ -75,12 +75,14 @@ Situação em 12 de dezembro de 2026, branch `claude/kind-wright-lxy7aj` (a part
 - **Feito:** todas as áreas da tabela, 0 a 18 (Conta, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
   Calendário/Histórico/Notificações, Custos, Manutenção, Melhorias, Autonomia, Simulador e Mercado, Confinamento, Crédito,
   Cadastro pelo CAR com o criar acesso, Consulta por CAR e pela localização, Área técnica, Painel de suporte).
-- **Rotinas:** todas as rotinas em segundo plano do protótipo já estão em `Jobs/`, desligadas até a virada
-  (`Rotinas:Ligadas`); ver a seção abaixo.
+- **Rotinas:** todas as rotinas em segundo plano do protótipo já estão em `Jobs/` (`Rotinas:Ligadas`, desligada por
+  padrão e ligada em produção pelo `render.yaml`); ver a seção abaixo.
+- **Virada:** o `render.yaml` já liga as rotinas e traz o pipeline (`rebrota-recortes`, `rebrota-carga-sigmine`,
+  `rebrota-job-satelite`); o que falta é à mão no Render (seção "Virada").
 - **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 118 testes passando;
   `tests/Rebrota.Core.Tests` com 1534 passando (com o banco de teste ligado, nenhum pulado).
-- **Próxima a migrar:** nada do protótipo falta na API (telas e rotinas). O próximo passo é a virada (seção no fim),
-  quando o rebrota-front estiver no ar: ligar as rotinas aqui e desligar lá, trazer o pipeline e arquivar o protótipo.
+- **Próxima a migrar:** nada do protótipo falta na API (telas, rotinas e pipeline). A virada já está preparada no
+  `render.yaml`; faltam só os passos à mão da seção "Virada" (no fim), quando o rebrota-front estiver no ar.
 
 Para retomar:
 
@@ -141,12 +143,12 @@ Para retomar:
 - **Termo de uso:** o protótipo redirecionava para `/conta/termo`; aqui a rota responde 403 com "Aceite o termo de uso
   para continuar." (o front leva à tela do termo), e o aceite pede a versão lida: se o termo mudou nesse meio-tempo, 409.
 
-## Rotinas em segundo plano (todas em `Jobs/`, desligadas até a virada)
+## Rotinas em segundo plano (todas em `Jobs/`, ligadas em produção pelo `render.yaml`)
 
-Estas rodam hoje dentro do protótipo (`BackgroundService`). Já estão aqui, em `Jobs/` (como no ClinicCloud), iguais às
+Estas rodavam dentro do protótipo (`BackgroundService`). Estão aqui, em `Jobs/` (como no ClinicCloud), iguais às
 de lá, mas **só uma das duas aplicações** pode rodá-las, para não buscar e gravar em dobro. Por isso todas são
-registradas só com `Rotinas:Ligadas = true` (o padrão é `false`, no `appsettings.json`). Na virada, ligar aqui
-(variável `Rotinas__Ligadas=true`) e desligar lá.
+registradas só com `Rotinas:Ligadas = true`. O padrão é `false` (no `appsettings.json`); o `render.yaml` liga
+(`Rotinas__Ligadas=true`), e por isso os serviços do protótipo saem do ar antes (ver "Virada").
 
 - `RotinaDeCotacoes` (SEAGRI-BA, B3, AgroDoc), registrada em `AddMercado`.
 - `BuscaPrevisao` (previsão do tempo de 16 dias pela Open-Meteo, a sazonal uma vez por semana e a do MET Norway a cada
@@ -167,8 +169,28 @@ Os clientes das fontes públicas estão no Core. Os do mercado (SEAGRI, B3, Agro
 
 ## Virada (quando o front estiver no ar)
 
-1. Ligar as rotinas aqui (`Rotinas__Ligadas=true`) e desligar no protótipo (lá elas não têm chave: tirar os
-   `AddHostedService` do `Program.cs` dele, ou `Previsao__Ligada=false` só para a previsão).
-2. Trazer os serviços do pipeline (`pasto-recortes`, `pasto-carga-sigmine`, `pasto-job-satelite`) para o
-   `render.yaml` deste repositório, com `ConnectionStrings__Rebrota`, e tirar do blueprint do protótipo.
-3. Arquivar o `pasto-satelite`.
+**Pronto neste repositório** (o protótipo não foi alterado):
+
+- O `render.yaml` liga as rotinas na API em produção (`Rotinas__Ligadas=true`, com `Processamento__JobLeFila=true`) e
+  traz as variáveis que eram do protótipo (`Previsao__Contato`, `ConsultaCar__AlertaEmail`/`AlertaSenha`,
+  `ConsultaCar__UrlRecortes`/`ChaveRecortes`/`SegundosRecortes`).
+- O pipeline está no `render.yaml`, com nomes novos para não se confundir com os do protótipo: `rebrota-recortes`
+  (era `pasto-recortes`), `rebrota-carga-sigmine` (era `pasto-carga-sigmine`) e `rebrota-job-satelite` (era
+  `pasto-job-satelite`), todos com `ConnectionStrings__Rebrota`. Os scripts em `pipeline/` são os do protótipo, só com
+  a variável de conexão trocada.
+- O `appsettings.json` continua com `Rotinas:Ligadas = false`: na máquina de quem desenvolve e nos testes, nada liga sozinho.
+
+**Falta, à mão, nesta ordem** (Render e GitHub; nada disso se faz por commit aqui):
+
+1. No Render, suspender os serviços do protótipo: a aplicação (`rebrota-app`, criada à mão), o `pasto-job-satelite` e
+   o `pasto-carga-sigmine`. Daqui em diante, quem roda as rotinas e o pipeline é este repositório; com os dois no ar,
+   tudo seria buscado e gravado em dobro no mesmo banco.
+2. Sincronizar o blueprint deste repositório (Blueprints → este repositório → Sync, ou criar o blueprint se ainda não
+   existe) e preencher o que o Render pedir: `ConnectionStrings__Rebrota` na API e nos dois crons (a mesma do Neon),
+   `Previsao__Contato`, a conta do MapBiomas Alerta e as variáveis `RECORTES_*` do `rebrota-recortes` (copiar do
+   `pasto-recortes`). Depois que o `rebrota-recortes` subir, pôr o endereço dele (com `https://`) em
+   `ConsultaCar__UrlRecortes` da API.
+3. Conferir: `/saude/banco` e `/versao` da API, a área técnica (cotações com uma busca automática do dia, "Processar
+   agora" com o job novo), a previsão do tempo gravada no dia seguinte e o log da `LimpezaDeAcessos`.
+4. Com tudo certo por alguns dias, apagar no Render os serviços suspensos do protótipo (inclusive o `pasto-recortes`)
+   e arquivar o repositório `pasto-satelite` no GitHub (Settings → Archive).

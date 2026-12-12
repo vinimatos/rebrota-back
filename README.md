@@ -67,14 +67,20 @@ Sem `REBROTA_TESTE_BANCO`, os testes que usam o banco aparecem como pulados. Cad
 | `Sistema__FusoHorario` | Padrão `America/Bahia` |
 | `Sistema__AdministradorInicial__Login` / `__Senha` / `__Nome` | Primeiro administrador, só em banco vazio |
 | `Banco__AplicarMigracoes` | `false` para não aplicar as migrations ao subir |
+| `Rotinas__Ligadas` | `true` liga as rotinas em segundo plano (`Jobs/`); padrão `false` (local e testes) |
+| `Processamento__JobLeFila` | `true` quando o job do satélite atende a fila ("Processar agora") |
+| `Previsao__Contato` | Contato pedido pelo MET Norway; sem ele, só a Open-Meteo |
+| `ConsultaCar__AlertaEmail` / `__AlertaSenha` | Conta do MapBiomas Alerta |
+| `ConsultaCar__UrlRecortes` / `__ChaveRecortes` / `__SegundosRecortes` | Serviço de recortes (`rebrota-recortes`) |
 
 Nada disso vai para o `appsettings*.json` do repositório.
 
 ## Publicar
 
-`render.yaml` cria a `rebrota-api` (Docker, `healthCheckPath: /saude`). `/saude/banco` confere a conexão e `/versao`
-mostra o commit em execução. O pipeline do satélite continua no blueprint do protótipo até a virada
-(`docs/migracao.md`).
+`render.yaml` cria a `rebrota-api` (Docker, `healthCheckPath: /saude`) e o pipeline do satélite (`rebrota-recortes`,
+`rebrota-carga-sigmine` e `rebrota-job-satelite`). `/saude/banco` confere a conexão e `/versao` mostra o commit em
+execução. Em produção a API roda as rotinas em segundo plano (`Rotinas__Ligadas=true` no blueprint); antes de
+sincronizar o blueprint pela primeira vez, suspenda os serviços do protótipo (ordem em `docs/migracao.md`, "Virada").
 
 ## Pipeline do satélite
 
