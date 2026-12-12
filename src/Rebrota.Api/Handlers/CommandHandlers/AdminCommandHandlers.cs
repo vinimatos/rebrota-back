@@ -549,3 +549,131 @@ public sealed class CorrigirAlimentoCommandHandler(RepositorioIngredientes ingre
         return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, "Vale para quem adicionar daqui em diante. Os alimentos que as fazendas já têm não mudam."), titulo);
     }
 }
+
+/// <summary>
+/// Mudar os parâmetros das contas (porta dos OnPost do <c>Admin/Confinamento</c> e do <c>Admin/Pasto</c>). Cada mudança
+/// fica no histórico, com quem mudou e por quê; nada se apaga. Chave que não está no catálogo: 404.
+/// </summary>
+public sealed class ParametrosNaAdminCommandHandlers(RepositorioParametros parametros, RepositorioParametrosPasto parametrosPasto, IUsuarioAtual usuario) :
+    IRequestHandler<MudarParametroConfinamentoCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<MudarParametroPastoCommand, BaseResult<AvisoDto>>
+{
+    public async Task<BaseResult<AvisoDto>> Handle(MudarParametroConfinamentoCommand request, CancellationToken cancellationToken)
+    {
+        if (CatalogoParametros.Obter(request.Chave) is not { } parametro) return BaseResult<AvisoDto>.NaoEncontrado("Parâmetro não encontrado.");
+        var valor = Numeros.Ler(request.Valor);
+        var erros = new Erros().Se(CatalogoParametros.ValidarValor(parametro, valor) is not null, "valor", CatalogoParametros.ValidarValor(parametro, valor) ?? "");
+        Motivo(erros, request.Motivo, "Diga por que mudou (ex.: boletim da Embrapa de 2027, conferido pelo zootecnista).");
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        await parametros.GravarAsync(parametro.Chave, null, valor!.Value, request.Motivo, usuario.Id, cancellationToken);
+        return Aviso($"{parametro.Nome}: agora {CatalogoParametros.Formatar(valor.Value)} {parametro.Unidade}.",
+            "Vale para as contas novas das fazendas que não têm número próprio. A mudança fica no histórico.");
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(MudarParametroPastoCommand request, CancellationToken cancellationToken)
+    {
+        if (CatalogoParametrosPasto.Achar(request.Chave) is not { } parametro) return BaseResult<AvisoDto>.NaoEncontrado("Parâmetro não encontrado.");
+        var valor = Numeros.Ler(request.Valor);
+        var erroValor = valor is not { } v ? "Informe o valor." : CatalogoParametrosPasto.ValidarValor(parametro, v);
+        var fonte = request.Fonte?.Trim() ?? "";
+        var erros = new Erros().Se(erroValor is not null, "valor", erroValor ?? "")
+            .Se(fonte.Length is > 0 and < 3, "fonte", "Use pelo menos 3 letras (ou deixe em branco).")
+            .Se(fonte.Length > 300, "fonte", "Use até 300 letras.");
+        Motivo(erros, request.Motivo, "Diga por que mudou (ex.: conferido pelo zootecnista).");
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        await parametrosPasto.GravarAsync(parametro.Chave, valor!.Value, request.Motivo, request.Fonte, request.Provisorio, usuario.Id, cancellationToken);
+        return Aviso($"{parametro.Nome}: agora {CatalogoParametros.Formatar(valor.Value)} {parametro.Unidade}.",
+            "Vale para as contas de todas as fazendas. A mudança fica no histórico.");
+    }
+
+    private static void Motivo(Erros erros, string? texto, string exemplo)
+    {
+        var motivo = texto?.Trim() ?? "";
+        erros.Se(motivo.Length < 3, "motivo", exemplo).Se(motivo.Length > 300, "motivo", "Use até 300 letras.");
+    }
+
+    private static BaseResult<AvisoDto> Aviso(string titulo, string detalhe) => BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe), titulo);
+}
+
+/// <summary>
+/// Cadastrar ou corrigir um modelo do catálogo de protocolos (porta do OnPost do <c>Admin/Protocolos</c>). A cópia que a
+/// fazenda já fez é dela: corrigir aqui não muda. Nada se apaga: o que sai do ar fica não publicado. Nome repetido:
+/// campo <c>nome</c>; modelo que não existe: 404.
+/// </summary>
+public sealed class GravarModeloProtocoloCommandHandler(RepositorioModelosProtocolo catalogo, IUsuarioAtual usuario) :
+    IRequestHandler<GravarModeloProtocoloCommand, BaseResult<AvisoDto>>
+{
+    private const string NomeRepetido = "Já existe um modelo com esse nome.";
+
+    public async Task<BaseResult<AvisoDto>> Handle(GravarModeloProtocoloCommand request, CancellationToken cancellationToken)
+    {
+        var modelos = await catalogo.ListarAsync(soPublicados: false, cancellationToken);
+        if (request.Id is { } id && modelos.All(m => m.Id != id)) return BaseResult<AvisoDto>.NaoEncontrado("Modelo não encontrado.");
+        var digitadas = request.Semanas ?? [];
+        var linhas = Enumerable.Range(0, ServicoProtocolo.MaximoDeSemanas)
+            .Select(i => (digitadas.ElementAtOrDefault(i)?.Min, digitadas.ElementAtOrDefault(i)?.Max)).ToList();
+        var (dados, semanas, problemas) = ServicoCatalogoProtocolos.Validar(new FormModeloProtocolo(request.Nome, request.Fase, request.Para ?? [], request.ComoDar,
+            request.Cuidados, request.AvisoRegiao, request.Fonte, request.FonteLink, request.AValidar, request.Nota, request.Publicado, request.Ordem, linhas));
+        var erros = new Erros().Juntar(problemas)
+            .Se(dados is not null && modelos.Any(m => m.Id != request.Id && string.Equals(m.Nome.Trim(), dados.Nome, StringComparison.OrdinalIgnoreCase)),
+                "nome", NomeRepetido);
+        if (erros.Algum || dados is null) return erros.Falha<AvisoDto>();
+
+        var gravou = request.Id is { } corrigir
+            ? await catalogo.CorrigirAsync(corrigir, dados, semanas, usuario.Id, cancellationToken)
+            : await catalogo.CriarAsync(dados, semanas, usuario.Id, cancellationToken) is not null;
+        if (!gravou) return Erros.Campo<AvisoDto>("nome", NomeRepetido);
+        var titulo = $"{(semanas.Count == 0 ? "Orientação" : "Modelo")} {(request.Id is null ? "cadastrado" : "corrigido")}: {dados.Nome}.";
+        return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo,
+            !dados.Publicado ? "Não publicado: o produtor ainda não vê."
+            : semanas.Count == 0 ? "O produtor vê em Orientações para a seca."
+            : "Vale para quem usar daqui em diante. O que as fazendas já copiaram não muda."), titulo);
+    }
+}
+
+/// <summary>
+/// As notas do clima na região (porta dos OnPost do <c>Admin/Clima</c>): criar, alterar, encerrar hoje (sai do painel e
+/// fica no histórico do período em que valeu) e apagar. Nota que não existe: 404.
+/// </summary>
+public sealed class NotasDoClimaCommandHandlers(RepositorioClima clima, IUsuarioAtual usuario, Relogio relogio) :
+    IRequestHandler<GravarNotaClimaCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<EncerrarNotaClimaCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<ApagarNotaClimaCommand, BaseResult<AvisoDto>>
+{
+    private const string NaoEncontrada = "Nota não encontrada.";
+
+    public async Task<BaseResult<AvisoDto>> Handle(GravarNotaClimaCommand request, CancellationToken cancellationToken)
+    {
+        var texto = request.Texto?.Trim() ?? "";
+        var fonte = request.Fonte?.Trim() ?? "";
+        var ufs = ContextoClimatico.LerUfs(request.Ufs);
+        var erros = new Erros()
+            .Se(texto.Length < 10, "texto", "Escreva a nota para o produtor (pelo menos 10 letras).")
+            .Se(texto.Length > ContextoClimatico.TamanhoMaximoTexto, "texto", $"A nota pode ter até {ContextoClimatico.TamanhoMaximoTexto} letras: ela é discreta.")
+            .Se(fonte.Length < 3, "fonte", "Informe a fonte (ex.: NOAA, boletim de 12 de novembro de 2026).")
+            .Se(fonte.Length > ContextoClimatico.TamanhoMaximoFonte, "fonte", $"A fonte pode ter até {ContextoClimatico.TamanhoMaximoFonte} letras.")
+            .Se(request.Inicio is null, "inicio", "Informe desde quando a nota vale.")
+            .Se(request.Fim is { } fim && request.Inicio is { } inicio && fim < inicio, "fim", "O fim não pode ser antes do começo.")
+            .Se(request.Fenomeno is not { } fenomeno || !Enum.IsDefined(fenomeno), "fenomeno", "Escolha o fenômeno.")
+            .Se(ufs is null, "ufs", "Use as siglas das UFs separadas por vírgula (ex.: BA, PE, CE), ou deixe vazio para todas.");
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        if (await clima.GravarAsync(request.Id, request.Fenomeno!.Value, request.Texto!, request.Fonte!, request.Inicio!.Value, request.Fim, ufs!, usuario.Id,
+                cancellationToken) == 0)
+            return BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+        return Aviso(request.Id is null ? "Nota do clima criada." : "Nota do clima atualizada.", "O produtor vê a nota no painel e no histórico enquanto ela vale.");
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(EncerrarNotaClimaCommand request, CancellationToken cancellationToken)
+    {
+        if (await clima.ObterAsync(request.Id, cancellationToken) is not { } nota) return BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+        var hoje = relogio.Hoje;
+        var fim = hoje < nota.Inicio ? nota.Inicio : hoje;
+        await clima.GravarAsync(nota.Id, nota.Fenomeno, nota.Texto, nota.Fonte, nota.Inicio, fim, nota.Ufs, usuario.Id, cancellationToken);
+        return Aviso("Nota encerrada.", "Ela sai do painel e continua no histórico do período em que valeu.");
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(ApagarNotaClimaCommand request, CancellationToken cancellationToken) =>
+        await clima.ApagarAsync(request.Id, cancellationToken) ? Aviso("Nota apagada.", null) : BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+
+    private static BaseResult<AvisoDto> Aviso(string titulo, string? detalhe) => BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe), titulo);
+}

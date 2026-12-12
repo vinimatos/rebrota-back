@@ -139,3 +139,43 @@ public sealed record AreaDaAdminDto(Guid Id, string Nome, TipoArea Tipo, string 
     string RegraDaChuva, int DiasDeChuva, Rebrota.Core.Servicos.RespostaAChuva? Resposta, IReadOnlyList<PulsoNaAdminDto> Pulsos,
     IReadOnlyList<LeituraNaAdminDto> Leituras, int Total, int Pagina, int TotalPaginas, IReadOnlyList<FaixaNaAdminDto> Faixas,
     IReadOnlyList<PontoTecnicoDto> Validas, IReadOnlyList<PontoTecnicoDto> Descartadas);
+
+/// <summary>Uma mudança de parâmetro no histórico (nada se apaga): o valor ("padrão" quando voltou ao padrão), quando, quem e por quê.</summary>
+public sealed record MudancaDeParametroDto(string Valor, string Em, string Usuario, string? Motivo, string? Fonte = null, bool? Provisorio = null);
+
+/// <summary>
+/// Um parâmetro das contas na área técnica: o valor que vale (como digitado no formulário), o padrão do documento técnico,
+/// a faixa aceita, se mudou, se é aproximado (a validar ou provisório), a fonte e o histórico.
+/// </summary>
+public sealed record ParametroNaAdminDto(string Chave, string Grupo, string Nome, string Unidade, string Valor, string Padrao, string Faixa, bool Mudou,
+    bool AConferir, string? Fonte, IReadOnlyList<MudancaDeParametroDto> Historico);
+
+/// <summary>Os parâmetros do confinamento, por grupo e na ordem do catálogo.</summary>
+public sealed record ConfinamentoDaAdminDto(IReadOnlyList<ParametroNaAdminDto> Parametros);
+
+/// <summary>A matéria seca de um volumoso de reserva, só para ler (corrige-se em Alimentos).</summary>
+public sealed record ReservaNaAdminDto(string Nome, string MsPct, bool AValidar, string Link);
+
+/// <summary>Os parâmetros do pasto e do rebanho e, só para ler, a unidade animal (configuração) e a matéria seca das reservas.</summary>
+public sealed record PastoDaAdminDto(IReadOnlyList<ParametroNaAdminDto> Parametros, string KgPorUa, IReadOnlyList<ReservaNaAdminDto> Reservas);
+
+/// <summary>Uma semana de um modelo de protocolo: o percentual do peso vivo (o máximo nulo quando é igual ao mínimo).</summary>
+public sealed record SemanaNaAdminDto(string Min, string? Max);
+
+/// <summary>Um modelo de protocolo (com semanas) ou orientação (sem semanas) do catálogo, com os campos como no formulário.</summary>
+public sealed record ModeloNaAdminDto(long Id, string Tipo, string Nome, string Fase, IReadOnlyList<string> Para, string ComoDar, string? Cuidados, string? AvisoRegiao,
+    string Fonte, string? FonteLink, bool AValidar, string? Nota, bool Publicado, string Ordem, IReadOnlyList<SemanaNaAdminDto> Semanas, string? AtualizadoEm);
+
+/// <summary>O catálogo de protocolos e orientações, inclusive os não publicados; o formulário aceita até <see cref="LinhasDeSemana"/> semanas.</summary>
+public sealed record ProtocolosDaAdminDto(IReadOnlyList<ModeloNaAdminDto> Catalogo, int LinhasDeSemana);
+
+/// <summary>Uma opção de lista: o código que vai no formulário e o texto.</summary>
+public sealed record OpcaoNaAdminDto(string Codigo, string Texto);
+
+/// <summary>Uma nota do clima: o fenômeno, o texto e a fonte, de quando a quando vale e para quais UFs (vazio: todas).</summary>
+public sealed record NotaDoClimaDto(long Id, FenomenoClima Fenomeno, string FenomenoNome, string Texto, string Fonte, DateOnly Inicio, DateOnly? Fim,
+    IReadOnlyList<string> Ufs, bool ValeHoje);
+
+/// <summary>As notas do clima na região (as antigas ficam guardadas para o histórico) e os fenômenos para escolher.</summary>
+public sealed record ClimaDaAdminDto(IReadOnlyList<NotaDoClimaDto> Notas, DateOnly Hoje, IReadOnlyList<OpcaoNaAdminDto> Fenomenos, int TamanhoMaximoTexto,
+    int TamanhoMaximoFonte);

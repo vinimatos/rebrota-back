@@ -1,3 +1,4 @@
+using Rebrota.Api.Application.Commands;
 using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Controllers.v1.Requests;
@@ -32,3 +33,16 @@ public sealed record PorNaEquipeRequest(Guid? UsuarioId, PapelEquipe? Papel);
 /// <summary>A correção de um alimento do catálogo (os números como digitados, com vírgula).</summary>
 public sealed record CorrigirAlimentoRequest(string? Nome, ClasseIngrediente? Classe, bool NaoUsual, string? Ms, string? Pb, string? Ndt, string? Fdn,
     string? Ee, string? Fonte, bool AValidar);
+
+/// <summary>A mudança de um parâmetro do confinamento: o valor como digitado e o motivo.</summary>
+public sealed record MudarParametroConfinamentoRequest(string? Valor, string? Motivo);
+
+/// <summary>A mudança de um parâmetro do pasto: o valor como digitado, o motivo, a fonte e se ainda é provisório.</summary>
+public sealed record MudarParametroPastoRequest(string? Valor, string? Motivo, string? Fonte, bool Provisorio = true);
+
+/// <summary>Um modelo do catálogo de protocolos (a fase e as criações pelo código do banco; as semanas como digitadas).</summary>
+public sealed record ModeloProtocoloRequest(string? Nome, string? Fase, IReadOnlyList<string>? Para, string? ComoDar, string? Cuidados, string? AvisoRegiao,
+    string? Fonte, string? FonteLink, bool AValidar, string? Nota, bool Publicado, string? Ordem, IReadOnlyList<SemanaDigitada>? Semanas);
+
+/// <summary>Uma nota do clima.</summary>
+public sealed record NotaClimaRequest(FenomenoClima? Fenomeno, string? Texto, string? Fonte, DateOnly? Inicio, DateOnly? Fim, string? Ufs);

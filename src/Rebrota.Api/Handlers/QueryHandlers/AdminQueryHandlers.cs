@@ -275,3 +275,78 @@ public sealed class AreaDaAdminQueryHandler(RepositorioAreas areas, RepositorioF
             [.. pontos.Where(p => !p.Valida).Select(p => new PontoTecnicoDto(p.Data, p.Ndvi, null))]));
     }
 }
+
+/// <summary>
+/// Os parâmetros das contas na área técnica (porta dos OnGet do <c>Admin/Confinamento</c> e do <c>Admin/Pasto</c>): cada
+/// um com o valor que vale, o padrão, a faixa aceita, a fonte e o histórico de quem mudou e por quê.
+/// </summary>
+public sealed class ParametrosDaAdminQueryHandler(RepositorioParametros parametros, RepositorioParametrosPasto parametrosPasto,
+    RepositorioIngredientes ingredientes, ConfiguracaoGado gado, Relogio relogio) :
+    IRequestHandler<ConfinamentoDaAdminQuery, BaseResult<ConfinamentoDaAdminDto>>,
+    IRequestHandler<PastoDaAdminQuery, BaseResult<PastoDaAdminDto>>
+{
+    public async Task<BaseResult<ConfinamentoDaAdminDto>> Handle(ConfinamentoDaAdminQuery request, CancellationToken cancellationToken)
+    {
+        var historico = await parametros.HistoricoAsync(null, null, cancellationToken);
+        var valores = ParametrosConfinamento.Montar(historico);
+        var porChave = historico.ToLookup(v => v.Chave);
+        return BaseResult<ConfinamentoDaAdminDto>.CreateSuccess(new ConfinamentoDaAdminDto([.. CatalogoParametros.Todos.OrderBy(p => p.Grupo).ThenBy(p => p.Ordem)
+            .Select(p => new ParametroNaAdminDto(p.Chave, p.Grupo.Nome(), p.Nome, p.Unidade, CatalogoParametros.Formatar(valores[p.Chave]),
+                CatalogoParametros.Formatar(p.Padrao), Faixa(p.Minimo, p.Maximo), valores.Mudou(p.Chave), p.AValidar, p.Fonte,
+                [.. porChave[p.Chave].Select(v => new MudancaDeParametroDto(v.Valor is { } x ? CatalogoParametros.Formatar(x) : "padrão",
+                    Formatos.Instante(v.Em, relogio.Fuso), v.Usuario, v.Motivo))]))]));
+    }
+
+    public async Task<BaseResult<PastoDaAdminDto>> Handle(PastoDaAdminQuery request, CancellationToken cancellationToken)
+    {
+        var historico = await parametrosPasto.HistoricoAsync(null, cancellationToken);
+        var valores = ParametrosPasto.Montar(historico);
+        var porChave = historico.ToLookup(v => v.Chave);
+        var reservas = (await ingredientes.CatalogoAsync(cancellationToken))
+            .Where(i => i.Codigo is CodigosIngrediente.Palma or CodigosIngrediente.SilagemSorgo or CodigosIngrediente.FenoBuffel);
+        return BaseResult<PastoDaAdminDto>.CreateSuccess(new PastoDaAdminDto([.. CatalogoParametrosPasto.Todos.OrderBy(p => p.Grupo).ThenBy(p => p.Ordem)
+            .Select(p => new ParametroNaAdminDto(p.Chave, p.Grupo.Nome(), p.Nome, p.Unidade, CatalogoParametros.Formatar(valores.Valor(p.Chave)),
+                CatalogoParametros.Formatar(p.Padrao), Faixa(p.Minimo, p.Maximo), !valores.NoPadrao(p.Chave), valores.Provisorio(p.Chave),
+                valores.Fonte(p.Chave) ?? "Fonte a preencher",
+                [.. porChave[p.Chave].Select(v => new MudancaDeParametroDto(CatalogoParametros.Formatar(v.Valor), Formatos.Instante(v.Em, relogio.Fuso),
+                    v.Usuario, v.Motivo, v.Fonte, v.Provisorio))]))],
+            CatalogoParametros.Formatar(gado.KgPorUa),
+            [.. reservas.Select(i => new ReservaNaAdminDto(i.Nome, CatalogoParametros.Formatar(i.Composicao.MsPct), i.AValidar, "/admin/alimentos"))]));
+    }
+
+    private static string Faixa(decimal minimo, decimal maximo) => $"{CatalogoParametros.Formatar(minimo)} a {CatalogoParametros.Formatar(maximo)}";
+}
+
+/// <summary>
+/// O catálogo de protocolos e orientações (porta do OnGet do <c>Admin/Protocolos</c>), inclusive os não publicados, com
+/// os campos como no formulário. Com semanas é modelo (a fazenda copia); sem semanas, orientação.
+/// </summary>
+public sealed class ProtocolosDaAdminQueryHandler(RepositorioModelosProtocolo catalogo, Relogio relogio) :
+    IRequestHandler<ProtocolosDaAdminQuery, BaseResult<ProtocolosDaAdminDto>>
+{
+    public async Task<BaseResult<ProtocolosDaAdminDto>> Handle(ProtocolosDaAdminQuery request, CancellationToken cancellationToken)
+    {
+        static string P(decimal v) => v.ToString("0.0#", Numeros.PtBr);
+        var modelos = await catalogo.ListarAsync(soPublicados: false, cancellationToken);
+        return BaseResult<ProtocolosDaAdminDto>.CreateSuccess(new ProtocolosDaAdminDto([.. modelos.Select(m => new ModeloNaAdminDto(m.Id,
+            m.Semanas.Count == 0 ? "Orientação" : "Modelo", m.Nome, m.Fase.Banco(), [.. m.Para.Select(c => c.Banco())], m.ComoDar, m.Cuidados, m.AvisoRegiao,
+            m.Fonte, m.FonteLink, m.AValidar, m.Nota, m.Publicado, m.Ordem.ToString(Numeros.PtBr),
+            [.. m.Semanas.Select(s => new SemanaNaAdminDto(P(s.PctMin), s.PctMax == s.PctMin ? null : P(s.PctMax)))],
+            m.AtualizadoEm is { } em ? Formatos.Quando(em, relogio.Fuso, relogio.Hoje) : null))],
+            Rebrota.Core.Servicos.ServicoProtocolo.MaximoDeSemanas));
+    }
+}
+
+/// <summary>As notas do clima na região (porta do OnGet do <c>Admin/Clima</c>): o produtor vê no painel e no histórico enquanto valem.</summary>
+public sealed class ClimaDaAdminQueryHandler(RepositorioClima clima, Relogio relogio) : IRequestHandler<ClimaDaAdminQuery, BaseResult<ClimaDaAdminDto>>
+{
+    public async Task<BaseResult<ClimaDaAdminDto>> Handle(ClimaDaAdminQuery request, CancellationToken cancellationToken)
+    {
+        var hoje = relogio.Hoje;
+        var notas = await clima.ListarAsync(cancellationToken);
+        return BaseResult<ClimaDaAdminDto>.CreateSuccess(new ClimaDaAdminDto(
+            [.. notas.Select(n => new NotaDoClimaDto(n.Id, n.Fenomeno, n.Fenomeno.Nome(), n.Texto, n.Fonte, n.Inicio, n.Fim, n.Ufs, n.ValeEntre(hoje, hoje)))],
+            hoje, [.. Enum.GetValues<FenomenoClima>().Select(f => new OpcaoNaAdminDto(f.ToString(), f.Nome()))],
+            Rebrota.Core.Servicos.ContextoClimatico.TamanhoMaximoTexto, Rebrota.Core.Servicos.ContextoClimatico.TamanhoMaximoFonte));
+    }
+}

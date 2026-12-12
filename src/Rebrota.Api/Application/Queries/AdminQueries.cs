@@ -30,3 +30,15 @@ public sealed record AlimentosDaAdminQuery : IRequest<BaseResult<AlimentosDaAdmi
 
 /// <summary>Os números de uma área (as leituras em páginas).</summary>
 public sealed record AreaDaAdminQuery(Guid Id, int Pagina) : IRequest<BaseResult<AreaDaAdminDto>>;
+
+/// <summary>Os parâmetros do confinamento.</summary>
+public sealed record ConfinamentoDaAdminQuery : IRequest<BaseResult<ConfinamentoDaAdminDto>>;
+
+/// <summary>Os parâmetros do pasto e do rebanho.</summary>
+public sealed record PastoDaAdminQuery : IRequest<BaseResult<PastoDaAdminDto>>;
+
+/// <summary>O catálogo de protocolos e orientações.</summary>
+public sealed record ProtocolosDaAdminQuery : IRequest<BaseResult<ProtocolosDaAdminDto>>;
+
+/// <summary>As notas do clima na região.</summary>
+public sealed record ClimaDaAdminQuery : IRequest<BaseResult<ClimaDaAdminDto>>;

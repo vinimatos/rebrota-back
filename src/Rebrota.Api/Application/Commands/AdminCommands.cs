@@ -64,3 +64,27 @@ public sealed record ImportarResultadoCommand(Guid Id, IReadOnlyList<ArquivoEnvi
 /// <summary>Corrigir um alimento do catálogo: nome, classe, composição (como digitada), a fonte e se ainda está a validar.</summary>
 public sealed record CorrigirAlimentoCommand(string Codigo, string? Nome, ClasseIngrediente? Classe, bool NaoUsual, string? Ms, string? Pb, string? Ndt,
     string? Fdn, string? Ee, string? Fonte, bool AValidar) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Mudar um parâmetro do confinamento para todas as fazendas sem número próprio, com o motivo.</summary>
+public sealed record MudarParametroConfinamentoCommand(string Chave, string? Valor, string? Motivo) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Mudar um parâmetro do pasto e do rebanho para todas as fazendas, com o motivo, a fonte e a marca de provisório.</summary>
+public sealed record MudarParametroPastoCommand(string Chave, string? Valor, string? Motivo, string? Fonte, bool Provisorio) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Uma semana do formulário do modelo, como digitada.</summary>
+public sealed record SemanaDigitada(string? Min, string? Max);
+
+/// <summary>Cadastrar (<see cref="Id"/> nulo) ou corrigir um modelo do catálogo de protocolos.</summary>
+public sealed record GravarModeloProtocoloCommand(long? Id, string? Nome, string? Fase, IReadOnlyList<string>? Para, string? ComoDar, string? Cuidados,
+    string? AvisoRegiao, string? Fonte, string? FonteLink, bool AValidar, string? Nota, bool Publicado, string? Ordem, IReadOnlyList<SemanaDigitada>? Semanas)
+    : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Criar (<see cref="Id"/> nulo) ou alterar uma nota do clima. As UFs como digitadas ("BA, PE"); vazio: todas.</summary>
+public sealed record GravarNotaClimaCommand(long? Id, FenomenoClima? Fenomeno, string? Texto, string? Fonte, DateOnly? Inicio, DateOnly? Fim, string? Ufs)
+    : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Encerrar hoje uma nota do clima: sai do painel e fica no histórico do período em que valeu.</summary>
+public sealed record EncerrarNotaClimaCommand(long Id) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Apagar uma nota do clima.</summary>
+public sealed record ApagarNotaClimaCommand(long Id) : IRequest<BaseResult<AvisoDto>>;

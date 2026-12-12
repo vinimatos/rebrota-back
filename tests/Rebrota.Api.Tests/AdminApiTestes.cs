@@ -17,6 +17,7 @@ public sealed class AdminApiTestes(ApiDeTeste api)
 
     private static readonly string[] SoCorte = ["corte"];
     private static readonly string[] CamposDaFazenda = ["nome", "municipio", "uf", "donoId"];
+    private static readonly string[] CamposDaNota = ["texto", "fonte", "inicio", "fenomeno", "ufs"];
 
     private async Task<(Guid Id, HttpClient Cliente)> AdminAsync()
     {
@@ -290,6 +291,85 @@ public sealed class AdminApiTestes(ApiDeTeste api)
         Assert.Equal(0, area.GetProperty("total").GetInt32());
         Assert.StartsWith("Verdejou = o NDVI subiu 0.05", area.GetProperty("regraDaChuva").GetString(), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/v1/admin/areas/{Guid.NewGuid()}")).StatusCode);
+    }
+
+    [FatoComApi]
+    public async Task Parametros_ConfinamentoEPasto_MudarComMotivoFicaNoHistorico()
+    {
+        var (_, admin) = await AdminAsync();
+        var confinamento = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/confinamento"))).GetProperty("data").GetProperty("parametros");
+        var p = confinamento.EnumerateArray().First();
+        var chave = p.GetProperty("chave").GetString();
+        var semMotivo = await CorpoAsync(await admin.PutAsJsonAsync($"/api/v1/admin/confinamento/{chave}", new { valor = "abc" }));
+        Assert.True(semMotivo.GetProperty("campos").TryGetProperty("valor", out _));
+        Assert.True(semMotivo.GetProperty("campos").TryGetProperty("motivo", out _));
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/v1/admin/confinamento/nao_existe", new { })).StatusCode);
+        // O mesmo valor que já vale: as contas dos outros testes não mudam
+        var valor = p.GetProperty("valor").GetString();
+        var mudou = (await CorpoAsync(await admin.PutAsJsonAsync($"/api/v1/admin/confinamento/{chave}", new { valor, motivo = "Conferido no teste" })))
+            .GetProperty("data");
+        Assert.StartsWith($"{p.GetProperty("nome").GetString()}: agora {valor}", mudou.GetProperty("titulo").GetString(), StringComparison.Ordinal);
+        confinamento = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/confinamento"))).GetProperty("data").GetProperty("parametros");
+        Assert.Contains(confinamento.EnumerateArray().Single(x => x.GetProperty("chave").GetString() == chave).GetProperty("historico").EnumerateArray(),
+            h => h.GetProperty("motivo").GetString() == "Conferido no teste");
+
+        var pasto = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/pasto"))).GetProperty("data");
+        Assert.NotEmpty(pasto.GetProperty("kgPorUa").GetString()!);
+        var q = pasto.GetProperty("parametros").EnumerateArray().First();
+        var chavePasto = q.GetProperty("chave").GetString();
+        var fonteCurta = await CorpoAsync(await admin.PutAsJsonAsync($"/api/v1/admin/pasto/{chavePasto}", new { valor = q.GetProperty("valor").GetString(), motivo = "Teste", fonte = "x" }));
+        Assert.True(fonteCurta.GetProperty("campos").TryGetProperty("fonte", out _));
+        var fonte = q.GetProperty("fonte").GetString() is { } f && f != "Fonte a preencher" ? f : null;
+        var pastoMudou = await admin.PutAsJsonAsync($"/api/v1/admin/pasto/{chavePasto}",
+            new { valor = q.GetProperty("valor").GetString(), motivo = "Conferido no teste", fonte, provisorio = q.GetProperty("aConferir").GetBoolean() });
+        Assert.Equal(HttpStatusCode.OK, pastoMudou.StatusCode);
+    }
+
+    [FatoComApi]
+    public async Task Protocolos_CadastrarCorrigirNomeRepetido_EClimaCriarEncerrarApagar()
+    {
+        var (_, admin) = await AdminAsync();
+        var nome = $"Modelo de teste {Guid.NewGuid():N}"[..30];
+        var semNada = await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/protocolos", new { nome }));
+        Assert.True(semNada.GetProperty("campos").TryGetProperty("fase", out _));
+        Assert.True(semNada.GetProperty("campos").TryGetProperty("comoDar", out _));
+        var modelo = new
+        {
+            nome, fase = "outra", para = new[] { "corte" }, comoDar = "À vontade no cocho, no pasto.", fonte = "Embrapa Semiárido, 2020",
+            aValidar = true, publicado = false, ordem = "100", semanas = new[] { new { min = "0,5", max = (string?)"1" }, new { min = "1", max = (string?)null } },
+        };
+        var criado = (await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/protocolos", modelo))).GetProperty("data");
+        Assert.Equal($"Modelo cadastrado: {nome}.", criado.GetProperty("titulo").GetString());
+        Assert.Equal("Não publicado: o produtor ainda não vê.", criado.GetProperty("detalhe").GetString());
+        var repetido = await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/protocolos", modelo));
+        Assert.True(repetido.GetProperty("campos").TryGetProperty("nome", out _));
+
+        var catalogo = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/protocolos"))).GetProperty("data").GetProperty("catalogo");
+        var meu = catalogo.EnumerateArray().Single(m => m.GetProperty("nome").GetString() == nome);
+        Assert.Equal(2, meu.GetProperty("semanas").GetArrayLength());
+        var id = meu.GetProperty("id").GetInt64();
+        var orientacao = (await CorpoAsync(await admin.PutAsJsonAsync($"/api/v1/admin/protocolos/{id}", modelo with { semanas = [] }))).GetProperty("data");
+        Assert.Equal($"Orientação corrigido: {nome}.", orientacao.GetProperty("titulo").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/v1/admin/protocolos/999999999", modelo)).StatusCode);
+
+        var clima = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/clima"))).GetProperty("data");
+        Assert.Contains(clima.GetProperty("fenomenos").EnumerateArray(), f => f.GetProperty("codigo").GetString() == "ElNino");
+        var invalida = await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/clima", new { texto = "curta", ufs = "Bahia" }));
+        foreach (var campo in CamposDaNota)
+            Assert.True(invalida.GetProperty("campos").TryGetProperty(campo, out _), campo);
+        // Num ano que já passou, para não aparecer no painel dos outros testes
+        var nota = new { fenomeno = "LaNina", texto = "La Niña fraca até o fim do verão.", fonte = "NOAA, boletim de teste", inicio = "2001-01-01", fim = "2001-03-31", ufs = "ba, pe" };
+        Assert.Equal("Nota do clima criada.", (await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/clima", nota))).GetProperty("data").GetProperty("titulo").GetString());
+        var notas = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/clima"))).GetProperty("data").GetProperty("notas");
+        var criada = notas.EnumerateArray().Last(n => n.GetProperty("fonte").GetString() == "NOAA, boletim de teste");
+        Assert.Equal("BA,PE", string.Join(",", criada.GetProperty("ufs").EnumerateArray().Select(u => u.GetString())));
+        Assert.False(criada.GetProperty("valeHoje").GetBoolean());
+        var notaId = criada.GetProperty("id").GetInt64();
+        Assert.Equal("Nota do clima atualizada.",
+            (await CorpoAsync(await admin.PutAsJsonAsync($"/api/v1/admin/clima/{notaId}", nota with { ufs = "" }))).GetProperty("data").GetProperty("titulo").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/v1/admin/clima/{notaId}/encerrar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync($"/api/v1/admin/clima/{notaId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/v1/admin/clima/{notaId}")).StatusCode);
     }
 
     private static async Task<HttpResponseMessage> EnviarAsync(HttpClient cliente, string url, params (string Nome, string Conteudo)[] arquivos)

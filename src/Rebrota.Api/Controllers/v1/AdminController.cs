@@ -185,4 +185,66 @@ public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(
     [HttpGet("areas/{id:guid}")]
     public Task<ActionResult<BaseResult<AreaDaAdminDto>>> Area(Guid id, [FromQuery] int pagina, CancellationToken cancelamento) =>
         Responder(new AreaDaAdminQuery(id, pagina), cancelamento);
+
+    /// <summary>Os parâmetros do confinamento: valor, padrão, faixa, fonte, "a validar" e o histórico de cada um.</summary>
+    [HttpGet("confinamento")]
+    public Task<ActionResult<BaseResult<ConfinamentoDaAdminDto>>> Confinamento(CancellationToken cancelamento) =>
+        Responder(new ConfinamentoDaAdminQuery(), cancelamento);
+
+    /// <summary>Mudar um parâmetro do confinamento (vale para as fazendas sem número próprio), com o motivo. Chave desconhecida: 404.</summary>
+    [HttpPut("confinamento/{chave}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> MudarParametroConfinamento(string chave, [FromBody] MudarParametroConfinamentoRequest corpo,
+        CancellationToken cancelamento) =>
+        Responder(new MudarParametroConfinamentoCommand(chave, corpo.Valor, corpo.Motivo), cancelamento);
+
+    /// <summary>Os parâmetros do pasto e do rebanho, a unidade animal e a matéria seca das reservas (só para ler).</summary>
+    [HttpGet("pasto")]
+    public Task<ActionResult<BaseResult<PastoDaAdminDto>>> Pasto(CancellationToken cancelamento) => Responder(new PastoDaAdminQuery(), cancelamento);
+
+    /// <summary>Mudar um parâmetro do pasto (vale para todas as fazendas), com o motivo, a fonte e se é provisório. Chave desconhecida: 404.</summary>
+    [HttpPut("pasto/{chave}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> MudarParametroPasto(string chave, [FromBody] MudarParametroPastoRequest corpo, CancellationToken cancelamento) =>
+        Responder(new MudarParametroPastoCommand(chave, corpo.Valor, corpo.Motivo, corpo.Fonte, corpo.Provisorio), cancelamento);
+
+    /// <summary>O catálogo de protocolos e orientações, inclusive os não publicados.</summary>
+    [HttpGet("protocolos")]
+    public Task<ActionResult<BaseResult<ProtocolosDaAdminDto>>> Protocolos(CancellationToken cancelamento) =>
+        Responder(new ProtocolosDaAdminQuery(), cancelamento);
+
+    /// <summary>Cadastrar um modelo (com semanas) ou orientação (sem semanas). Nome repetido: campo <c>nome</c>.</summary>
+    [HttpPost("protocolos")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> CadastrarModelo([FromBody] ModeloProtocoloRequest corpo, CancellationToken cancelamento) =>
+        Responder(Modelo(null, corpo), cancelamento);
+
+    /// <summary>Corrigir um modelo: vale para quem usar daqui em diante; o que as fazendas já copiaram não muda.</summary>
+    [HttpPut("protocolos/{modeloId:long}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> CorrigirModelo(long modeloId, [FromBody] ModeloProtocoloRequest corpo, CancellationToken cancelamento) =>
+        Responder(Modelo(modeloId, corpo), cancelamento);
+
+    /// <summary>As notas do clima na região e os fenômenos para escolher.</summary>
+    [HttpGet("clima")]
+    public Task<ActionResult<BaseResult<ClimaDaAdminDto>>> Clima(CancellationToken cancelamento) => Responder(new ClimaDaAdminQuery(), cancelamento);
+
+    /// <summary>Criar uma nota do clima (o produtor vê no painel e no histórico enquanto vale).</summary>
+    [HttpPost("clima")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> CriarNotaClima([FromBody] NotaClimaRequest corpo, CancellationToken cancelamento) =>
+        Responder(new GravarNotaClimaCommand(null, corpo.Fenomeno, corpo.Texto, corpo.Fonte, corpo.Inicio, corpo.Fim, corpo.Ufs), cancelamento);
+
+    /// <summary>Alterar uma nota do clima.</summary>
+    [HttpPut("clima/{notaId:long}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> AlterarNotaClima(long notaId, [FromBody] NotaClimaRequest corpo, CancellationToken cancelamento) =>
+        Responder(new GravarNotaClimaCommand(notaId, corpo.Fenomeno, corpo.Texto, corpo.Fonte, corpo.Inicio, corpo.Fim, corpo.Ufs), cancelamento);
+
+    /// <summary>Encerrar hoje: a nota sai do painel e continua no histórico do período em que valeu.</summary>
+    [HttpPost("clima/{notaId:long}/encerrar")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> EncerrarNotaClima(long notaId, CancellationToken cancelamento) =>
+        Responder(new EncerrarNotaClimaCommand(notaId), cancelamento);
+
+    /// <summary>Apagar uma nota do clima (como no protótipo).</summary>
+    [HttpDelete("clima/{notaId:long}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> ApagarNotaClima(long notaId, CancellationToken cancelamento) =>
+        Responder(new ApagarNotaClimaCommand(notaId), cancelamento);
+
+    private static GravarModeloProtocoloCommand Modelo(long? id, ModeloProtocoloRequest corpo) => new(id, corpo.Nome, corpo.Fase, corpo.Para, corpo.ComoDar,
+        corpo.Cuidados, corpo.AvisoRegiao, corpo.Fonte, corpo.FonteLink, corpo.AValidar, corpo.Nota, corpo.Publicado, corpo.Ordem, corpo.Semanas);
 }
