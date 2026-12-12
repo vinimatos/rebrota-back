@@ -4,6 +4,7 @@ using Rebrota.Api.Application.Authorization;
 using Rebrota.Api.Handlers.CommandHandlers;
 using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Infrastructure.Seguranca;
+using Rebrota.Api.Jobs;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
 using Rebrota.Core.Servicos;
@@ -169,5 +170,82 @@ public static class DependencyInjectionConfig
             services.AddScoped(tipo);
         services.AddScoped<ComparacaoDaFazenda>();
         return services;
+    }
+
+    /// <summary>
+    /// O mercado do boi: os clientes das fontes públicas (SEAGRI-BA, Boletim Diário da B3 e AgroDoc AI) e as buscas que
+    /// gravam as cotações. A rotina do dia (<see cref="RotinaDeCotacoes"/>) só liga com <c>Rotinas:Ligadas</c>: até a
+    /// virada, quem busca é o protótipo, e as duas aplicações não podem buscar e gravar em dobro.
+    /// </summary>
+    public static IServiceCollection AddMercado(this IServiceCollection services, IConfiguration configuracao)
+    {
+        services.AddHttpClient<IClienteSeagri, ClienteSeagri>(ClienteDasFontes);
+        services.AddHttpClient<IClienteB3, ClienteB3>(ClienteDasFontes);
+        services.AddHttpClient<IClienteAgroDoc, ClienteAgroDoc>(ClienteDasFontes);
+        services.AddScoped<BuscaDeCotacoes>();
+        services.AddScoped<BuscaDoBoiNaBolsa>();
+        services.AddScoped<BuscaDaAgroDoc>();
+        services.AddSingleton<BuscaDeCotacoesAgora>();
+        if (configuracao.GetValue("Rotinas:Ligadas", false))
+            services.AddHostedService<RotinaDeCotacoes>();
+        return services;
+    }
+
+    /// <summary>
+    /// As rotinas em segundo plano que vieram do protótipo (previsão do tempo, notificações do sino, limpeza do histórico
+    /// de acessos e das sessões da API, faixa normal). Os clientes da previsão ficam sempre registrados (a área técnica usa
+    /// a mesma configuração); as rotinas só ligam com <c>Rotinas:Ligadas</c>, pela mesma razão da de cotações: até a
+    /// virada, quem roda é o protótipo, e as duas aplicações não podem buscar e gravar em dobro.
+    /// </summary>
+    public static IServiceCollection AddRotinas(this IServiceCollection services, IConfiguration configuracao)
+    {
+        // Previsão do tempo (Open-Meteo), buscada uma vez por dia por fazenda
+        services.AddHttpClient(BuscaPrevisao.Cliente, cliente =>
+        {
+            cliente.Timeout = TimeSpan.FromSeconds(30);
+            cliente.DefaultRequestHeaders.UserAgent.ParseAdd("Rebrota/1.0");
+        });
+        // Segunda previsão: MET Norway (a do Yr), só com a identificação do app (Previsao:Contato), como os termos dele pedem
+        services.AddHttpClient(BuscaPrevisao.ClienteMet, cliente =>
+        {
+            cliente.Timeout = TimeSpan.FromSeconds(30);
+            if (BuscaPrevisao.IdentificacaoMet(configuracao) is { } identificacao)
+                cliente.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", identificacao);
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
+        if (!configuracao.GetValue("Rotinas:Ligadas", false)) return services;
+        services.AddHostedService<BuscaPrevisao>();
+        services.AddHostedService<GeradorDeNotificacoes>();
+        services.AddHostedService<LimpezaDeAcessos>();
+        services.AddHostedService<RecalculoDaFaixaNormal>();
+        return services;
+    }
+
+    /// <summary>O tempo limite de verdade é o de cada pedido (na configuração da fonte); este é só o teto.</summary>
+    /// <summary>
+    /// As fontes públicas da consulta por CAR (SICAR, INPE, IBAMA, queimadas, MapBiomas Alerta, camadas do CAR, INCRA e
+    /// recortes), a consulta por CAR e pela localização, e o freio do cadastro aberto. O servidor do CAR só fala TLS 1.2
+    /// com troca de chave RSA: o manipulador dele aceita essa cifra (ver <see cref="ClienteSicar.Manipulador"/>).
+    /// </summary>
+    public static IServiceCollection AddConsultaCar(this IServiceCollection services)
+    {
+        services.AddHttpClient<IClienteSicar, ClienteSicar>(ClienteDasFontes).ConfigurePrimaryHttpMessageHandler(ClienteSicar.Manipulador);
+        services.AddHttpClient<IClienteInpe, ClienteInpe>(ClienteDasFontes);
+        services.AddHttpClient<IClienteIbama, ClienteIbama>(ClienteDasFontes);
+        services.AddHttpClient<IClienteQueimadas, ClienteQueimadas>(ClienteDasFontes);
+        services.AddHttpClient<IClienteAlerta, ClienteAlerta>(ClienteDasFontes);
+        services.AddHttpClient<IClienteCarTemas, ClienteCarTemas>(ClienteDasFontes).ConfigurePrimaryHttpMessageHandler(ClienteSicar.Manipulador);
+        services.AddHttpClient<IClienteIncra, ClienteIncra>(ClienteDasFontes);
+        services.AddHttpClient<IClienteRecortes, ClienteRecortes>(ClienteDasFontes);
+        services.AddScoped<ConsultaPorCar>();
+        services.AddScoped<ConsultaPorLocal>();
+        services.AddSingleton<LimiteCadastro>();
+        services.AddScoped<ImovelDoCadastro>();
+        return services;
+    }
+
+    private static void ClienteDasFontes(HttpClient http)
+    {
+        http.Timeout = TimeSpan.FromSeconds(60);
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Rebrota/1.0");
     }
 }

@@ -15,6 +15,8 @@ public static class AutenticacaoConfig
 {
     public const string PoliticaAdmin = "admin";
     public const string PoliticaSuporte = "suporte";
+    /// <summary>A consulta por CAR (o <c>FiltroConsulta</c> do protótipo): técnico de campo, agente de crédito e administrador (e o suporte).</summary>
+    public const string PoliticaConsulta = "consulta";
 
     public static IServiceCollection AddAutenticacao(this IServiceCollection services, IConfiguration configuracao)
     {
@@ -73,7 +75,8 @@ public static class AutenticacaoConfig
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(PoliticaAdmin, p => p.RequireRole(nameof(Perfil.Admin)))
-            .AddPolicy(PoliticaSuporte, p => p.RequireRole(Reivindicacoes.PapelSuporte));
+            .AddPolicy(PoliticaSuporte, p => p.RequireRole(Reivindicacoes.PapelSuporte))
+            .AddPolicy(PoliticaConsulta, p => p.RequireRole(nameof(Perfil.Tecnico), nameof(Perfil.Credito), nameof(Perfil.Admin)));
         return services;
     }
 }

@@ -157,7 +157,7 @@ def main() -> int:
         print(f"{uf}: exportação iniciada ({tarefa.id})")
 
     variavel_ano, variavel_referencia = ANO_E_REFERENCIA[args.camada]
-    print("\nNo serviço de recortes (pasto-recortes → Environment):")
+    print("\nNo serviço de recortes (rebrota-recortes → Environment):")
     print(f"  {CAMADAS[args.camada]}=https://storage.googleapis.com/{args.bucket}/{args.prefixo}/{args.camada}_{{uf}}.tif")
     print(f"  {variavel_ano}={args.ano}")
     print(f"  {variavel_referencia}={args.referencia or REFERENCIAS[args.camada]}")

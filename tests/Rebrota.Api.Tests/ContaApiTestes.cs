@@ -2,13 +2,19 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 
 namespace Rebrota.Api.Tests;
 
-/// <summary>Entrar, renovar com rotação, sair, senha temporária e a mesma resposta para quem não sabe a senha.</summary>
+/// <summary>
+/// Entrar, renovar com rotação, sair, senha temporária e a mesma resposta para quem não sabe a senha; as preferências e o
+/// termo de uso, que, configurado, trava as outras rotas até o aceite da versão em vigor.
+/// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class ContaApiTestes(ApiDeTeste api)
 {
+    private static readonly string[] CriaRepetida = ["corte", "corte", "nada"];
+
     private static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta) =>
         await resposta.Content.ReadFromJsonAsync<JsonElement>(ApiDeTeste.Json);
 
@@ -90,5 +96,49 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         var campos = corpo.GetProperty("campos");
         Assert.True(campos.TryGetProperty("login", out _));
         Assert.True(campos.TryGetProperty("senha", out _));
+    }
+
+    [FatoComApi]
+    public async Task Preferencias_SalvarTemaAvisosECriacoes_ESemTermoConfigurado404()
+    {
+        var (_, login) = await api.PessoaAsync();
+        var cliente = await api.EntrarAsync(login);
+        var antes = (await CorpoAsync(await cliente.GetAsync("/api/v1/conta"))).GetProperty("data");
+        Assert.False(antes.GetProperty("temaEscuro").GetBoolean());
+        Assert.Contains(antes.GetProperty("criacoes").EnumerateArray(), c => c.GetProperty("codigo").GetString() == "corte");
+
+        var salvo = await cliente.PutAsJsonAsync("/api/v1/conta/preferencias", new { temaEscuro = true, notificacoes = true, cria = CriaRepetida });
+        Assert.Equal("Preferências salvas.", (await CorpoAsync(salvo)).GetProperty("data").GetProperty("titulo").GetString());
+        var depois = (await CorpoAsync(await cliente.GetAsync("/api/v1/conta"))).GetProperty("data");
+        Assert.True(depois.GetProperty("temaEscuro").GetBoolean());
+        Assert.Equal("corte", Assert.Single(depois.GetProperty("cria").EnumerateArray()).GetString());
+        Assert.True((await CorpoAsync(await cliente.GetAsync("/api/v1/auth/eu"))).GetProperty("data").GetProperty("temaEscuro").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/api/v1/conta/termo")).StatusCode);
+    }
+
+    [FatoComApi]
+    public async Task Termo_TravaAteAceitarAVersaoEmVigor()
+    {
+        var (_, login) = await api.PessoaAsync();
+        await using var comTermo = api.WithWebHostBuilder(b => b.UseSetting("Sistema:Termo:Versao", "2026-12").UseSetting("Sistema:Termo:Url", "https://exemplo.org/termo"));
+        var cliente = comTermo.CreateClient();
+        var entrar = await CorpoAsync(await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha }));
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", entrar.GetProperty("data").GetProperty("tokenAcesso").GetString());
+
+        var travado = await cliente.GetAsync("/api/v1/conta");
+        Assert.Equal(HttpStatusCode.Forbidden, travado.StatusCode);
+        Assert.Equal("Aceite o termo de uso para continuar.", (await CorpoAsync(travado)).GetProperty("message").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/v1/auth/eu")).StatusCode);
+
+        var termo = (await CorpoAsync(await cliente.GetAsync("/api/v1/conta/termo"))).GetProperty("data");
+        Assert.Equal("2026-12", termo.GetProperty("versao").GetString());
+        Assert.Equal("https://exemplo.org/termo", termo.GetProperty("link").GetString());
+        Assert.False(termo.GetProperty("aceito").GetBoolean());
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.PostAsJsonAsync("/api/v1/conta/termo", new { versao = "2025-01" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync("/api/v1/conta/termo", new { versao = "2026-12" })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/v1/conta")).StatusCode);
+        Assert.True((await CorpoAsync(await cliente.GetAsync("/api/v1/conta/termo"))).GetProperty("data").GetProperty("aceito").GetBoolean());
     }
 }

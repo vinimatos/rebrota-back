@@ -1,0 +1,60 @@
+using Rebrota.Api.Application.Servicos;
+using Rebrota.Api.Infrastructure;
+using Rebrota.Core.Dados;
+using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
+
+namespace Rebrota.Api.Jobs;
+
+/// <summary>
+/// De hora em hora, olha cada fazenda e grava as notificações novas (foto nova do satélite com o que mudou, pasto
+/// descansado que ficou mais verde, pasto que não respondeu à chuva, chuva forte). Só lê o que o job Python e a busca
+/// da chuva já gravaram; a chave de cada notificação impede repetir. Nas fazendas em que alguém pediu, também os avisos
+/// do mercado do boi (<see cref="AvisosDoMercado"/>). A importação do resultado do script (área técnica) também chama
+/// <see cref="ComparacaoDaFazenda.NotificarAsync"/>, para a notificação não esperar a próxima hora. Igual à do protótipo;
+/// só roda com <c>Rotinas:Ligadas</c>.
+/// </summary>
+public sealed class GeradorDeNotificacoes(IServiceScopeFactory escopos, Relogio relogio, ILogger<GeradorDeNotificacoes> logger) : BackgroundService
+{
+    private static readonly TimeSpan Intervalo = TimeSpan.FromHours(1);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(45), stoppingToken);
+        using var relogioDaFila = new PeriodicTimer(Intervalo);
+        do
+        {
+            await GerarAsync(stoppingToken);
+        } while (await relogioDaFila.WaitForNextTickAsync(stoppingToken));
+    }
+
+    /// <summary>Uma rodada; a falha numa fazenda não para as outras.</summary>
+    public async Task GerarAsync(CancellationToken parar)
+    {
+        await using var escopo = escopos.CreateAsyncScope();
+        var fazendas = escopo.ServiceProvider.GetRequiredService<RepositorioFazendas>();
+        var comparacao = escopo.ServiceProvider.GetRequiredService<ComparacaoDaFazenda>();
+        var notificacoes = escopo.ServiceProvider.GetRequiredService<RepositorioNotificacoes>();
+        var mercado = escopo.ServiceProvider.GetRequiredService<AvisosDoMercado>();
+        IReadOnlyList<Fazenda> lista;
+        HashSet<Guid> comAvisoDoMercado;
+        try
+        {
+            lista = await fazendas.ListarAsync(null, parar);
+            comAvisoDoMercado = [.. await escopo.ServiceProvider.GetRequiredService<RepositorioAvisosDoMercado>().FazendasAsync(parar)];
+        }
+        catch (Exception erro) when (erro is not OperationCanceledException)
+        {
+            logger.NotificacoesFalharam(Guid.Empty, erro);
+            return;
+        }
+        foreach (var fazenda in lista)
+        {
+            try { await comparacao.NotificarAsync(fazenda.Id, notificacoes, relogio.Hoje, parar); }
+            catch (Exception erro) when (erro is not OperationCanceledException) { logger.NotificacoesFalharam(fazenda.Id, erro); }
+            if (!comAvisoDoMercado.Contains(fazenda.Id)) continue;
+            try { await mercado.NotificarAsync(fazenda, parar); }
+            catch (Exception erro) when (erro is not OperationCanceledException) { logger.NotificacoesFalharam(fazenda.Id, erro); }
+        }
+    }
+}

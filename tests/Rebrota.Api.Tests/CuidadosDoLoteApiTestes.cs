@@ -132,7 +132,7 @@ public sealed class CuidadosDoLoteApiTestes(ApiDeTeste api)
         var repetido = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/animais", new { brinco = "A-12" }));
         Assert.True(repetido.GetProperty("campos").TryGetProperty("brinco", out _));
         var animais = (await CorpoAsync(await cliente.GetAsync($"{rota}/animais"))).GetProperty("data");
-        Assert.Equal(1, animais.GetProperty("lista").GetArrayLength());
+        Assert.Equal(2, animais.GetProperty("lista").GetArrayLength()); // o 101 do cenário e o A-12
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.PostAsJsonAsync($"{rota}/animais/media", new { dia = c.Hoje })).StatusCode);
 
         var guia = (await CorpoAsync(await cliente.GetAsync($"{rota}/guia?animais=500&finalidade=Engorda"))).GetProperty("data");
