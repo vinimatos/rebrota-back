@@ -9,7 +9,7 @@ using Rebrota.Api.Shared;
 
 namespace Rebrota.Api.Controllers.v1;
 
-/// <summary>Minha conta (porta de <c>Conta/Index</c> e <c>Conta/Termo</c>): as preferências e o termo de uso. A troca de senha fica em <c>auth/senha</c>.</summary>
+/// <summary>Minha conta (porta de <c>Conta/Index</c>, <c>Conta/Criacao</c> e <c>Conta/Termo</c>): as preferências e o termo de uso. A troca de senha fica em <c>auth/senha</c>.</summary>
 [Route("api/v1/conta")]
 public sealed class ContaController(IMediator mediator) : RebrotaControllerBase(mediator)
 {
@@ -21,6 +21,18 @@ public sealed class ContaController(IMediator mediator) : RebrotaControllerBase(
     [HttpPut("preferencias")]
     public Task<ActionResult<BaseResult<AvisoDto>>> SalvarPreferencias([FromBody] SalvarPreferenciasRequest corpo, CancellationToken cancelamento) =>
         Responder(new SalvarPreferenciasCommand(corpo.TemaEscuro, corpo.Notificacoes, corpo.Cria), cancelamento);
+
+    /// <summary>
+    /// "O que você cria?", para o produtor que entrou com <c>perguntarCria</c> (conta de antes da pergunta): as frases da
+    /// tela e as criações para marcar.
+    /// </summary>
+    [HttpGet("criacao")]
+    public Task<ActionResult<BaseResult<PerguntaCriaDto>>> PerguntaCria(CancellationToken cancelamento) => Responder(new PerguntaCriaQuery(), cancelamento);
+
+    /// <summary>A resposta (pelo menos uma criação: senão, erro no campo <c>cria</c>). "Responder depois" não chama nada.</summary>
+    [HttpPost("criacao")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> ResponderCria([FromBody] ResponderCriaRequest corpo, CancellationToken cancelamento) =>
+        Responder(new ResponderCriaCommand(corpo.Cria), cancelamento);
 
     /// <summary>O termo de uso em vigor (versão e link) e se já aceitou. Sem termo configurado: 404.</summary>
     [HttpGet("termo")]

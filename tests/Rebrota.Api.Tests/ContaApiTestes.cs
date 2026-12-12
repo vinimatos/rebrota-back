@@ -141,4 +141,33 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/v1/conta")).StatusCode);
         Assert.True((await CorpoAsync(await cliente.GetAsync("/api/v1/conta/termo"))).GetProperty("data").GetProperty("aceito").GetBoolean());
     }
+
+    [FatoComApi]
+    public async Task PerguntaCria_ProdutorSemRespostaEhPerguntadoUmaVez()
+    {
+        var (_, login) = await api.PessoaAsync();
+        var cliente = api.CreateClient();
+        var entrar = (await CorpoAsync(await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha }))).GetProperty("data");
+        Assert.True(entrar.GetProperty("usuario").GetProperty("perguntarCria").GetBoolean());
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", entrar.GetProperty("tokenAcesso").GetString());
+
+        var pergunta = (await CorpoAsync(await cliente.GetAsync("/api/v1/conta/criacao"))).GetProperty("data");
+        Assert.False(string.IsNullOrWhiteSpace(pergunta.GetProperty("titulo").GetString()));
+        Assert.Contains(pergunta.GetProperty("criacoes").EnumerateArray(), c => c.GetProperty("codigo").GetString() == "corte");
+        Assert.Empty(pergunta.GetProperty("cria").EnumerateArray());
+
+        var vazia = await cliente.PostAsJsonAsync("/api/v1/conta/criacao", new { cria = Array.Empty<string>() });
+        Assert.Equal(HttpStatusCode.BadRequest, vazia.StatusCode);
+        Assert.False(string.IsNullOrWhiteSpace((await CorpoAsync(vazia)).GetProperty("campos").GetProperty("cria").GetString()));
+
+        var salvo = await CorpoAsync(await cliente.PostAsJsonAsync("/api/v1/conta/criacao", new { cria = CriaRepetida }));
+        Assert.True(salvo.GetProperty("success").GetBoolean(), salvo.ToString());
+        Assert.False((await CorpoAsync(await cliente.GetAsync("/api/v1/auth/eu"))).GetProperty("data").GetProperty("perguntarCria").GetBoolean());
+        Assert.Equal("corte", Assert.Single((await CorpoAsync(await cliente.GetAsync("/api/v1/conta/criacao"))).GetProperty("data").GetProperty("cria").EnumerateArray()).GetString());
+
+        // Quem não é produtor não é perguntado
+        var (_, admin) = await api.PessoaAsync(Rebrota.Core.Dominio.Perfil.Admin);
+        var doAdmin = (await CorpoAsync(await api.CreateClient().PostAsJsonAsync("/api/v1/auth/entrar", new { login = admin, senha = ApiDeTeste.Senha }))).GetProperty("data");
+        Assert.False(doAdmin.GetProperty("usuario").GetProperty("perguntarCria").GetBoolean());
+    }
 }

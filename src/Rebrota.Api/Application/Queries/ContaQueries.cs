@@ -12,3 +12,6 @@ public sealed record PreferenciasQuery : IRequest<BaseResult<PreferenciasDto>>;
 
 /// <summary>O termo de uso em vigor e se quem entrou já aceitou.</summary>
 public sealed record TermoQuery : IRequest<BaseResult<TermoDto>>;
+
+/// <summary>A pergunta "O que você cria?" (as frases, as criações e o que já está marcado).</summary>
+public sealed record PerguntaCriaQuery : IRequest<BaseResult<PerguntaCriaDto>>;
