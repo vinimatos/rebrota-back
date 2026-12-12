@@ -61,6 +61,8 @@ public sealed class Cenario
     public required Guid Curral { get; init; }
     /// <summary>O milho moído do catálogo, adicionado aos alimentos do confinamento, com o preço de R$ 1,20 o quilo.</summary>
     public required long Alimento { get; init; }
+    /// <summary>Uma engorda planejada dos garrotes no curral da sede: entra hoje com 280 kg, sai com 400 kg, só milho na terminação.</summary>
+    public required Guid Engorda { get; init; }
     public required DateOnly Hoje { get; init; }
 
     public static async Task<Cenario> MontarAsync(ApiDeTeste api)
@@ -135,13 +137,18 @@ public sealed class Cenario
         var alimento = (await ingredientes.AdicionarDoCatalogoAsync(fazenda, "milho_moido", dono, null)).Id
             ?? throw new InvalidOperationException("Alimento não entrou.");
         await ingredientes.GravarPrecoAsync(fazenda, alimento, 1.2m, hoje.AddDays(-5), dono, null);
+        var engorda = (await new RepositorioCiclos(api.Fabrica).CadastrarAsync(fazenda,
+                new DadosCiclo("Garrotes no curral", lote, curral, ModalidadeCiclo.Terminacao, CategoriaCotacao.BoiGordo, 30, 280, hoje, 1.2m, 400, null,
+                    null, null, null, null),
+                [new FaseDoCiclo(FaseDieta.Terminacao, null, [new ItemDaFase(alimento, 100)])], dono)).Id
+            ?? throw new InvalidOperationException("Engorda não entrou.");
         return new Cenario
         {
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
             Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio, Compra = compra, Reserva = reserva, Protocolo = protocolo,
             Custo = custo, Despesa = despesa, Ida = ida, Caminho = caminho.Id, Estrutura = estrutura,
             Ocorrencia = ocorrencia, Equipamento = equipamento, Melhoria = melhoria,
-            FotoDaObra = fotoDaObra, Curral = curral, Alimento = alimento, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
+            FotoDaObra = fotoDaObra, Curral = curral, Alimento = alimento, Engorda = engorda, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
 
@@ -175,6 +182,7 @@ public sealed class Cenario
         "melhoriaId" => Melhoria.ToString(CultureInfo.InvariantCulture),
         "fotoDaObraId" => FotoDaObra.ToString(CultureInfo.InvariantCulture),
         "curralId" => Curral.ToString(),
+        "cicloId" => Engorda.ToString(),
         "alimentoId" => Alimento.ToString(CultureInfo.InvariantCulture),
         "data" => Hoje.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),

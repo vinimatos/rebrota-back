@@ -14,7 +14,8 @@ namespace Rebrota.Api.Controllers.v1;
 
 /// <summary>
 /// Confinamento: os currais e as engordas (todos veem; o vaqueiro sem dinheiro), os números do confinamento da fazenda,
-/// os alimentos com os preços e a conferência da dieta (telas de dinheiro). No protótipo era <c>/fazenda/{id}/confinamento</c>.
+/// os alimentos com os preços, a conferência da dieta, o plano de cada engorda, começar e comparar (telas de dinheiro) e
+/// o trato do dia (o vaqueiro também lança). No protótipo era <c>/fazenda/{id}/confinamento</c>.
 /// </summary>
 [Route("api/v1/fazendas/{fazendaId:guid}/confinamento")]
 public sealed class ConfinamentoController(IMediator mediator) : RebrotaControllerBase(mediator)
@@ -135,6 +136,96 @@ public sealed class ConfinamentoController(IMediator mediator) : RebrotaControll
 
     private static AlimentoCommand Alimento(long? alimentoId, AlimentoRequest a) => new(alimentoId, a.Nome, a.Classe, a.NaoUsual, a.Ms, a.Pb, a.Ndt, a.Fdn,
         a.Ee, a.Laudo, a.Produto, a.Envio, a.Versao);
+
+    /// <summary>O formulário de uma engorda nova (padrões: terminação, boi gordo, entra hoje, sai pelo peso).</summary>
+    [HttpGet("engordas/nova")]
+    [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true, Dinheiro = true)]
+    public Task<ActionResult<BaseResult<EngordaFormDto>>> NovaEngorda(Guid fazendaId, CancellationToken cancelamento) =>
+        Responder(new EngordaFormQuery(null), cancelamento);
+
+    /// <summary>Uma engorda planejada, preenchida para corrigir (a que já começou: 409).</summary>
+    [HttpGet("engordas/{cicloId:guid}/editar")]
+    [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true, Dinheiro = true)]
+    public Task<ActionResult<BaseResult<EngordaFormDto>>> EditarEngorda(Guid fazendaId, Guid cicloId, CancellationToken cancelamento) =>
+        Responder(new EngordaFormQuery(cicloId), cancelamento);
+
+    /// <summary>Planeja uma engorda (com <c>envio</c>); as fases da adaptação saem da dieta final.</summary>
+    [HttpPost("engordas")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Dinheiro = true, Trilha = "planejou ou corrigiu uma engorda")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PlanejarEngorda(Guid fazendaId, [FromBody] EngordaRequest corpo, CancellationToken cancelamento) =>
+        Responder(Engorda(null, corpo), cancelamento);
+
+    /// <summary>Corrige uma engorda planejada (com a <c>versao</c>: 409 se outra pessoa corrigiu ou se ela já começou).</summary>
+    [HttpPut("engordas/{cicloId:guid}")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Dinheiro = true, Trilha = "planejou ou corrigiu uma engorda")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> CorrigirEngorda(Guid fazendaId, Guid cicloId, [FromBody] EngordaRequest corpo,
+        CancellationToken cancelamento) =>
+        Responder(Engorda(cicloId, corpo), cancelamento);
+
+    /// <summary>Exclui uma engorda (sai das telas, fica guardada).</summary>
+    [HttpDelete("engordas/{cicloId:guid}")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Dinheiro = true, Trilha = "excluiu uma engorda planejada")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> ExcluirEngorda(Guid fazendaId, Guid cicloId, CancellationToken cancelamento) =>
+        Responder(new ExcluirEngordaCommand(cicloId), cancelamento);
+
+    private static EngordaCommand Engorda(Guid? cicloId, EngordaRequest e) => new(cicloId, e.Nome, e.Modalidade, e.Categoria, e.Lote, e.Curral, e.Cabecas,
+        e.PesoEntrada, e.DataEntrada, e.Gmd, e.Objetivo, e.PesoAlvo, e.DataSaida, e.Praca, e.Consumo, e.Reposicao, e.Diaria, e.Partes, e.Envio, e.Versao);
+
+    /// <summary>O plano de uma engorda: a conta, o cocho de cada fase, o peso do lote, como foi e os alertas.</summary>
+    [HttpGet("engordas/{cicloId:guid}")]
+    [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true, Dinheiro = true)]
+    public Task<ActionResult<BaseResult<PlanoDaEngordaDto>>> Plano(Guid fazendaId, Guid cicloId, CancellationToken cancelamento) =>
+        Responder(new PlanoDaEngordaQuery(cicloId), cancelamento);
+
+    /// <summary>Lança o preço da arroba oferecido ao produtor (entra nas cotações da fazenda, com <c>envio</c>).</summary>
+    [HttpPost("engordas/{cicloId:guid}/preco")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Dinheiro = true, Trilha = "lançou o preço da arroba oferecido ao produtor")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PrecoOferecido(Guid fazendaId, Guid cicloId, [FromBody] PrecoOferecidoRequest corpo,
+        CancellationToken cancelamento) =>
+        Responder(new PrecoOferecidoCommand(cicloId, corpo.PrecoArroba, corpo.Data, corpo.Envio), cancelamento);
+
+    /// <summary>Atualiza o que já foi feito na entrada do lote (só em andamento: 409 nas outras).</summary>
+    [HttpPut("engordas/{cicloId:guid}/entrada")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Dinheiro = true, Trilha = "atualizou a entrada do lote numa engorda")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> Entrada(Guid fazendaId, Guid cicloId, [FromBody] EntradaDaEngordaRequest corpo,
+        CancellationToken cancelamento) =>
+        Responder(new EntradaDaEngordaCommand(cicloId, corpo.Feito), cancelamento);
+
+    /// <summary>O formulário para começar a engorda planejada (a que já começou: 409).</summary>
+    [HttpGet("engordas/{cicloId:guid}/comecar")]
+    [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true, Dinheiro = true)]
+    public Task<ActionResult<BaseResult<ComecarEngordaDto>>> Comecar(Guid fazendaId, Guid cicloId, CancellationToken cancelamento) =>
+        Responder(new ComecarEngordaQuery(cicloId), cancelamento);
+
+    /// <summary>Começa a engorda: o lote vai para o curral no dia da entrada, com o peso de entrada.</summary>
+    [HttpPost("engordas/{cicloId:guid}/comecar")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Dinheiro = true, Trilha = "começou uma engorda")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> ComecarEngorda(Guid fazendaId, Guid cicloId, [FromBody] ComecarEngordaRequest corpo,
+        CancellationToken cancelamento) =>
+        Responder(new ComecarEngordaCommand(cicloId, corpo.Lote, corpo.Curral, corpo.Data, corpo.PesoEntrada, corpo.Entrada), cancelamento);
+
+    /// <summary>O trato do dia (<c>data</c>: outro dia já passado). O vaqueiro também abre; fora de andamento vem <c>semTrato</c>.</summary>
+    [HttpGet("engordas/{cicloId:guid}/hoje")]
+    [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true)]
+    public Task<ActionResult<BaseResult<TratoDoDiaDto>>> Hoje(Guid fazendaId, Guid cicloId, [FromQuery] DateOnly? data, CancellationToken cancelamento) =>
+        Responder(new TratoDoDiaQuery(cicloId, data), cancelamento);
+
+    /// <summary>Lança (com <c>envio</c>) ou corrige (com a <c>versao</c>) o trato de um dia. O vaqueiro também lança.</summary>
+    [HttpPost("engordas/{cicloId:guid}/tratos")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "lançou ou corrigiu o trato do dia de uma engorda")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> Trato(Guid fazendaId, Guid cicloId, [FromBody] TratoRequest corpo, CancellationToken cancelamento) =>
+        Responder(new TratoCommand(cicloId, corpo.Data, corpo.Cocho, corpo.Fezes, corpo.Doentes, corpo.Bebedouro, corpo.Sobra, corpo.Kg, corpo.Envio,
+            corpo.Versao), cancelamento);
+
+    /// <summary>
+    /// "Vender, segurar ou confinar?" de uma engorda planejada: <c>lote</c> escolhe o lote no pasto; <c>lote=</c> vazio, um
+    /// lote como o do plano; sem <c>lote</c>, o lote do plano. A que já começou: 409.
+    /// </summary>
+    [HttpGet("engordas/{cicloId:guid}/comparar")]
+    [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true, Dinheiro = true)]
+    public Task<ActionResult<BaseResult<CompararEngordaDto>>> Comparar(Guid fazendaId, Guid cicloId, [FromQuery] string? lote, CancellationToken cancelamento) =>
+        Responder(new CompararEngordaQuery(cicloId, Guid.TryParse(lote, out var escolhido) ? escolhido : null, Request.Query.ContainsKey("lote")),
+            cancelamento);
 
     /// <summary>
     /// Conferir uma dieta, como no endereço do protótipo: <c>peso</c>, <c>cabecas</c>, <c>modo</c> e a parte de cada

@@ -6,10 +6,16 @@ using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Tests;
 
-/// <summary>Confinamento: o curral (cadastrar, corrigir com a versão, excluir), os números da fazenda, os alimentos com os preços e a dieta.</summary>
+/// <summary>
+/// Confinamento: o curral (cadastrar, corrigir com a versão, excluir), os números da fazenda, os alimentos com os preços,
+/// a dieta e a engorda (planejar, corrigir, comparar, começar, a entrada do lote e o trato do dia).
+/// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class ConfinamentoApiTestes(ApiDeTeste api)
 {
+    private static readonly string[] SoRecepcao = ["Recepcao"];
+    private static readonly string[] RecepcaoEPesagem = ["Recepcao", "Pesagem"];
+
     private static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta) =>
         await resposta.Content.ReadFromJsonAsync<JsonElement>(ApiDeTeste.Json);
 
@@ -124,5 +130,117 @@ public sealed class ConfinamentoApiTestes(ApiDeTeste api)
         Assert.False(string.IsNullOrEmpty(dieta.GetProperty("noCocho").GetProperty("porCabeca").GetString()));
         var dietaErrada = await CorpoAsync(await cliente.GetAsync($"{rota}/dieta?peso=x&cabecas=10&p{c.Alimento}=muito"));
         Assert.True(dietaErrada.GetProperty("campos").TryGetProperty($"p{c.Alimento}", out _), dietaErrada.ToString());
+    }
+
+    [FatoComApi]
+    public async Task Engorda_PlanejarCorrigirComAVersaoCompararEExcluir()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/confinamento";
+        // A dieta-exemplo do documento: palma, silagem, milho, caroço, ureia e mineral
+        var exemplo = new Dictionary<string, string>
+            { ["palma"] = "30", ["silagem_sorgo"] = "25", ["milho_moido"] = "30", ["caroco_algodao"] = "12", ["ureia"] = "1", ["mineral"] = "2" };
+        foreach (var codigo in exemplo.Keys.Where(k => k != "milho_moido"))
+            Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync($"{rota}/alimentos/catalogo", new { codigo, envio = Guid.NewGuid() })).StatusCode);
+
+        var nova = (await CorpoAsync(await cliente.GetAsync($"{rota}/engordas/nova"))).GetProperty("data");
+        Assert.Equal("peso", nova.GetProperty("objetivo").GetString());
+        Assert.Contains(nova.GetProperty("lotes").EnumerateArray(), l => l.GetProperty("id").GetGuid() == c.Lote);
+        var partes = nova.GetProperty("alimentos").EnumerateArray().ToDictionary(
+            a => a.GetProperty("alimento").GetProperty("ingrediente").GetProperty("id").GetInt64().ToString(System.Globalization.CultureInfo.InvariantCulture),
+            a => exemplo.GetValueOrDefault(a.GetProperty("alimento").GetProperty("ingrediente").GetProperty("codigo").GetString() ?? ""));
+
+        var semSoma = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/engordas", new { nome = "Seca", partes = new Dictionary<string, string> { [c.Alimento.ToString(System.Globalization.CultureInfo.InvariantCulture)] = "50" } }));
+        Assert.False(semSoma.GetProperty("success").GetBoolean(), semSoma.ToString());
+        Assert.True(semSoma.GetProperty("campos").TryGetProperty("pesoEntrada", out _), semSoma.ToString());
+
+        var engorda = new
+        {
+            nome = "Bois da seca", modalidade = "Terminacao", categoria = "BoiGordo", lote = c.Lote, curral = c.Curral, dataEntrada = c.Hoje,
+            gmd = "1,3", objetivo = "peso", pesoAlvo = "450", partes, envio = Guid.NewGuid(),
+        };
+        var criou = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/engordas", engorda));
+        Assert.True(criou.GetProperty("success").GetBoolean(), criou.ToString());
+        var id = criou.GetProperty("data").GetProperty("id").GetString();
+        Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/engordas", engorda))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+
+        var form = (await CorpoAsync(await cliente.GetAsync($"{rota}/engordas/{id}/editar"))).GetProperty("data");
+        Assert.Equal("30", form.GetProperty("cabecas").GetString());
+        Assert.Equal("305", form.GetProperty("pesoEntrada").GetString());
+        var corrigida = engorda with { nome = "Bois da seca 2" };
+        var comVersao = new
+        {
+            corrigida.nome, corrigida.modalidade, corrigida.categoria, corrigida.lote, corrigida.curral, corrigida.dataEntrada, corrigida.gmd,
+            corrigida.objetivo, corrigida.pesoAlvo, corrigida.partes, versao = form.GetProperty("versao").GetDateTimeOffset(),
+        };
+        Assert.Equal(HttpStatusCode.OK, (await cliente.PutAsJsonAsync($"{rota}/engordas/{id}", comVersao)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.PutAsJsonAsync($"{rota}/engordas/{id}", comVersao)).StatusCode);
+
+        var plano = (await CorpoAsync(await cliente.GetAsync($"{rota}/engordas/{id}"))).GetProperty("data");
+        Assert.Equal("Bois da seca 2", plano.GetProperty("ciclo").GetProperty("dados").GetProperty("nome").GetString());
+        Assert.NotEmpty(plano.GetProperty("resumo").EnumerateArray());
+        Assert.True(plano.GetProperty("fases").GetArrayLength() > 1);
+        Assert.Equal($"/fazenda/{c.Fazenda}/confinamento/comecar/{id}", plano.GetProperty("links").GetProperty("comecar").GetString());
+        var oferta = new { precoArroba = "310", data = c.Hoje, envio = Guid.NewGuid() };
+        var preco = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/engordas/{id}/preco", oferta));
+        Assert.False(preco.GetProperty("data").GetProperty("jaRegistrado").GetBoolean(), preco.ToString());
+        Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/engordas/{id}/preco", oferta))).GetProperty("data").GetProperty("jaRegistrado")
+            .GetBoolean());
+
+        var comparar = (await CorpoAsync(await cliente.GetAsync($"{rota}/engordas/{id}/comparar?lote="))).GetProperty("data");
+        Assert.Equal(JsonValueKind.Null, comparar.GetProperty("escolhido").ValueKind);
+
+        Assert.Equal(HttpStatusCode.OK, (await cliente.DeleteAsync($"{rota}/engordas/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"{rota}/engordas/{id}")).StatusCode);
+    }
+
+    [FatoComApi]
+    public async Task Engorda_ComecarEOTratoDoDia_OVaqueiroLancaMasNaoVeOPlano()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/confinamento/engordas/{c.Engorda}";
+        var (vaqueiro, login) = await api.PessoaAsync();
+        await new RepositorioEquipe(api.Fabrica).AdicionarAsync(c.Fazenda, vaqueiro, PapelEquipe.Vaqueiro, c.Dono);
+        var doVaqueiro = await api.EntrarAsync(login);
+
+        var antes = (await CorpoAsync(await cliente.GetAsync($"{rota}/hoje"))).GetProperty("data");
+        Assert.NotNull(antes.GetProperty("semTrato").GetString());
+        Assert.Equal(JsonValueKind.Null, antes.GetProperty("trato").ValueKind);
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.PutAsJsonAsync($"{rota}/entrada", new { feito = SoRecepcao })).StatusCode);
+
+        var comecar = (await CorpoAsync(await cliente.GetAsync($"{rota}/comecar"))).GetProperty("data");
+        Assert.Equal(c.Lote, comecar.GetProperty("lote").GetGuid());
+        var depois = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/comecar", new { lote = c.Lote, curral = c.Curral, data = c.Hoje.AddDays(1), pesoEntrada = "280" }));
+        Assert.True(depois.GetProperty("campos").TryGetProperty("data", out _), depois.ToString());
+        var comecou = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/comecar",
+            new { lote = c.Lote, curral = c.Curral, data = c.Hoje, pesoEntrada = "280", entrada = SoRecepcao }));
+        Assert.True(comecou.GetProperty("success").GetBoolean(), comecou.ToString());
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.GetAsync($"{rota}/comecar")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.GetAsync($"{rota}/editar")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await cliente.PutAsJsonAsync($"{rota}/entrada", new { feito = RecepcaoEPesagem })).StatusCode);
+
+        var hoje = (await CorpoAsync(await doVaqueiro.GetAsync($"{rota}/hoje"))).GetProperty("data").GetProperty("trato");
+        Assert.Equal(10, hoje.GetProperty("sugestoes").EnumerateObject().Count());
+        Assert.NotEmpty(hoje.GetProperty("frasesBase").EnumerateArray());
+        var envio = hoje.GetProperty("envio").GetGuid();
+        var semLeitura = await CorpoAsync(await doVaqueiro.PostAsJsonAsync($"{rota}/tratos", new { data = c.Hoje }));
+        Assert.True(semLeitura.GetProperty("campos").TryGetProperty("cocho", out _), semLeitura.ToString());
+        var trato = new { data = c.Hoje, cocho = 1, fezes = 3, doentes = "0", bebedouro = true, envio };
+        Assert.Equal(HttpStatusCode.OK, (await doVaqueiro.PostAsJsonAsync($"{rota}/tratos", trato)).StatusCode);
+        Assert.True((await CorpoAsync(await doVaqueiro.PostAsJsonAsync($"{rota}/tratos", trato))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+
+        var lancado = (await CorpoAsync(await cliente.GetAsync($"{rota}/hoje"))).GetProperty("data").GetProperty("trato");
+        Assert.Equal(1, lancado.GetProperty("cocho").GetInt32());
+        Assert.Single(lancado.GetProperty("tratos").EnumerateArray());
+        var correcao = new { data = c.Hoje, cocho = 2, fezes = 3, doentes = "0", bebedouro = true, versao = lancado.GetProperty("versao").GetDateTimeOffset() };
+        Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync($"{rota}/tratos", correcao)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.PostAsJsonAsync($"{rota}/tratos", correcao)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await doVaqueiro.GetAsync(rota)).StatusCode);
+        var plano = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
+        Assert.Equal($"/fazenda/{c.Fazenda}/confinamento/hoje/{c.Engorda}", plano.GetProperty("links").GetProperty("trato").GetString());
+        Assert.NotNull(plano.GetProperty("entradaFalta").GetString());
     }
 }
