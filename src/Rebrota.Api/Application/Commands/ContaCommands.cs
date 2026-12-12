@@ -15,3 +15,9 @@ public sealed record SairCommand(string? TokenRenovacao) : IRequest<BaseResult<b
 
 /// <summary>Trocar a própria senha. As sessões dos outros aparelhos terminam; este recebe uma sessão nova.</summary>
 public sealed record TrocarSenhaCommand(string? Atual, string? Nova, string? Confirmacao) : IRequest<BaseResult<SessaoDto>>;
+
+/// <summary>Salvar as preferências: tema escuro, avisos e o que cria (códigos do banco; os que não existem são ignorados).</summary>
+public sealed record SalvarPreferenciasCommand(bool TemaEscuro, bool Notificacoes, IReadOnlyList<string>? Cria) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>"Li e aceito" o termo na versão mostrada (outra versão: 409, o termo mudou).</summary>
+public sealed record AceitarTermoCommand(string? Versao) : IRequest<BaseResult<AvisoDto>>;

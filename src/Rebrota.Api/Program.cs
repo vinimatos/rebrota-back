@@ -51,6 +51,7 @@ builder.Services.AddControllers(opcoes =>
 {
     opcoes.Filters.Add<TipoErroResultFilter>();
     opcoes.Filters.Add<SenhaTemporariaFilter>();
+    opcoes.Filters.Add<TermoDeUsoFilter>();
     opcoes.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 })
 .ConfigureApiBehaviorOptions(opcoes =>

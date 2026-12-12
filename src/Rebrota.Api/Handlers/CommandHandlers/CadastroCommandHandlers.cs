@@ -37,7 +37,7 @@ public sealed class PedirAcessoCommandHandler(RepositorioUsuarios usuarios, Serv
     }
 
     /// <summary>As opções marcadas que existem (o resto é ignorado), sem repetir.</summary>
-    private static IReadOnlyList<Criacao> Criacoes(IEnumerable<string>? marcadas) =>
+    internal static IReadOnlyList<Criacao> Criacoes(IEnumerable<string>? marcadas) =>
         [.. (marcadas ?? []).Select(c => ValoresBanco.TentarDoBanco<Criacao>(c, out var v) ? (Criacao?)v : null).OfType<Criacao>().Distinct()];
 }
 

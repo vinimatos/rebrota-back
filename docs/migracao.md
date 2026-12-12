@@ -47,7 +47,7 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 
 | # | Área do protótipo | Telas | Situação | Rotas |
 |---|---|---|---|---|
-| 0 | Conta (entrar, sair, senha) | 6 | **Feito** (entrar, renovar, sair, eu, senha). Falta: criar acesso (`Criacao`, com `LimiteCadastro`), preferências (`Index`) e o termo de uso (`Termo` + o bloqueio até aceitar) | `api/v1/auth/*` |
+| 0 | Conta (entrar, sair, senha) | 6 | **Feito** (entrar, renovar, sair, eu, senha; as preferências: tema, avisos e o que cria; o termo de uso: com `Sistema:Termo:Versao` configurado, as outras rotas respondem 403 até o aceite da versão em vigor, como o redirecionamento do protótipo; aceitar outra versão: 409). O criar acesso ficou no Cadastro (área 15). | `api/v1/auth/*`, `GET api/v1/conta`, `PUT .../conta/preferencias`, `GET/POST .../conta/termo` |
 | 1 | Fazenda | 16 | **Feito**. O menu fica no front (sai do `AcessoDto`) | `api/v1/fazendas`, `.../{fazendaId}`, `.../inicio`, `.../mapa`, `.../pastos` (+ `mapa`, `{areaId}/retorno`, comentário, `mudou`, `nomes`, `medir`), `.../agua` (represas, ponto, qualidade, mapa para enviar), `.../dividir`, `.../divisoes/{id}/desfazer`, `.../juntar`, `.../mudar-cerca`, `.../equipe`, `.../dados`, `.../primeiros-passos` |
 | 2 | Área (detalhe, capim, vedação, saídas) | 4 | **Feito** | `.../{fazendaId}/areas/{areaId}` (+ `retornos/{id}/foto`, `capim/medidas`, `capim/cortes`, `capim/usar-corte`, `capim/fotos/{de}/{id}`, `vedacao`, `vedacao/{id}/liberar|cancelar`, `saidas`) |
 | 3 | Gado (lotes, pesagem, mudar, ração, escore, leite, reprodução…) | 25 | **Feito**: rebanho, cadastrar, ficha do lote (com "Quanto o lote vai dar" já em frases), editar, encerrar, apagar de vez (suporte), mudar, pesagem e o que se apaga na ficha; o que ele come (começar, trocar, corrigir), nota do corpo, água do lote, cor do olho (Famacha; o lote que não é de cabras ou ovelhas abre com `temFamacha` falso em vez de 404), raça e fase das fêmeas, animais pelo brinco (cadastrar, média do dia como pesagem), a folha da guia de trânsito e a reprodução (estação de monta, diagnóstico, anular exame; o reenvio de "marcar estação" agora é conferido antes da validação, que no protótipo o recusava por cruzar com ela mesma). a compra e as metas do lote (grava com `envio`, corrige com a `versao`, 409 se outro corrigiu antes) e "É uma boa compra?" (GET que não grava; os erros vêm dentro do `data`, só para o que foi escrito errado). "Vender, segurar ou confinar?" (a comparação e a conta inteira do técnico saem prontas em `ComparacaoDto`, para o confinamento e o Mercado usarem também), "O suplemento se paga?", vender (parte, todos, carência, engorda que encerra com o link) e vendas com a margem; o leite do dia do lote (o vaqueiro lança; lança, corrige com a `versao` e exclui de forma lógica, com o rastro em `AlteracaoDto`) e o leite da fazenda com as vendas do leite (tela de dinheiro) | `.../gado`, `.../gado/novo`, `.../lotes`, `.../lotes/{loteId}` (+ `editar`, `encerrar`, `apagar-de-vez`, `mudar`, `pesagem`, `pesagens`, `escores/{id}`, `comida/{id}`, `racao`, `escore`, `agua`, `famacha`, `detalhe`, `animais`, `animais/media`, `guia`), `.../gado/reproducao` (+ `estacao`, `estacoes`, `diagnostico`, `exames`), `.../lotes/{loteId}/conta`, `.../gado/compra`, `.../lotes/{loteId}/comparar`, `.../gado/suplemento`, `.../lotes/{loteId}/venda`, `.../lotes/{loteId}/vendas`, `.../gado/vendas`, `.../lotes/{loteLeiteId}/leite` (+ `{lancamentoId}`), `.../leite`, `.../leite/vendas` (+ `nova`, `{vendaLeiteId}`) |
@@ -72,14 +72,13 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 
 Situação em 12 de dezembro de 2026, branch `claude/kind-wright-lxy7aj` (a partir do main com o PR 1):
 
-- **Feito:** as áreas 0 a 18 da tabela (Conta básica, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
+- **Feito:** todas as áreas da tabela, 0 a 18 (Conta, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
   Calendário/Histórico/Notificações, Custos, Manutenção, Melhorias, Autonomia, Simulador e Mercado, Confinamento, Crédito,
   Cadastro pelo CAR com o criar acesso, Consulta por CAR e pela localização, Área técnica, Painel de suporte).
-- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 113 testes passando;
+- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 115 testes passando;
   `tests/Rebrota.Core.Tests` com 1534 passando (com o banco de teste ligado, nenhum pulado).
-- **Próxima a migrar:** o que falta da área 0 (Conta): as preferências (`Conta/Index`: tema, notificações) e o termo
-  de uso (`Termo` e o bloqueio até aceitar); o criar acesso já está no Cadastro (área 15). Depois, as rotinas em
-  segundo plano (abaixo) em `Jobs/`, ligadas só por `Rotinas:Ligadas`.
+- **Próxima a migrar:** as telas estão todas na API. Falta trazer as rotinas em segundo plano (abaixo) para `Jobs/`,
+  ligadas só por `Rotinas:Ligadas` (a de cotações já está), e depois a virada.
 
 Para retomar:
 
@@ -137,6 +136,8 @@ Para retomar:
   da mesma fonte está executando e a gravação não duplica cotação; ainda assim, use o botão de um lado só.
 - **Suporte, mudar o papel na equipe:** o `TrocarPapelAsync` (Core) fecha o vínculo e abre outro, com outro id; o front
   precisa reler o acesso antes de mudar ou tirar de novo (o id antigo responde 404).
+- **Termo de uso:** o protótipo redirecionava para `/conta/termo`; aqui a rota responde 403 com "Aceite o termo de uso
+  para continuar." (o front leva à tela do termo), e o aceite pede a versão lida: se o termo mudou nesse meio-tempo, 409.
 
 ## Rotinas em segundo plano (ainda no protótipo)
 

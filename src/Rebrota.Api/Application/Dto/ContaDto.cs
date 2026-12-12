@@ -21,3 +21,16 @@ public sealed record SessaoDto(
     string TokenRenovacao,
     DateTimeOffset RenovacaoExpiraEm,
     UsuarioDto Usuario);
+
+/// <summary>Uma criação para marcar nas preferências (o código do banco e o nome).</summary>
+public sealed record CriacaoParaMarcarDto(string Codigo, string Nome);
+
+/// <summary>
+/// Minha conta: as preferências gravadas no banco para valer em todos os aparelhos (tema escuro, avisos do app e o que
+/// cria: nada marcado mostra todos os modelos de protocolo e orientações no Manejo).
+/// </summary>
+public sealed record PreferenciasDto(string Nome, string Login, bool TemaEscuro, bool Notificacoes, IReadOnlyList<string> Cria,
+    IReadOnlyList<CriacaoParaMarcarDto> Criacoes);
+
+/// <summary>O termo de uso e privacidade em vigor: a versão, o link para o texto e se a pessoa já aceitou.</summary>
+public sealed record TermoDto(string Versao, string? Link, bool Aceito);
