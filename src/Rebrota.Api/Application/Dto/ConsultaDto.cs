@@ -38,3 +38,33 @@ public sealed record CarParaEscolherDto(string Codigo, string Linha, string? Sit
 /// </summary>
 public sealed record PontoDaConsultaDto(Guid Id, string Quando, SituacaoLocal Situacao, string NomeSituacao, string? Nota, double Lat, double Lon,
     string Coordenadas, string LinkMapa, string? Motivo, IReadOnlyList<CarParaEscolherDto> Escolher, string? Nenhum, string? Consulta, bool PodeAgir);
+
+/// <summary>Um ponto marcado no local que virou (ou reaproveitou) esta consulta: "3 de dezembro, às 10:42 · dentro do imóvel · precisão de 8 m".</summary>
+public sealed record LocalDaVisitaDto(string Linha, string? ChegouDepois, string? Nota);
+
+/// <summary>Uma anotação da visita (não se altera nem se apaga): quando, o texto e a foto pelo link da API.</summary>
+public sealed record NotaDaVisitaDto(long Id, string Quando, string? Texto, string? Foto);
+
+/// <summary>
+/// Um envio do relatório ao produtor: para quem ("Pelo celular (75) 99999-1234", "Pela fazenda Boa Vista"), o selo
+/// (<c>codigo</c>: aguardando, aceito, recusado, retirado), "Esperando a resposta desde 3 de dezembro" e se ainda dá para retirar.
+/// </summary>
+public sealed record EnvioDoRelatorioDto(long Id, string Para, SeloDto Selo, string Andamento, bool PodeRetirar);
+
+/// <summary>Uma fazenda em que quem consultou está na equipe, para enviar por ela: "já tem este CAR" ou "o desenho cruza o deste CAR".</summary>
+public sealed record FazendaDaEquipeDto(Guid Id, string Nome, string? DonoNome, string? Reconhecida);
+
+/// <summary>Um pedido para ver os dados que saiu desta consulta: a fazenda (ou o celular), a situação e o andamento com a data.</summary>
+public sealed record PedidoDosDadosDto(long Id, string Para, SituacaoAutorizacao Situacao, string Andamento);
+
+/// <summary>
+/// O relatório de uma consulta por CAR (porta do <c>Consulta/Relatorio</c>): o relatório montado (o titular de pessoa
+/// física da mineração vem oculto; os desenhos ficam só nos mapas), o mapa com os rótulos do profissional e os das seções
+/// (o que o CAR declara, uso do solo, declividade), onde fica cada auto e foco (<see cref="Lugares"/>, pelo
+/// <c>idExterno</c>), os pontos marcados no local, as anotações, e, para quem consultou, os envios ao produtor, as fazendas
+/// da equipe e (agente de crédito) os pedidos para ver os dados.
+/// </summary>
+public sealed record RelatorioDaConsultaDto(RelatorioCar Relatorio, System.Text.Json.Nodes.JsonNode? Mapa, System.Text.Json.Nodes.JsonNode? MapaCar,
+    System.Text.Json.Nodes.JsonNode? MapaCobertura, System.Text.Json.Nodes.JsonNode? MapaDeclividade, IReadOnlyDictionary<string, string> Lugares,
+    IReadOnlyList<LocalDaVisitaDto> Locais, IReadOnlyList<NotaDaVisitaDto> Notas, bool PodeEnviar, IReadOnlyList<EnvioDoRelatorioDto> Envios,
+    IReadOnlyList<FazendaDaEquipeDto> FazendasDaEquipe, bool PodePedirDados, IReadOnlyList<PedidoDosDadosDto> PedidosDados, string Voltar);

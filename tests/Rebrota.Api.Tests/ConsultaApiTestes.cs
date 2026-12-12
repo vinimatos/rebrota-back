@@ -109,4 +109,77 @@ public sealed class ConsultaApiTestes(ApiDeTeste api)
         Assert.False(visto.GetProperty("podeAgir").GetBoolean());
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync($"/api/v1/consulta/local/{localId}/buscar", null)).StatusCode);
     }
+
+    [FatoComApi]
+    public async Task Relatorio_EnviarRetirar_Anotar_EPedirOsDados()
+    {
+        var (_, loginProdutor) = await api.PessoaAsync();
+        var (agente, login) = await api.PessoaAsync(Perfil.TecnicoCredito);
+        var cliente = await api.EntrarAsync(login);
+        var (id, codigo) = await ConsultaAsync(agente, "Jacobina");
+        var rota = $"/api/v1/consulta/{id}";
+
+        var relatorio = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
+        Assert.Equal(codigo, relatorio.GetProperty("relatorio").GetProperty("consulta").GetProperty("codigo").GetString());
+        Assert.True(relatorio.GetProperty("podeEnviar").GetBoolean());
+        Assert.True(relatorio.GetProperty("podePedirDados").GetBoolean());
+        Assert.Equal(JsonValueKind.Object, relatorio.GetProperty("mapa").ValueKind);
+
+        var (_, loginOutro) = await api.PessoaAsync(Perfil.Tecnico);
+        var outro = await api.EntrarAsync(loginOutro);
+        Assert.Equal(HttpStatusCode.NotFound, (await outro.GetAsync(rota)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await outro.PostAsJsonAsync($"{rota}/envios", new { celular = loginProdutor })).StatusCode);
+        var (_, loginAdmin) = await api.PessoaAsync(Perfil.Admin);
+        var admin = await api.EntrarAsync(loginAdmin);
+        Assert.False((await CorpoAsync(await admin.GetAsync(rota))).GetProperty("data").GetProperty("podeEnviar").GetBoolean());
+
+        // Enviar ao produtor pelo celular; de novo, já está com ele
+        var semProdutor = await cliente.PostAsJsonAsync($"{rota}/envios", new { celular = "71900000000" });
+        Assert.Equal(Textos.ErroSemProdutor, (await CorpoAsync(semProdutor)).GetProperty("campos").GetProperty("celular").GetString());
+        var enviado = (await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/envios", new { celular = loginProdutor, envio = Guid.NewGuid() })))
+            .GetProperty("data");
+        Assert.Equal(Textos.Enviado, enviado.GetProperty("titulo").GetString());
+        var deNovo = (await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/envios", new { celular = loginProdutor, envio = Guid.NewGuid() })))
+            .GetProperty("data");
+        Assert.True(deNovo.GetProperty("jaRegistrado").GetBoolean());
+
+        var envio = Assert.Single((await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("envios").EnumerateArray());
+        Assert.Equal("aguardando", envio.GetProperty("selo").GetProperty("codigo").GetString());
+        Assert.True(envio.GetProperty("podeRetirar").GetBoolean());
+        var envioId = envio.GetProperty("id").GetInt64();
+        Assert.Equal(HttpStatusCode.OK, (await cliente.DeleteAsync($"{rota}/envios/{envioId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.DeleteAsync($"{rota}/envios/{envioId}")).StatusCode);
+
+        // Anotação com foto; o mesmo envio não grava duas vezes
+        var vazia = await cliente.PostAsync($"{rota}/notas", new MultipartFormDataContent());
+        Assert.Equal(HttpStatusCode.BadRequest, vazia.StatusCode);
+        var envioNota = Guid.NewGuid().ToString();
+        MultipartFormDataContent Nota()
+        {
+            var foto = new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 1, 2, 3]);
+            foto.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+            return new MultipartFormDataContent { { new StringContent("Cerca nova na divisa"), "texto" }, { new StringContent(envioNota), "envio" }, { foto, "foto", "cerca.png" } };
+        }
+        var salva = (await CorpoAsync(await cliente.PostAsync($"{rota}/notas", Nota()))).GetProperty("data");
+        Assert.False(salva.GetProperty("jaRegistrado").GetBoolean());
+        Assert.True((await CorpoAsync(await cliente.PostAsync($"{rota}/notas", Nota()))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+        var nota = Assert.Single((await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("notas").EnumerateArray());
+        Assert.Equal("Cerca nova na divisa", nota.GetProperty("texto").GetString());
+        var foto = await cliente.GetAsync(nota.GetProperty("foto").GetString());
+        Assert.Equal("image/png", foto.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(HttpStatusCode.NotFound, (await outro.GetAsync(nota.GetProperty("foto").GetString())).StatusCode);
+
+        // Pedir para ver os dados: só o agente de crédito que consultou
+        var pedido = (await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/pedidos-de-dados", new { celular = loginProdutor, envio = Guid.NewGuid() })))
+            .GetProperty("data");
+        Assert.Equal(Textos.Dados.Pedido, pedido.GetProperty("titulo").GetString());
+        var pedidos = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("pedidosDados");
+        Assert.Equal("Aguardando", Assert.Single(pedidos.EnumerateArray()).GetProperty("situacao").GetString());
+
+        var (tecnico, loginTecnico) = await api.PessoaAsync(Perfil.Tecnico);
+        var soTecnico = await api.EntrarAsync(loginTecnico);
+        var (doTecnico, _) = await ConsultaAsync(tecnico, "Jacobina");
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await soTecnico.PostAsJsonAsync($"/api/v1/consulta/{doTecnico}/pedidos-de-dados", new { celular = loginProdutor })).StatusCode);
+    }
 }

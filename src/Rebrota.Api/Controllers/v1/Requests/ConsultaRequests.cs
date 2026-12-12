@@ -8,3 +8,14 @@ public sealed record MarcarPontoRequest(string? Lat, string? Lon, string? Precis
 
 /// <summary>O CAR escolhido entre os achados em volta do ponto.</summary>
 public sealed record EscolherCarRequest(string? Codigo);
+
+/// <summary>Para quem vai: o celular do produtor ou uma fazenda da equipe (<c>fazendaId</c>); <c>envio</c>: o reenvio não grava duas vezes.</summary>
+public sealed record EnviarRelatorioRequest(string? Celular, Guid? FazendaId, Guid? Envio);
+
+/// <summary>A anotação da visita (formulário com a foto opcional).</summary>
+public sealed class AnotarVisitaRequest
+{
+    public string? Texto { get; init; }
+    public Guid? Envio { get; init; }
+    public IFormFile? Foto { get; init; }
+}

@@ -7,6 +7,7 @@ using Rebrota.Api.Application.Queries;
 using Rebrota.Api.Configurations;
 using Rebrota.Api.Controllers.v1.Requests;
 using Rebrota.Api.Shared;
+using Rebrota.Core.Dados;
 
 namespace Rebrota.Api.Controllers.v1;
 
@@ -18,6 +19,8 @@ namespace Rebrota.Api.Controllers.v1;
 [Authorize(Policy = AutenticacaoConfig.PoliticaConsulta)]
 public sealed class ConsultaController(IMediator mediator) : RebrotaControllerBase(mediator)
 {
+    private const long LimiteDoFormulario = RepositorioRetornos.TamanhoMaximoFoto + 1024 * 1024;
+
     /// <summary>A tela: o que o relatório traz, os pontos à espera, as respostas dos produtores e "Minhas consultas" (<c>?busca&amp;filtro</c>).</summary>
     [HttpGet]
     public Task<ActionResult<BaseResult<ConsultasDto>>> Consultas([FromQuery] string? busca, [FromQuery] string? filtro, CancellationToken cancelamento) =>
@@ -47,4 +50,48 @@ public sealed class ConsultaController(IMediator mediator) : RebrotaControllerBa
     [HttpPost("local/{localId:guid}/escolher")]
     public Task<ActionResult<BaseResult<AvisoDto>>> Escolher(Guid localId, [FromBody] EscolherCarRequest corpo, CancellationToken cancelamento) =>
         Responder(new EscolherCarDoPontoCommand(localId, corpo.Codigo), cancelamento);
+
+    /// <summary>
+    /// O relatório de uma consulta: o relatório montado, os mapas, os pontos marcados no local, as anotações e, para quem
+    /// consultou, os envios ao produtor, as fazendas da equipe e os pedidos para ver os dados. De outra pessoa: 404.
+    /// </summary>
+    [HttpGet("{consultaId:guid}")]
+    public Task<ActionResult<BaseResult<RelatorioDaConsultaDto>>> Relatorio(Guid consultaId, CancellationToken cancelamento) =>
+        Responder(new RelatorioDaConsultaQuery(consultaId), cancelamento);
+
+    /// <summary>Enviar o relatório ao produtor, pelo celular dele ou por uma fazenda da equipe (o dono recebe). Já está com ele: <c>jaRegistrado</c>.</summary>
+    [HttpPost("{consultaId:guid}/envios")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> Enviar(Guid consultaId, [FromBody] EnviarRelatorioRequest corpo, CancellationToken cancelamento) =>
+        Responder(new EnviarRelatorioCommand(consultaId, corpo.Celular, corpo.FazendaId, corpo.Envio), cancelamento);
+
+    /// <summary>Retirar um envio do relatório. Já respondido ou retirado: 409.</summary>
+    [HttpDelete("{consultaId:guid}/envios/{envioId:long}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> Retirar(Guid consultaId, long envioId, CancellationToken cancelamento) =>
+        Responder(new RetirarEnvioCommand(consultaId, envioId), cancelamento);
+
+    /// <summary>Agente de crédito: pedir para ver os dados da fazenda (o produtor escolhe as partes no aceite). Já pediu: <c>jaRegistrado</c>.</summary>
+    [HttpPost("{consultaId:guid}/pedidos-de-dados")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PedirDados(Guid consultaId, [FromBody] EnviarRelatorioRequest corpo, CancellationToken cancelamento) =>
+        Responder(new PedirDadosCommand(consultaId, corpo.Celular, corpo.FazendaId, corpo.Envio), cancelamento);
+
+    /// <summary>Anotar a visita: texto e foto opcional (<c>multipart</c>), com o <c>envio</c>. As anotações não se alteram nem se apagam.</summary>
+    [HttpPost("{consultaId:guid}/notas")]
+    [RequestSizeLimit(LimiteDoFormulario)]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<BaseResult<AvisoDto>>> Anotar(Guid consultaId, [FromForm] AnotarVisitaRequest corpo, CancellationToken cancelamento) =>
+        await Responder(new AnotarVisitaCommand(consultaId, corpo.Texto, corpo.Envio, await FotoAsync(corpo.Foto, cancelamento)), cancelamento);
+
+    /// <summary>A foto de uma anotação: quem fez a consulta e o administrador.</summary>
+    [HttpGet("{consultaId:guid}/notas/{notaId:long}/foto")]
+    public Task<IActionResult> FotoDaNota(Guid consultaId, long notaId, CancellationToken cancelamento) =>
+        Arquivo(new FotoDaNotaQuery(consultaId, notaId), cancelamento);
+
+    private static async Task<FotoEnviada?> FotoAsync(IFormFile? foto, CancellationToken cancelamento)
+    {
+        if (foto is not { Length: > 0 }) return null;
+        if (foto.Length > RepositorioRetornos.TamanhoMaximoFoto) return new FotoEnviada(foto.ContentType, foto.Length, null);
+        using var memoria = new MemoryStream();
+        await foto.CopyToAsync(memoria, cancelamento);
+        return new FotoEnviada(foto.ContentType, foto.Length, memoria.ToArray());
+    }
 }

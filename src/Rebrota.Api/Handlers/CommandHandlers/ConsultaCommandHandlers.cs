@@ -104,3 +104,118 @@ public sealed class ConsultaPeloLocalCommandHandlers(ConsultaPorLocal local, Rep
 
     private static string PontoLink(Guid id) => $"/consulta/local/{id}";
 }
+
+/// <summary>
+/// O que quem fez a consulta faz no relatório (porta dos POSTs do <c>Consulta/Relatorio</c>): enviar ao produtor (pelo
+/// celular ou por uma fazenda da equipe), pedir para ver os dados (só o agente de crédito), anotar a visita (texto e foto,
+/// com o <c>envio</c> do celular sem sinal) e retirar um envio. Envios e pedidos somados têm limite por hora. O banco
+/// confere as regras de novo. Consulta de outra pessoa: 404 (o administrador abre, mas não age).
+/// </summary>
+public sealed class RelatorioDaConsultaCommandHandlers(RepositorioConsultaCar repositorio, RepositorioEnvioCar envios, RepositorioFazendas fazendas,
+    RepositorioAutorizacaoDados autorizacoes, ServicoAutorizacaoDados regraDados, RepositorioNotasVisita notas, ServicoNotaVisita regrasNotas,
+    ServicoConsultaCar regras, ConfiguracaoConsultaCar configuracao, IUsuarioAtual usuario, Relogio relogio) :
+    IRequestHandler<EnviarRelatorioCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<PedirDadosCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<AnotarVisitaCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<RetirarEnvioCommand, BaseResult<AvisoDto>>
+{
+    private FrasesConsultaCar Textos => regras.Textos;
+
+    public async Task<BaseResult<AvisoDto>> Handle(EnviarRelatorioCommand request, CancellationToken cancellationToken)
+    {
+        if (!await DeQuemConsultouAsync(request.ConsultaId, cancellationToken)) return NaoEncontrado();
+        var campo = request.FazendaId is null ? "celular" : "fazendaId";
+        if (await PassouDoLimiteAsync(cancellationToken)) return Erros.Campo<AvisoDto>(campo, Limite);
+        var (destinatario, fazenda, erro) = await ParaQuemAsync(request.ConsultaId, request.Celular, request.FazendaId, cancellationToken);
+        if (erro is not null) return Erros.Campo<AvisoDto>(campo, erro);
+
+        var resultado = await envios.EnviarAsync(request.ConsultaId, usuario.Id, request.Envio ?? Guid.NewGuid(), destinatario, fazenda, cancellationToken);
+        var jaEsta = resultado == ResultadoEnvioCar.JaEstaComEle;
+        return Aviso(jaEsta ? Textos.JaEstaComEle : Textos.Enviado, jaEsta, request.ConsultaId);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(PedirDadosCommand request, CancellationToken cancellationToken)
+    {
+        if (!usuario.AgenteDeCredito || !await DeQuemConsultouAsync(request.ConsultaId, cancellationToken)) return NaoEncontrado();
+        var campo = request.FazendaId is null ? "celular" : "fazendaId";
+        if (await PassouDoLimiteAsync(cancellationToken)) return Erros.Campo<AvisoDto>(campo, Limite);
+        var (produtor, _, erro) = await ParaQuemAsync(request.ConsultaId, request.Celular, request.FazendaId, cancellationToken);
+        if (erro is not null) return Erros.Campo<AvisoDto>(campo, erro);
+
+        var td = regraDados.TextosDoAgente;
+        ResultadoPedidoDados resultado;
+        try
+        {
+            resultado = await autorizacoes.PedirAsync(usuario.Id, produtor, request.FazendaId, request.ConsultaId, request.Envio ?? Guid.NewGuid(),
+                ServicoAutorizacaoDados.PartesPadrao, cancellationToken);
+        }
+        catch (Npgsql.PostgresException e) when (e.SqlState == Npgsql.PostgresErrorCodes.CheckViolation)
+        {
+            // O banco confere de novo (produtor ativo, dono da fazenda, agente na equipe): a mensagem vai no campo
+            return Erros.Campo<AvisoDto>(campo, td.NaoPediu);
+        }
+        var jaPediu = resultado == ResultadoPedidoDados.JaPediu;
+        return Aviso(jaPediu ? td.JaPediu : td.Pedido, jaPediu, request.ConsultaId);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(AnotarVisitaCommand request, CancellationToken cancellationToken)
+    {
+        if (!await DeQuemConsultouAsync(request.ConsultaId, cancellationToken)) return NaoEncontrado();
+        var tn = regrasNotas.Textos;
+        var erros = new Erros();
+        FotoRetorno? foto = null;
+        if (request.Foto is { Tamanho: > 0 } f)
+        {
+            if (f.Tipo is null || !RepositorioRetornos.TiposDeFoto.Contains(f.Tipo)) erros.Add("foto", tn.ErroFotoTipo);
+            else if (f.Tamanho > RepositorioRetornos.TamanhoMaximoFoto || f.Conteudo is null) erros.Add("foto", tn.ErroFotoGrande);
+            else foto = new FotoRetorno(f.Tipo, f.Conteudo);
+        }
+        var (texto, errosTexto) = regrasNotas.Ler(request.Texto, request.Foto is { Tamanho: > 0 });
+        erros.Juntar(errosTexto);
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        var gravou = await notas.GravarAsync(request.ConsultaId, usuario.Id, request.Envio ?? Guid.NewGuid(), texto, foto, cancellationToken);
+        return Aviso(gravou is null ? tn.Repetida : tn.Salva, gravou is null, request.ConsultaId);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(RetirarEnvioCommand request, CancellationToken cancellationToken)
+    {
+        if (!await DeQuemConsultouAsync(request.ConsultaId, cancellationToken)
+            || (await envios.DaConsultaAsync(request.ConsultaId, cancellationToken)).All(e => e.Id != request.EnvioId))
+            return NaoEncontrado();
+        return await envios.RetirarAsync(request.EnvioId, usuario.Id, cancellationToken)
+            ? Aviso(Textos.Retirado, false, request.ConsultaId)
+            : BaseResult<AvisoDto>.CreateFailure(Textos.NaoRetirado, TipoErro.Conflito);
+    }
+
+    private async Task<bool> DeQuemConsultouAsync(Guid consultaId, CancellationToken cancelamento) =>
+        await repositorio.ObterAsync(consultaId, cancelamento) is { } c && c.UsuarioId == usuario.Id;
+
+    /// <summary>Envios do relatório e pedidos para ver os dados, somados, na última hora (o limite por pessoa).</summary>
+    private async Task<bool> PassouDoLimiteAsync(CancellationToken cancelamento) =>
+        await autorizacoes.EnviosDesdeAsync(usuario.Id, relogio.Agora.AddHours(-1), cancelamento) >= configuracao.LimiteEnviosPorHora;
+
+    private string Limite => Frases.Preencher(Textos.LimiteEnvios, ("limite", configuracao.LimiteEnviosPorHora));
+
+    /// <summary>O produtor pelo celular (o login dele) ou o dono de uma fazenda em que quem consultou está na equipe.</summary>
+    private async Task<(Guid Produtor, Guid? Fazenda, string? Erro)> ParaQuemAsync(Guid consultaId, string? celular, Guid? fazendaId,
+        CancellationToken cancelamento)
+    {
+        if (fazendaId is { } escolhida)
+        {
+            var daEquipe = await envios.FazendasDaEquipeAsync(usuario.Id, consultaId, cancelamento);
+            if (daEquipe.All(f => f.Id != escolhida) || (await fazendas.ObterAsync(escolhida, cancelamento))?.UsuarioId is not { } dono)
+                return (Guid.Empty, null, Textos.ErroFazenda);
+            return (dono, escolhida, null);
+        }
+        if (RegrasUsuario.NormalizarLogin(celular) is not { } login || login.Contains('@', StringComparison.Ordinal))
+            return (Guid.Empty, null, Textos.ErroCelular);
+        return await envios.ProdutorPeloLoginAsync(login, cancelamento) is { } produtor
+            ? (produtor, null, null)
+            : (Guid.Empty, null, Textos.ErroSemProdutor);
+    }
+
+    private static BaseResult<AvisoDto> NaoEncontrado() => BaseResult<AvisoDto>.NaoEncontrado("Consulta não encontrada.");
+
+    private BaseResult<AvisoDto> Aviso(string titulo, bool jaRegistrado, Guid consultaId) => BaseResult<AvisoDto>.CreateSuccess(
+        new AvisoDto(titulo, JaRegistrado: jaRegistrado, Link: new LinkDoAvisoDto(Textos.Titulo, $"/consulta/{consultaId}")), titulo);
+}

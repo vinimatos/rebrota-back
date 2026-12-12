@@ -19,3 +19,15 @@ public sealed record BuscarPontoDeNovoCommand(Guid LocalId) : IRequest<BaseResul
 
 /// <summary>Escolher um dos CARs achados em volta do ponto: faz a consulta dele.</summary>
 public sealed record EscolherCarDoPontoCommand(Guid LocalId, string? Codigo) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Enviar o relatório ao produtor: pelo celular dele (o login) ou por uma fazenda em que quem consultou está na equipe (o dono recebe).</summary>
+public sealed record EnviarRelatorioCommand(Guid ConsultaId, string? Celular, Guid? FazendaId, Guid? Envio) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Agente de crédito: pedir para ver os dados da fazenda, pelo celular do produtor (ele escolhe a fazenda ao aceitar) ou por uma fazenda da equipe.</summary>
+public sealed record PedirDadosCommand(Guid ConsultaId, string? Celular, Guid? FazendaId, Guid? Envio) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Anotar a visita: texto e foto (um dos dois), com o <c>envio</c> do celular sem sinal.</summary>
+public sealed record AnotarVisitaCommand(Guid ConsultaId, string? Texto, Guid? Envio, FotoEnviada? Foto) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Retirar um envio do relatório (o produtor deixa de ver).</summary>
+public sealed record RetirarEnvioCommand(Guid ConsultaId, long EnvioId) : IRequest<BaseResult<AvisoDto>>;
