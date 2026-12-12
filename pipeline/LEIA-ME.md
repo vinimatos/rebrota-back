@@ -89,7 +89,7 @@ reaproveita; o `serie_cenas.csv` é o que vai para o sistema.
 No servidor não há KML nem arquivo: o `job_satelite.py` lê as áreas no banco, busca as cenas Sentinel-2 que faltam
 e grava `imagem` e `leitura` direto (o mesmo cálculo deste script). Área sem nada lido (nova, ou de desenho trocado)
 recebe o histórico desde 2018 na primeira rodada; depois, só as cenas desde `area.satelite_lido_ate`. A aplicação
-recalcula a faixa normal das áreas que ganharam leitura. No Render é o cron `pasto-job-satelite` (de hora em hora:
+recalcula a faixa normal das áreas que ganharam leitura. No Render é o cron `rebrota-job-satelite` (de hora em hora:
 atende o "Processar agora" da fila e roda o agendado uma vez por dia, a partir das 4h da Bahia).
 
 ```bash
@@ -265,8 +265,8 @@ python servico_recortes.py --testar imovel.geojson relevo          # testa sem s
 ```
 
 Na aplicação: `ConsultaCar__UrlRecortes=http://localhost:8080` e `ConsultaCar__ChaveRecortes=uma-chave`. No Render, o
-`pasto-recortes` é um Web Service gratuito (dorme quando fica parado); passo a passo no README, "Serviço de recortes à
-mão". As variáveis do serviço estão no começo do script.
+`rebrota-recortes` é um Web Service gratuito (dorme quando fica parado), criado pelo `render.yaml` deste repositório.
+As variáveis do serviço estão no começo do script.
 
 ### 2. Mapas do MapBiomas (`exportar_mapbiomas.py`, uma vez por coleção nova)
 
@@ -283,7 +283,7 @@ mão". As variáveis do serviço estão no começo do script.
    ```
    O vigor sai como no MapBiomas: 1 (baixo), 2 (médio) e 3 (alto). A idade, que o MapBiomas codifica (100 = já era
    pastagem em 1985; 200 + N = N anos), o script grava em anos. Em todos, 0 é "sem dado".
-4. No `pasto-recortes`, preencha as variáveis que o script mostra no fim:
+4. No `rebrota-recortes`, preencha as variáveis que o script mostra no fim:
    - `RECORTES_COBERTURA_URL` (`https://storage.googleapis.com/B/mapbiomas/cobertura_{uf}.tif`),
      `RECORTES_PASTAGEM_IDADE_URL` e `RECORTES_PASTAGEM_VIGOR_URL`;
    - os anos: `RECORTES_COBERTURA_ANO` e `RECORTES_PASTAGEM_ANO`;
@@ -306,7 +306,7 @@ responderam 403 ("Anonymous caller does not have storage.objects.get access"). F
 Enquanto isso, o uso do solo vem de uma **cópia pública em COG** no Source Cooperative
 (`https://source.coop/tristangruppwri/mapbiomas`, mantida por terceiros, não pelo MapBiomas): os mapas anuais do Brasil
 da **Coleção 10, de 2019 a 2024**, convertidos dos originais sem mudar os pixels (uint8, nodata 0, EPSG:4326, DEFLATE,
-blocos de 512, com overviews). Mesma licença do MapBiomas (CC BY 4.0, com atribuição). No `pasto-recortes`:
+blocos de 512, com overviews). Mesma licença do MapBiomas (CC BY 4.0, com atribuição). No `rebrota-recortes`:
 
 ```
 RECORTES_COBERTURA_URL=https://data.source.coop/tristangruppwri/mapbiomas/mapbiomas-brazil/mapbiomas_brazil_2024/mapbiomas_brazil_2024.tif

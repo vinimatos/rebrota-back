@@ -4,10 +4,13 @@ using System.Text.Json;
 using Dapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Tests;
 
@@ -48,6 +51,9 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
 
     public FabricaConexao Fabrica { get; private set; } = null!;
 
+    /// <summary>O SICAR dos testes: nenhum teste pergunta ao cadastro oficial de verdade.</summary>
+    public SicarDeTeste Sicar { get; } = new();
+
     public async Task InitializeAsync()
     {
         if (Environment.GetEnvironmentVariable(FatoComApiAttribute.Variavel) is not { Length: > 0 } servidor) return;
@@ -68,6 +74,7 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Rebrota", _conexao);
         builder.UseSetting("Tokens:Chave", "chave-dos-testes-com-mais-de-trinta-e-dois-caracteres");
         builder.UseSetting("RateLimit:PublicoPorMinuto", "1000");
+        builder.ConfigureTestServices(s => s.AddSingleton<IClienteSicar>(Sicar));
     }
 
     async Task IAsyncLifetime.DisposeAsync()

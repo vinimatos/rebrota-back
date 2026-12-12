@@ -26,6 +26,15 @@ public sealed class FazendasController(IMediator mediator) : RebrotaControllerBa
         Responder(new ObterFazendaQuery(), cancelamento);
 
     /// <summary>
+    /// As telas que o celular guarda de antemão para a roça sem sinal, cada uma com a rota da API dos dados dela (o que
+    /// pede dinheiro só para quem vê dinheiro).
+    /// </summary>
+    [HttpGet("{fazendaId:guid}/sem-sinal")]
+    [AcessoFazenda(UsoDaFazenda.Ler)]
+    public Task<ActionResult<BaseResult<SemSinalDto>>> SemSinal(Guid fazendaId, CancellationToken cancelamento) =>
+        Responder(new SemSinalQuery(), cancelamento);
+
+    /// <summary>
     /// O Início: o alto (números grandes, atenção, financeiro), o painel por grupo e "O que merece sua atenção?", cada
     /// linha com a tela que abre. Quem vê o gado também guarda a autonomia do dia (para comparar depois).
     /// </summary>

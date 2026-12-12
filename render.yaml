@@ -1,9 +1,10 @@
-# Blueprint do Render: a API (Docker). O banco fica no Neon, fora do Render.
-# No painel do Render: New → Blueprint → escolha este repositório.
+# Blueprint do Render: a API (Docker) e o pipeline do satélite (recortes, carga do SIGMINE e job do satélite). O banco
+# fica no Neon, fora do Render. No painel do Render: New → Blueprint → escolha este repositório.
 #
-# Os serviços do pipeline (pasto-recortes, pasto-carga-sigmine e pasto-job-satelite) continuam no blueprint do
-# protótipo (pasto-satelite) até a virada: dois blueprints com os mesmos crons rodariam o job duas vezes no mesmo
-# banco. Na virada, eles passam para cá (ver docs/migracao.md).
+# VIRADA: este blueprint liga as rotinas em segundo plano da API (Rotinas__Ligadas) e cria os crons do pipeline. Antes
+# de sincronizá-lo, suspenda no Render os serviços do protótipo (o pasto-satelite/rebrota-app, o pasto-job-satelite e o
+# pasto-carga-sigmine): dois blueprints com os mesmos crons, ou as duas aplicações com as mesmas rotinas, buscariam e
+# gravariam em dobro no mesmo banco. Ordem completa em docs/migracao.md ("Virada").
 
 services:
   - type: web
@@ -32,3 +33,112 @@ services:
         sync: false
       - key: Sistema__FusoHorario
         value: America/Bahia
+      # As rotinas em segundo plano (Jobs/: cotações, previsão do tempo, notificações do sino, limpeza do histórico de
+      # acessos e das sessões, faixa normal). Só uma das duas aplicações pode rodá-las: no protótipo, desligadas.
+      - key: Rotinas__Ligadas
+        value: "true"
+      # O job do satélite (rebrota-job-satelite, abaixo) atende o "Processar agora" da área técnica
+      - key: Processamento__JobLeFila
+        value: "true"
+      # Previsão do tempo do Instituto de Meteorologia da Noruega (a do Yr): um e-mail ou site de contato, que os termos
+      # dele pedem em cada pedido. Sem ela, só a Open-Meteo é buscada.
+      - key: Previsao__Contato
+        sync: false
+      # Consulta por CAR: conta do MapBiomas Alerta (cadastro gratuito em plataforma.alerta.mapbiomas.org).
+      # Sem elas, os alertas saem como "Não foi possível consultar o MapBiomas Alerta agora".
+      - key: ConsultaCar__AlertaEmail
+        sync: false
+      - key: ConsultaCar__AlertaSenha
+        sync: false
+      # Serviço de recortes (relevo, uso do solo e pastagem), pelo endereço público, com https://
+      # (ex.: https://rebrota-recortes-xxxx.onrender.com).
+      - key: ConsultaCar__UrlRecortes
+        sync: false
+      - key: ConsultaCar__ChaveRecortes
+        fromService:
+          type: web
+          name: rebrota-recortes
+          envVarKey: RECORTES_CHAVE
+      # O gratuito dorme depois de 15 minutos parado e leva perto de um minuto para acordar (teto do cliente: 60 s)
+      - key: ConsultaCar__SegundosRecortes
+        value: "55"
+
+  # Serviço de recortes (pipeline/servico_recortes.py): lê por janela o DEM Copernicus (AWS, público) e os COG do
+  # MapBiomas exportados por pipeline/exportar_mapbiomas.py. Web Service gratuito (o Private Service é pago): fica
+  # público, mas sem o cabeçalho X-Chave igual a RECORTES_CHAVE responde 401. Dorme depois de 15 minutos parado.
+  # A porta é a que o Render define (PORT); o script usa a que vier. Veio do blueprint do protótipo (pasto-recortes).
+  - type: web
+    name: rebrota-recortes
+    runtime: python
+    plan: free
+    region: virginia
+    branch: main
+    rootDir: pipeline
+    buildCommand: pip install -r requirements-recortes.txt
+    startCommand: python servico_recortes.py
+    healthCheckPath: /saude
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: RECORTES_CHAVE
+        generateValue: true
+      # Uso do solo: cópia pública em COG do mapa nacional do MapBiomas (Coleção 10, 2024) no Source Cooperative,
+      # mantida por terceiros, enquanto o download oficial está suspenso (ver pipeline/LEIA-ME.md).
+      # Se sair do ar, a seção diz "Não foi possível consultar ... agora".
+      - key: RECORTES_COBERTURA_URL
+        value: "https://data.source.coop/tristangruppwri/mapbiomas/mapbiomas-brazil/mapbiomas_brazil_2024/mapbiomas_brazil_2024.tif"
+      - key: RECORTES_COBERTURA_ANO
+        value: "2024"
+      - key: RECORTES_COBERTURA_REFERENCIA
+        value: "MapBiomas Coleção 10"
+      # Pastagem: sem fonte fora do Earth Engine por enquanto. Vazio: a seção sai como "Não foi possível consultar ... agora".
+      - key: RECORTES_PASTAGEM_IDADE_URL
+        sync: false
+      # Opcional: o vigor só sai pelo Earth Engine. Vazio: a pastagem vem só com a idade e o relatório avisa que o vigor
+      # não está disponível nesta consulta.
+      - key: RECORTES_PASTAGEM_VIGOR_URL
+        sync: false
+      - key: RECORTES_PASTAGEM_ANO
+        sync: false
+      - key: RECORTES_PASTAGEM_REFERENCIA
+        sync: false
+
+  # Carga semanal da base de processos minerários da ANM (SIGMINE), segunda-feira 03:37 em Brasília.
+  # Só as UFs com fazenda cadastrada: as outras saem do banco (o Brasil inteiro passa de 350 MB no Neon) e a consulta
+  # por CAR nelas diz "não foi possível consultar". UF que falha mantém a carga anterior; o relatório mostra a data da base usada.
+  - type: cron
+    name: rebrota-carga-sigmine
+    runtime: python
+    plan: starter
+    region: virginia
+    branch: main
+    rootDir: pipeline
+    schedule: "37 6 * * 1"
+    buildCommand: pip install -r requirements-sigmine.txt
+    startCommand: python carregar_sigmine.py --das-fazendas
+    envVars:
+      # A mesma connection string do Neon da API (mesmo nome de variável)
+      - key: ConnectionStrings__Rebrota
+        sync: false
+
+  # Job do satélite (pipeline/job_satelite.py): de hora em hora atende o pedido da fila ("Processar agora", divisão e
+  # junção de pastos) e, uma vez por dia (a partir das 4h na Bahia), lê as cenas Sentinel-2 novas de todas as áreas e
+  # grava as leituras no banco. Área nova ou de desenho trocado recebe o histórico desde 2018 sozinha. A faixa normal é
+  # recalculada pela API (Jobs/RecalculoDaFaixaNormal). Rodada sem nada a fazer termina em segundos. De hora em hora, e
+  # não a cada poucos minutos, porque cada rodada acorda o banco no Neon, que cobra pelo tempo ligado.
+  - type: cron
+    name: rebrota-job-satelite
+    runtime: python
+    plan: starter
+    region: virginia
+    branch: main
+    rootDir: pipeline
+    schedule: "17 * * * *"
+    buildCommand: pip install -r requirements-job.txt
+    startCommand: python job_satelite.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      # A mesma connection string do Neon da API (mesmo nome de variável)
+      - key: ConnectionStrings__Rebrota
+        sync: false

@@ -40,11 +40,13 @@ public sealed class AuthController(IMediator mediator) : RebrotaControllerBase(m
     /// <summary>Quem entrou.</summary>
     [HttpGet("eu")]
     [LiberadoComSenhaTemporaria]
+    [LiberadoSemTermo]
     public Task<ActionResult<BaseResult<UsuarioDto>>> Eu(CancellationToken cancelamento) => Responder(new ObterEuQuery(), cancelamento);
 
     /// <summary>Trocar a própria senha. Devolve uma sessão nova (os outros aparelhos saem).</summary>
     [HttpPut("senha")]
     [LiberadoComSenhaTemporaria]
+    [LiberadoSemTermo]
     public Task<ActionResult<BaseResult<SessaoDto>>> TrocarSenha([FromBody] TrocarSenhaRequest corpo, CancellationToken cancelamento) =>
         Responder(new TrocarSenhaCommand(corpo.Atual, corpo.Nova, corpo.Confirmacao), cancelamento);
 }

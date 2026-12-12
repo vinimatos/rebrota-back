@@ -47,40 +47,43 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 
 | # | Área do protótipo | Telas | Situação | Rotas |
 |---|---|---|---|---|
-| 0 | Conta (entrar, sair, senha) | 6 | **Feito** (entrar, renovar, sair, eu, senha). Falta: criar acesso (`Criacao`, com `LimiteCadastro`), preferências (`Index`) e o termo de uso (`Termo` + o bloqueio até aceitar) | `api/v1/auth/*` |
+| 0 | Conta (entrar, sair, senha) | 6 | **Feito** (entrar, renovar, sair, eu, senha; as preferências: tema, avisos e o que cria; o termo de uso: com `Sistema:Termo:Versao` configurado, as outras rotas respondem 403 até o aceite da versão em vigor, como o redirecionamento do protótipo; aceitar outra versão: 409). O criar acesso ficou no Cadastro (área 15). | `api/v1/auth/*`, `GET api/v1/conta`, `PUT .../conta/preferencias`, `GET/POST .../conta/termo` |
 | 1 | Fazenda | 16 | **Feito**. O menu fica no front (sai do `AcessoDto`) | `api/v1/fazendas`, `.../{fazendaId}`, `.../inicio`, `.../mapa`, `.../pastos` (+ `mapa`, `{areaId}/retorno`, comentário, `mudou`, `nomes`, `medir`), `.../agua` (represas, ponto, qualidade, mapa para enviar), `.../dividir`, `.../divisoes/{id}/desfazer`, `.../juntar`, `.../mudar-cerca`, `.../equipe`, `.../dados`, `.../primeiros-passos` |
 | 2 | Área (detalhe, capim, vedação, saídas) | 4 | **Feito** | `.../{fazendaId}/areas/{areaId}` (+ `retornos/{id}/foto`, `capim/medidas`, `capim/cortes`, `capim/usar-corte`, `capim/fotos/{de}/{id}`, `vedacao`, `vedacao/{id}/liberar|cancelar`, `saidas`) |
 | 3 | Gado (lotes, pesagem, mudar, ração, escore, leite, reprodução…) | 25 | **Feito**: rebanho, cadastrar, ficha do lote (com "Quanto o lote vai dar" já em frases), editar, encerrar, apagar de vez (suporte), mudar, pesagem e o que se apaga na ficha; o que ele come (começar, trocar, corrigir), nota do corpo, água do lote, cor do olho (Famacha; o lote que não é de cabras ou ovelhas abre com `temFamacha` falso em vez de 404), raça e fase das fêmeas, animais pelo brinco (cadastrar, média do dia como pesagem), a folha da guia de trânsito e a reprodução (estação de monta, diagnóstico, anular exame; o reenvio de "marcar estação" agora é conferido antes da validação, que no protótipo o recusava por cruzar com ela mesma). a compra e as metas do lote (grava com `envio`, corrige com a `versao`, 409 se outro corrigiu antes) e "É uma boa compra?" (GET que não grava; os erros vêm dentro do `data`, só para o que foi escrito errado). "Vender, segurar ou confinar?" (a comparação e a conta inteira do técnico saem prontas em `ComparacaoDto`, para o confinamento e o Mercado usarem também), "O suplemento se paga?", vender (parte, todos, carência, engorda que encerra com o link) e vendas com a margem; o leite do dia do lote (o vaqueiro lança; lança, corrige com a `versao` e exclui de forma lógica, com o rastro em `AlteracaoDto`) e o leite da fazenda com as vendas do leite (tela de dinheiro) | `.../gado`, `.../gado/novo`, `.../lotes`, `.../lotes/{loteId}` (+ `editar`, `encerrar`, `apagar-de-vez`, `mudar`, `pesagem`, `pesagens`, `escores/{id}`, `comida/{id}`, `racao`, `escore`, `agua`, `famacha`, `detalhe`, `animais`, `animais/media`, `guia`), `.../gado/reproducao` (+ `estacao`, `estacoes`, `diagnostico`, `exames`), `.../lotes/{loteId}/conta`, `.../gado/compra`, `.../lotes/{loteId}/comparar`, `.../gado/suplemento`, `.../lotes/{loteId}/venda`, `.../lotes/{loteId}/vendas`, `.../gado/vendas`, `.../lotes/{loteLeiteId}/leite` (+ `{lancamentoId}`), `.../leite`, `.../leite/vendas` (+ `nova`, `{vendaLeiteId}`) |
-| 4 | Animal | 1 | A fazer | |
-| 5 | Chuva | 2 | A fazer | |
-| 6 | Saúde | 3 | A fazer | |
-| 7 | Estoque | 5 | A fazer | |
-| 8 | Manejo (protocolos) | 2 | A fazer | |
-| 9 | Calendário, Histórico, Notificações | 6 | A fazer | |
-| 10 | Custos | 8 | A fazer | |
-| 11 | Manutenção, Melhorias | 7 | A fazer | |
-| 12 | Autonomia, Simulador, Mercado | 4 | A fazer | |
-| 13 | Confinamento | 11 | A fazer | |
-| 14 | Crédito (no banco, CAR, dados) | 3 | A fazer | |
-| 15 | Cadastro pelo CAR | 3 | A fazer | |
-| 16 | Consulta por CAR e pela localização (técnico e agente de crédito) | 5 | A fazer (política própria, como o `FiltroConsulta`) | |
-| 17 | Área técnica (`Admin`) | 13 | A fazer (política `admin`) | |
-| 18 | Painel de suporte | 4 | A fazer (política `suporte`, ações na trilha) | |
-| — | Sem sinal (`SemSinal`, service worker) | 1 | Fica no front: a fila do celular chama as mesmas rotas com o `envio` | |
+| 4 | Animal | 1 | **Feito**: a ficha (cadastro, idade, pesagens com o método, a última que vale), pesar (com `envio`; corrigir guarda a antiga, que sai das contas), corrigir o cadastro (também o lote) e tirar do cadastro (quem saiu abre só para consulta) | `.../{fazendaId}/animais/{animalId}` (+ `pesagens`, `saida`; `PUT` corrige o cadastro) |
+| 5 | Chuva | 2 | **Feito**: a tela (quanto choveu, acumulados com a origem, previsão com as fontes, trimestre, começo do inverno com a linha do tempo, lançamentos), lançar o pluviômetro (o mesmo dia corrige, então o reenvio não duplica) e apagar o dia; o relatório de seca (tela de dinheiro) | `.../{fazendaId}/chuva` (+ `pluviometro`, `pluviometro/{data}`, `relatorio-seca`) |
+| 6 | Saúde | 3 | **Feito**: próximas doses (selo), remédios (selo da validade), últimos 40 registros (carência aberta em frase; o vaqueiro não vê o custo), lançar (com `envio`; a morte baixa o lote e, quando morrem todos, encerra), excluir o lançado por engano (a morte não), guardar remédio e "acabou". Trilhas novas: o protótipo gravava "gravou em /Saude/..." | `.../{fazendaId}/saude` (+ `registro`, `registros`, `registros/{eventoId}`, `remedio`, `remedios`, `remedios/{remedioId}/acabou`) |
+| 7 | Estoque | 5 | **Feito**: a situação de cada produto e os lançamentos com filtro (produto "tipo\|nome", tipo, excluídos, ordem, 20 por página) e as 30 últimas correções; compra, saída e contagem (com `envio`; corrige com a `versao`, 409 se outro corrigiu; exclusão lógica), o estoque mínimo, palma e capineira no campo (reserva, corte que entra no estoque, estimativa, tirar) e as calculadoras (tela de dinheiro; GET que não grava). `ProdutoRacao.Chave` (tupla) ganhou `[JsonIgnore]` | `.../{fazendaId}/estoque` (+ `movimentos/{tipo}`, `movimentos/{tipo}/{movimentoId}`, `minimo`, `minimo/tirar`, `campo`, `campo/{reservaId}/corte\|estimativa\|tirar`, `calculadoras`) |
+| 8 | Manejo (protocolos) | 2 | **Feito**: os protocolos (faixa de cada semana em texto, lotes de hoje), o catálogo recortado pelo que o dono cria (ou pelo rebanho) e as orientações, usar um modelo (o toque duplo devolve `jaRegistrado`), cadastrar (com `envio`, conferido antes da validação), corrigir com a `versao` (409) e excluir (409 se algum lote usou) | `.../{fazendaId}/protocolos` (+ `modelos/{modeloId}`, `novo`, `{protocoloId}`) |
+| 9 | Calendário, Histórico, Notificações | 6 | **Feito**: o calendário da seca (etapas com as datas da chuva da fazenda, fontes e a tela de cada etapa; água salobra), o histórico do clima (anos, ano e mês, números do período, notas do clima da região, gráfico em lista em vez do JSON do protótipo, ano a ano, média anual, chuvas fortes e o resumo), as atividades (período, categoria e tipo pelo código do banco, 40 por página, ganhos entre pesagens) e o sino (novas e vistas dos últimos 30 dias, relatórios do CAR e pedidos de dados esperando, a fazenda do menu de quem tem uma só; abrir devolve a tela, só caminho do próprio sistema; marcar todas). Responder ao relatório do CAR (`/notificacoes/car/{envio}`) e ao pedido de dados (`/notificacoes/dados/{pedido}`) fica com o Crédito (14) e a Consulta (16), que montam essas telas | `.../{fazendaId}/calendario`, `.../historico` (`?ano&mes`), `.../historico/atividades` (`?periodo&categoria&tipo&pagina`); `api/v1/notificacoes`, `.../{notificacaoId}/abrir`, `.../vistas` (sem `[AcessoFazenda]`: cada pessoa vê só as dela) |
+| 10 | Custos | 8 | **Feito**: a aba Gastos (o mês e os vizinhos, custo fixo por tipo, a parte de cada lote pelo peso com as idas, despesas, ração e idas com os km, gasto total, os gastos do mês com a tela de cada um), os custos fixos (filtro por tipo e situação, 20 por página, 30 últimas correções; lançar com `envio`, corrigir com a `versao` e 409, parar, excluir), as despesas (filtro por tipo, lote ou "fazenda", mês e excluídas, com a soma; nova com o que vem de outra tela; diárias; antes de lançar confere o gasto já nas contas, campo `outroGasto`, e a compra parecida da estrutura, campos `escolhaCompra` e `parecida`), a ida à fazenda (caminho mais usado e como foi a última, sugestões de consumo e preço do litro por jeito, municípios; salvar o caminho digitado), os caminhos (salvar, corrigir, tirar e voltar à lista) e o relatório do ano com a planilha CSV. Depois de gravar, o `link` do aviso é a tela para onde o protótipo voltava | `.../{fazendaId}/custos` (`?mes&lote`), `.../fixos` (+ `novo`, `{custoId}`, `{custoId}/parar`), `.../despesas` (+ `nova`, `{despesaId}`), `.../deslocamento` (+ `nova`, `{idaId}`), `.../caminhos` (+ `{caminhoId}`, `{caminhoId}/lista`), `.../relatorio` (+ `planilha`) |
+| 11 | Manutenção, Melhorias | 7 | **Feito**. Manutenção: as estruturas no mapa (contorno, desenhos, ponto com a situação) e na lista, totais por tipo, cocho que não dá para todos; cadastrar (compra opcional para quem vê dinheiro, com a despesa parecida: `escolhaCompra`/`parecida`; ponto fora da fazenda: campo `ponto`); a ficha (situação, histórico com foto, medidas, compras, cocho do pasto, água da fonte, levar para outro pasto); problema/reparo/revisão com foto (`multipart`; custo já nas despesas: `outroGasto`; o vaqueiro não lança nem vê valor), água, medidas, levar, excluir registro, tirar da lista; equipamentos. Melhorias: a lista (linha e dinheiro em palavras; o vaqueiro sem valores), planejar (a limpeza com a represa e o nome dela), a ficha (o mapa para o editor com as peças em GeoJSON, os modelos, a versão do desenho; medidas, material, orçamento, gastos, fotos), o desenho com a `versao` (409 se outra pessoa gravou), a situação, o orçamento (tela de dinheiro), as fotos (`multipart`), levar a pronta para a manutenção e arquivar (a arquivada só volta: o resto responde 409) | `.../{fazendaId}/manutencao` (+ `nova`, `equipamentos`, `equipamentos/{equipamentoId}`, `.../lista`, `{estruturaId}`, `{estruturaId}/ocorrencias`, `.../ocorrencias/{ocorrenciaId}`, `.../foto`, `{estruturaId}/agua`, `/medidas`, `/mudancas`, `/tirar`); `.../melhorias` (+ `nova`, `{melhoriaId}`, `/desenho`, `/situacao`, `/itens`, `/itens/{itemId}`, `/fotos`, `/fotos/{fotoDaObraId}`, `/manutencao`, `/arquivo`) |
+| 12 | Autonomia, Simulador, Mercado | 4 | **Feito**. Autonomia: as frases do cartão, os complementos que acabam antes, o que falta lançar, as secas longas (com o link do simulador para quem grava e vê dinheiro), "e se a chuva demorar", o balanço por fonte com a faixa, "se uma fonte secar" e as últimas contas. Lotação: a conta até a data (`?ate`), as frases (resposta e selo, falta, só pasto, dias, quem sai primeiro, avisos, reservas, como funciona), o capim de cada pasto (sem medida primeiro, com o `medidaId`), gravar a medida com `envio` e tirar. Simulador (dinheiro): as premissas com os mesmos nomes do endereço do protótipo (`h`, `vLote`, `cTipo`, `tItem`, `sLote`, `chuva`, `pFonte`, `foco`...), o preço da praça nos campos vazios, antes/depois, o dinheiro para atravessar, o "Fiz isso" de cada mudança, a `consulta` e os cenários guardados. Mercado (dinheiro): o cartão do preço, o resumo com o link, os lotes de corte (venda, bolsa do mês, comparador), a bolsa, o histórico com o gráfico, o boi magro, as outras praças e os avisos da pessoa (só o dono e a equipe; o suporte recebe 404). Os clientes do mercado (SEAGRI, B3, AgroDoc) entram com `AddHttpClient` em `AddMercado`, e a `RotinaDeCotacoes` foi para `Jobs/` (desligada até a virada) | `.../{fazendaId}/autonomia`; `.../lotacao` (`?ate`; + `medidas`, `medidas/{medidaId}`); `.../simulador` (+ `cenarios`, `cenarios/{cenarioId}`); `.../mercado` (+ `avisos`: POST pede, DELETE para) |
+| 13 | Confinamento | 11 | **Feito**: a tela (currais com capacidade, gado e água; as engordas no curral com o dia, a etapa e o trato de hoje, todos veem; as planejadas com o resumo, só quem vê dinheiro), o curral (novo, corrigir com a `versao` e 409, excluir; com gado: 409), os números da fazenda (`editar` com o histórico; mudar com motivo, voltar ao do sistema), os alimentos (do catálogo, cadastrar, corrigir com a `versao`, excluir; o excluído só para consulta, 409 ao gravar; preço do quilo e excluir preço), a dieta (`p{id}` no endereço, como no protótipo) e a engorda: planejar (a dieta final vai em `partes`, id do alimento → parte; o que impede vem no campo `dieta`; as fases da adaptação saem dela), corrigir a planejada com a `versao`, excluir; o plano (resumo, cocho, conta do técnico, peso do lote, carência, como foi, alertas, entrada do lote) com o preço da arroba oferecido e a entrada do lote; começar; o trato do dia (o vaqueiro também lança; as frases de cada leitura vêm prontas em `sugestoes`, para funcionar sem sinal) e "Vender, segurar ou confinar?" (`ComparacaoDto`) | `.../{fazendaId}/confinamento`; `.../currais` (+ `novo`, `{curralId}`); `.../numeros` (`?editar`; + `{chave}`); `.../alimentos` (+ `catalogo`, `novo`, `{alimentoId}`, `{alimentoId}/precos`, `.../precos/{precoId}`); `.../dieta`; `.../engordas` (+ `nova`, `{cicloId}`, `{cicloId}/editar`, `preco`, `entrada`, `comecar`, `hoje?data`, `tratos`, `comparar?lote`) |
+| 14 | Crédito (no banco, CAR, dados) | 3 | **Feito**: as três partes da tela numa resposta só (o guia filtrado por `perfil` e `objetivo`, a lista "Já tenho" / "Não preciso", os relatórios do CAR aceitos, o conteúdo do arquivo de frases em `textos`, os links das três partes do front), marcar e desmarcar documento, deixar um agente de crédito ver os dados e tirar (só o dono ou o suporte: `SoDono`), o relatório do CAR aceito (mapa em `JsonNode`; tirar da fazenda) e as aberturas do agente; no sino (`api/v1/notificacoes`), responder ao relatório do CAR e ao pedido de dados (de outra pessoa: 404; já respondido: 409) | `.../{fazendaId}/credito` (`?perfil&objetivo`; + `documentos/{documento}`, `autorizacoes`, `autorizacoes/{autorizacaoId}`, `dados/{autorizacaoId}`, `car/{envioId}`); `api/v1/notificacoes/car/{envioId}` (+ `aceitar`, `recusar`), `api/v1/notificacoes/dados/{pedidoId}` (+ `aceitar`, `recusar`) |
+| 15 | Cadastro pelo CAR | 3 | **Feito**: criar o acesso sem login (`POST api/v1/cadastro`, a conta nasce em análise; 5 contas por IP por hora com o `LimiteCadastro`: 409 com a frase "muitos"; login já usado: campo `login`), a tela da fazenda (quantas esperam a conferência, o limite de 3, se já tem fazenda, a conversa com o suporte), buscar pelo número e pelo GPS (prévia, mapa em `JsonObject` com o "Você está aqui", os CARs para escolher, a recusa com 200 em `recusa` e o `guardar` para a busca guardada no celular sem sinal; 30 buscas por hora) e cadastrar (busca de novo no SICAR; já cadastrado, cancelado, entra numa vizinha ou no limite: 409). Só o produtor; outro perfil: 404. Os clientes do CAR entraram com o `AddHttpClient` (`AddConsultaCar`). | `POST api/v1/cadastro` (sem login); `GET api/v1/cadastro/fazenda`, `POST .../fazenda/busca`, `POST .../fazenda/gps`, `POST .../fazenda` |
+| 16 | Consulta por CAR e pela localização (técnico e agente de crédito) | 5 | **Feito** (política `consulta`: técnico, agente de crédito, administrador e suporte): a tela (os textos, o que o relatório traz, os pontos à espera, as respostas dos produtores dos últimos 7 dias, "Minhas consultas" com a busca, os filtros, "mostrando 50 de 80", a marca e os selos), consultar pelo número (reaproveitada: `jaRegistrado`; erro no campo `numero`), a consulta pela localização (marcar o ponto com o `envio`, ver, buscar de novo, escolher o CAR; de outra pessoa: 404; o administrador só vê), o relatório (o `RelatorioCar` sem os desenhos das ocorrências e com o titular de pessoa física oculto, os mapas em `JsonNode`, onde fica cada auto e foco em `lugares`, os pontos do local, as anotações), enviar ao produtor pelo celular ou pela fazenda da equipe (já está com ele: `jaRegistrado`; limite por hora no campo), retirar (409 se já não dá), anotar a visita com foto (`multipart`, `envio`), a foto da anotação, pedir os dados (só o agente que consultou), "Fazendas que autorizaram" (desistir: 409 se não deu; pedir de novo com o `envio`; limite ou recusa do banco: 409) e o retrato (só as partes autorizadas; a abertura do agente grava a leitura; o administrador abre sem gravar). | `GET/POST api/v1/consulta`, `POST .../local`, `GET .../local/{localId}`, `POST .../local/{localId}/buscar`, `POST .../local/{localId}/escolher`, `GET .../{consultaId}`, `POST .../{consultaId}/envios`, `DELETE .../{consultaId}/envios/{envioId}`, `POST .../{consultaId}/pedidos-de-dados`, `POST .../{consultaId}/notas`, `GET .../{consultaId}/notas/{notaId}/foto`, `GET .../fazendas`, `GET .../fazendas/{autorizacaoId}`, `POST .../fazendas/{autorizacaoId}/desistir`, `POST .../fazendas/{autorizacaoId}/pedir-de-novo` |
+| 17 | Área técnica (`Admin`) | 13 | **Feito** (política `admin`; os outros perfis: 403; o gado só com a política `suporte`). Parte 1: as fazendas (a lista com "Falta o KML" e "A conferir", os donos, as divisões esperando, as tentativas de cerca dos últimos 30 dias), nova fazenda pelo formulário e pelo CAR (já conferida; CAR já cadastrado, cancelado, fora do ar ou que entra numa vizinha: 409), os acessos (pedidos do "Criar meu acesso" e acessos com as fazendas; criar com senha temporária, redefinir a senha, trocar o perfil, aprovar ou recusar, desativar; o suporte não muda daqui: 404; o próprio perfil ou acesso: 409; mesmo perfil ou já decidido: `jaRegistrado`) e o job do satélite (lista paginada; "Processar agora" só com `Processamento:JobLeFila`, senão 409). Parte 2: a fazenda (`Admin/Fazenda`: mapa da conferência, áreas inclusive as desativadas, vizinhas invadidas, reserva legal, divisões, zonas do script, chuva e sua conferência, previsão por fonte, testes dos modelos e equipe; os dados; o KML com erro no campo `arquivo`; cada área, com a trava do banco em 409; conferir o cadastro pelo CAR; aprovar a divisão; pôr e tirar da equipe; o KML das áreas para o script; o resultado do script: `serie_cenas.csv` e, juntos ou sozinhos, o mensal, a chuva, a água e os modelos, com erro no campo `arquivos`; 10 MB por envio, como no protótipo). Parte 4: o gado de todas as fazendas (só o suporte, com o CSV), o catálogo de alimentos (corrigir vale para as cópias novas) e os números de uma área (leituras, faixa normal, resposta à chuva e o gráfico técnico). Parte 5: os parâmetros do confinamento e do pasto (cada um com o histórico; mudar pede o motivo), o catálogo de protocolos e orientações (cadastrar e corrigir; nome repetido no campo `nome`) e as notas do clima (criar, alterar, encerrar hoje e apagar). Parte 6: as cotações (praças sem atualização com o "Lançar cotação" preenchido, a mais nova de cada praça, as buscas automáticas e o "Buscar agora" por trás, a curva da bolsa, o ponto da praça, lançar de outra fonte com `envio`, excluir a lançada à mão, e o "Lançar o dia" com um envio por praça). | `GET/POST api/v1/admin/fazendas`, `POST .../fazendas/pelo-car`, `GET/POST .../usuarios`, `PUT .../usuarios/{usuarioId}/senha`, `PUT .../usuarios/{usuarioId}/perfil`, `POST .../usuarios/{usuarioId}/decisao`, `PUT .../usuarios/{usuarioId}/ativo`, `GET/POST .../processamentos`, `GET/PUT .../fazendas/{id}`, `POST .../fazendas/{id}/kml`, `GET .../fazendas/{id}/zonas.kml`, `PUT .../fazendas/{id}/areas/{areaId}`, `POST .../fazendas/{id}/conferir`, `POST .../fazendas/{id}/divisoes/{divisaoId}/aprovar`, `POST .../fazendas/{id}/equipe`, `DELETE .../fazendas/{id}/equipe/{membroId}`, `POST .../fazendas/{id}/resultado`, `GET .../gado`, `GET .../gado/csv`, `GET .../alimentos`, `PUT .../alimentos/{codigo}`, `GET .../areas/{id}`, `GET .../confinamento`, `PUT .../confinamento/{chave}`, `GET .../pasto`, `PUT .../pasto/{chave}`, `GET/POST .../protocolos`, `PUT .../protocolos/{modeloId}`, `GET/POST .../clima`, `PUT/DELETE .../clima/{notaId}`, `POST .../clima/{notaId}/encerrar`, `GET/POST .../cotacoes`, `DELETE .../cotacoes/{cotacaoId}`, `PUT .../cotacoes/pracas/ponto`, `POST .../cotacoes/buscas/{fonte}`, `GET/POST .../cotacoes/dia` |
+| 18 | Painel de suporte | 4 | **Feito** (política `suporte`; os outros: 403). O panorama e os acessos (quem precisa de ajuda primeiro), criar acesso de qualquer perfil com a senha temporária só na resposta, as ações de socorro (desbloquear, senha temporária, encerrar sessões, desativar, perfil; no próprio acesso só desbloquear, as outras: 409), a equipe pelo acesso (pôr, mudar o papel, tirar; vínculo de outro acesso ou já fechado: 404), a trilha (cada ação que muda algo, com a frase do protótipo) e os primeiros passos de cada fazenda. | `GET api/v1/suporte`, `POST .../usuarios`, `GET .../usuarios/{id}`, `POST .../usuarios/{id}/desbloquear`, `POST .../usuarios/{id}/senha`, `POST .../usuarios/{id}/encerrar-sessoes`, `PUT .../usuarios/{id}/ativo`, `PUT .../usuarios/{id}/perfil`, `POST .../usuarios/{id}/equipe`, `PUT/DELETE .../usuarios/{id}/equipe/{acessoId}`, `GET .../historico`, `GET .../primeiros-passos` |
+| — | Sem sinal (`SemSinal`, service worker) | 1 | **Feito**: a tela e a fila ficam no front (a fila chama as mesmas rotas com o `envio`). O que dependia do servidor, a lista de telas que o celular guarda de antemão (o `TelasSemSinal` do protótipo), virou rota: cada tela com o caminho no front e a rota GET da API dos dados dela. Mesma lista do protótipo; as telas de dinheiro só para quem vê dinheiro, e as que não têm rota própria (o menu, a vedação e a medida do capim, que vêm na tela do pasto) ficam de fora | `GET api/v1/fazendas/{fazendaId}/sem-sinal` |
 
 ## Onde paramos (para retomar em outra conversa)
 
-Situação em 11 de dezembro de 2026, branch `claude/intelligent-thompson-jl9697`:
+Situação em 12 de dezembro de 2026, branch `claude/kind-wright-lxy7aj` (a partir do main com o PR 1):
 
-- **Feito:** Fazenda, Área e Gado inteiros (45 das 217 telas, quase todo o uso do produtor no campo) e o básico da
-  Conta (entrar, renovar, sair, eu, senha).
-- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 56 testes passando;
-  `tests/Rebrota.Core.Tests` com 1326 passando (208 pulados: os que pedem banco).
-- **Próxima área:** 4 (Animal: `Pages/Animal/Detalhe` do protótipo, com pesar, editar e tirar; trilhas "pesou um
-  animal", "corrigiu o cadastro de um animal" e "tirou um animal do cadastro"). Depois seguir a tabela: Chuva, Saúde,
-  Estoque, Manejo, Calendário/Histórico/Notificações, Custos, Manutenção/Melhorias, Autonomia/Simulador/Mercado,
-  Confinamento, Crédito, Cadastro pelo CAR, Consulta, Admin e Suporte. Também faltam, na Conta, criar acesso,
-  preferências e o termo de uso; e as rotinas e os `HttpClient` (abaixo).
+- **Feito:** todas as áreas da tabela, 0 a 18 (Conta, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
+  Calendário/Histórico/Notificações, Custos, Manutenção, Melhorias, Autonomia, Simulador e Mercado, Confinamento, Crédito,
+  Cadastro pelo CAR com o criar acesso, Consulta por CAR e pela localização, Área técnica, Painel de suporte), e a lista de telas do sem sinal
+  (`GET .../sem-sinal`).
+- **Rotinas:** todas as rotinas em segundo plano do protótipo já estão em `Jobs/` (`Rotinas:Ligadas`, desligada por
+  padrão e ligada em produção pelo `render.yaml`); ver a seção abaixo.
+- **Virada:** o `render.yaml` já liga as rotinas e traz o pipeline (`rebrota-recortes`, `rebrota-carga-sigmine`,
+  `rebrota-job-satelite`); o que falta é à mão no Render (seção "Virada").
+- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 119 testes passando;
+  `tests/Rebrota.Core.Tests` com 1534 passando (com o banco de teste ligado, nenhum pulado).
+- **Próxima a migrar:** nada do protótipo falta na API (telas, rotinas e pipeline). A virada já está preparada no
+  `render.yaml`; faltam só os passos à mão da seção "Virada" (no fim), quando o rebrota-front estiver no ar.
 
 Para retomar:
 
@@ -95,27 +98,100 @@ Para retomar:
      `Cenario.Valor`, e o dado que a rota lê entra em `Cenario.MontarAsync`. Se dois parâmetros de mesmo tipo
      apontam para coisas diferentes, use nomes diferentes (ex.: `loteLeiteId` para o lote de leite).
    - `RotasDeGravacaoTestes`: manda `{}` a toda rota de gravação; lista no request é anulável e o handler aguenta nulo.
+   - O SICAR nos testes é o `SicarDeTeste` (`api.Sicar.Guardar(imovel)`, `api.Sicar.ForaDoAr(codigo)`): nenhum teste
+     pergunta ao cadastro oficial de verdade.
+   - Erros por campo vêm em `campos` (chaves em camelCase).
+   - O "Criar meu acesso" (`POST api/v1/cadastro`) tem o freio de 5 contas por IP por hora, e nos testes todos têm o
+     mesmo IP: a suíte inteira cria 3. Um teste novo que crie conta deve contar com esse teto.
    - Testes de arquitetura: rota que grava é `Gravar` ou `SoDono` com a `Trilha` (o texto do `OQueFez` do protótipo);
      GET nunca `Gravar`; resposta sem tupla nem delegate (record do domínio com tupla vira DTO).
 5. Ao terminar a área, marcar a linha da tabela acima com as rotas.
 
-## Rotinas em segundo plano (ainda no protótipo)
+## Encontrado na migração (a decidir)
 
-Estas rodam hoje dentro do protótipo (`BackgroundService`). Vêm para cá, em `Jobs/` (como no ClinicCloud), na virada;
-até lá, **só uma das duas aplicações** pode rodá-las, para não buscar e gravar em dobro.
+- **Apagar de vez um lote com registro de saúde** responde 500: a função `apagar_lote_de_vez` não apaga
+  `evento_saude`, que tem `ON DELETE RESTRICT` (igual no protótipo). Decidir entre apagar os registros na função
+  (migration nova) ou recusar com 409.
+- **Trilhas que o protótipo não nomeava** (caíam em "gravou em /Pagina"): aqui ganharam um texto próprio, no mesmo
+  estilo ("lançou um registro de saúde"; nos gastos, "lançou ou corrigiu uma ida à fazenda", "salvou ou corrigiu um
+  caminho da ida à fazenda"; na área 12, "mediu o capim de um pasto", "guardou um cenário do simulador", "pediu os
+  avisos do mercado"...; no crédito, "marcou um documento do crédito" e "desmarcou um documento do crédito").
+- **Tela que o protótipo desviava com aviso** (abrir o formulário de uma engorda que já começou, começar a que já
+  começou, comparar a que não está planejada) responde 409 com a frase do aviso. O trato do dia de uma engorda que não
+  está em andamento responde 200 com `semTrato` (a frase) e `trato` nulo, porque o vaqueiro chega nele pela lista do
+  confinamento. A entrada do lote fora de andamento também é 409 (o protótipo só avisava "Não salvou"). No sino, a
+  resposta a um relatório do CAR ou pedido de dados já respondido é 409 com a frase "já respondido" (o protótipo voltava
+  para os avisos com ela).
+- **Cadastro pelo CAR:** a busca recusada (não achou, fora do ar, cancelado, já cadastrado, muitas buscas) responde 200
+  com a frase em `recusa`, como a tela mostrava; o cadastrar recusado responde 409. O `marcadoEm` do celular sem sinal não
+  vem para a API: o front sabe de qual busca guardada é a resposta e usa o `guardar`. O aviso de "em análise" sai na
+  própria resposta do criar acesso (o protótipo levava o login pelo TempData para a tela seguinte).
+- **Consulta sem o perfil:** o protótipo respondia 404 (`FiltroConsulta`); aqui a política `consulta` responde 403,
+  como as políticas `admin` e `suporte`. O ponto que já virou consulta responde 200 com o link em `consulta` (o protótipo
+  ia direto para o relatório).
+- **Dieta final da engorda com o que impede:** o protótipo mostrava a lista abaixo dos alimentos; aqui ela vem no campo
+  `dieta` dos erros, numa frase só.
+- **Área técnica, fazenda:** no protótipo, conferir de novo e tirar da equipe quem já saiu só voltavam para a tela;
+  aqui respondem com `jaRegistrado`. Pôr na equipe quem já está nela também (antes da validação). O aviso do KML com
+  `Aviso` do banco (o "Aviso" amarelo do protótipo) vem com o mesmo texto no `detalhe`, sem um tipo à parte.
+- **Nota do clima apagada:** o `RepositorioClima.ApagarAsync` (Core) apaga de verdade (`DELETE`), como no protótipo; foge
+  da regra de exclusão lógica. Ficou igual; a decidir se vira "encerrar" ou ganha um `excluida_em`.
+- **"Buscar agora" das cotações:** roda já nesta API (é um pedido do administrador, não a rotina do dia), pelo
+  `BuscaDeCotacoesAgora`. Até a virada, se o protótipo também buscar, a busca recusa abrir outra rodada enquanto uma
+  da mesma fonte está executando e a gravação não duplica cotação; ainda assim, use o botão de um lado só.
+- **Suporte, mudar o papel na equipe:** o `TrocarPapelAsync` (Core) fecha o vínculo e abre outro, com outro id; o front
+  precisa reler o acesso antes de mudar ou tirar de novo (o id antigo responde 404).
+- **Termo de uso:** o protótipo redirecionava para `/conta/termo`; aqui a rota responde 403 com "Aceite o termo de uso
+  para continuar." (o front leva à tela do termo), e o aceite pede a versão lida: se o termo mudou nesse meio-tempo, 409.
 
-- `BuscaPrevisao` (previsão do tempo, Open-Meteo e MET Norway)
-- `RotinaDeCotacoes` (SEAGRI-BA, B3, AgroDoc)
-- `GeradorDeNotificacoes` (sino)
-- `LimpezaDeAcessos` (histórico com mais de 6 meses; incluir aqui a `sessao_api` vencida)
-- `RecalculoDaFaixaNormal` (depois do job do satélite)
+## Rotinas em segundo plano (todas em `Jobs/`, ligadas em produção pelo `render.yaml`)
 
-Os clientes das fontes públicas (`ClientesConsultaCar.cs` e os do mercado) já estão no Core; falta registrá-los com o
-`AddHttpClient` junto com a área que os usa.
+Estas rodavam dentro do protótipo (`BackgroundService`). Estão aqui, em `Jobs/` (como no ClinicCloud), iguais às
+de lá, mas **só uma das duas aplicações** pode rodá-las, para não buscar e gravar em dobro. Por isso todas são
+registradas só com `Rotinas:Ligadas = true`. O padrão é `false` (no `appsettings.json`); o `render.yaml` liga
+(`Rotinas__Ligadas=true`), e por isso os serviços do protótipo saem do ar antes (ver "Virada").
+
+- `RotinaDeCotacoes` (SEAGRI-BA, B3, AgroDoc), registrada em `AddMercado`.
+- `BuscaPrevisao` (previsão do tempo de 16 dias pela Open-Meteo, a sazonal uma vez por semana e a do MET Norway a cada
+  6 horas, só com `Previsao:Contato`). Continua valendo `Previsao:Ligada` (padrão `true`), como no protótipo, e as
+  chaves `Previsao:Url`, `Previsao:UrlSazonal`, `Previsao:UrlMet` e `Previsao:MetLigada`. Os dois clientes nomeados
+  (`open-meteo` e `met-norway`) ficam sempre registrados.
+- `GeradorDeNotificacoes` (sino, de hora em hora: o que mudou na fazenda e os avisos do mercado de quem pediu).
+- `LimpezaDeAcessos` (uma vez por dia: o histórico de acessos com mais de 6 meses e, aqui, também a `sessao_api`
+  vencida há mais de 6 meses, com `RepositorioSessoesApi.ApagarVencidasAsync`).
+- `RecalculoDaFaixaNormal` (a cada 15 minutos, depois do job do satélite, e na virada do ano).
+
+As quatro últimas são registradas em `AddRotinas` (`DependencyInjectionConfig`). Cada uma tem um método público com uma
+rodada (`BuscarAsync`, `GerarAsync`, `LimparAsync`, `RecalcularAsync`), que os testes (`RotinasApiTestes`) chamam à mão.
+
+Os clientes das fontes públicas estão no Core. Os do mercado (SEAGRI, B3, AgroDoc) já estão registrados com o
+`AddHttpClient` (`AddMercado`, em `DependencyInjectionConfig`), e os do CAR (`ClientesConsultaCar.cs`, com a
+`ConsultaPorCar`, a `ConsultaPorLocal` e o `LimiteCadastro`) em `AddConsultaCar`.
 
 ## Virada (quando o front estiver no ar)
 
-1. Ligar as rotinas aqui e desligar no protótipo.
-2. Trazer os serviços do pipeline (`pasto-recortes`, `pasto-carga-sigmine`, `pasto-job-satelite`) para o
-   `render.yaml` deste repositório, com `ConnectionStrings__Rebrota`, e tirar do blueprint do protótipo.
-3. Arquivar o `pasto-satelite`.
+**Pronto neste repositório** (o protótipo não foi alterado):
+
+- O `render.yaml` liga as rotinas na API em produção (`Rotinas__Ligadas=true`, com `Processamento__JobLeFila=true`) e
+  traz as variáveis que eram do protótipo (`Previsao__Contato`, `ConsultaCar__AlertaEmail`/`AlertaSenha`,
+  `ConsultaCar__UrlRecortes`/`ChaveRecortes`/`SegundosRecortes`).
+- O pipeline está no `render.yaml`, com nomes novos para não se confundir com os do protótipo: `rebrota-recortes`
+  (era `pasto-recortes`), `rebrota-carga-sigmine` (era `pasto-carga-sigmine`) e `rebrota-job-satelite` (era
+  `pasto-job-satelite`), todos com `ConnectionStrings__Rebrota`. Os scripts em `pipeline/` são os do protótipo, só com
+  a variável de conexão trocada.
+- O `appsettings.json` continua com `Rotinas:Ligadas = false`: na máquina de quem desenvolve e nos testes, nada liga sozinho.
+
+**Falta, à mão, nesta ordem** (Render e GitHub; nada disso se faz por commit aqui):
+
+1. No Render, suspender os serviços do protótipo: a aplicação (`rebrota-app`, criada à mão), o `pasto-job-satelite` e
+   o `pasto-carga-sigmine`. Daqui em diante, quem roda as rotinas e o pipeline é este repositório; com os dois no ar,
+   tudo seria buscado e gravado em dobro no mesmo banco.
+2. Sincronizar o blueprint deste repositório (Blueprints → este repositório → Sync, ou criar o blueprint se ainda não
+   existe) e preencher o que o Render pedir: `ConnectionStrings__Rebrota` na API e nos dois crons (a mesma do Neon),
+   `Previsao__Contato`, a conta do MapBiomas Alerta e as variáveis `RECORTES_*` do `rebrota-recortes` (copiar do
+   `pasto-recortes`). Depois que o `rebrota-recortes` subir, pôr o endereço dele (com `https://`) em
+   `ConsultaCar__UrlRecortes` da API.
+3. Conferir: `/saude/banco` e `/versao` da API, a área técnica (cotações com uma busca automática do dia, "Processar
+   agora" com o job novo), a previsão do tempo gravada no dia seguinte e o log da `LimpezaDeAcessos`.
+4. Com tudo certo por alguns dias, apagar no Render os serviços suspensos do protótipo (inclusive o `pasto-recortes`)
+   e arquivar o repositório `pasto-satelite` no GitHub (Settings → Archive).

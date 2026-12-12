@@ -1,0 +1,130 @@
+using System.Globalization;
+using System.Net;
+using Dapper;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Rebrota.Api.Infrastructure;
+using Rebrota.Api.Jobs;
+using Rebrota.Core.Dados;
+
+namespace Rebrota.Api.Tests;
+
+/// <summary>
+/// As rotinas em segundo plano (em <c>Jobs/</c>), rodadas uma vez à mão: nos testes elas não ligam sozinhas
+/// (<c>Rotinas:Ligadas</c> fica desligada). A limpeza apaga o histórico de acessos e as sessões da API vencidas há mais de
+/// 6 meses; a previsão grava a do dia e a sazonal; a faixa normal e as notificações passam por todas as fazendas sem falhar.
+/// </summary>
+[Collection(ColecaoApi.Nome)]
+public sealed class RotinasApiTestes(ApiDeTeste api)
+{
+    [FatoComApi]
+    public async Task Limpeza_apaga_acessos_e_sessoes_vencidas_ha_mais_de_6_meses()
+    {
+        var (usuario, login) = await api.PessoaAsync();
+        await using var conexao = await api.Fabrica.AbrirAsync();
+        await conexao.ExecuteAsync("""
+            INSERT INTO acesso (quando, usuario_id, login, resultado) VALUES (now() - interval '7 months', @usuario, @login, 'entrou');
+            INSERT INTO acesso (quando, usuario_id, login, resultado) VALUES (now() - interval '1 month', @usuario, @login, 'entrou');
+            INSERT INTO sessao_api (usuario_id, token_hash, carimbo, familia, criada_em, expira_em)
+            VALUES (@usuario, sha256(gen_random_uuid()::text::bytea), gen_random_uuid(), gen_random_uuid(), now() - interval '9 months', now() - interval '7 months'),
+                   (@usuario, sha256(gen_random_uuid()::text::bytea), gen_random_uuid(), gen_random_uuid(), now() - interval '2 months', now() - interval '1 month');
+            """, new { usuario, login });
+
+        var log = new LogDeTeste<LimpezaDeAcessos>();
+        await ActivatorUtilities.CreateInstance<LimpezaDeAcessos>(api.Services, log).LimparAsync(CancellationToken.None);
+
+        Assert.Empty(log.Avisos);
+        Assert.Equal(1, await conexao.ExecuteScalarAsync<int>("SELECT count(*) FROM acesso WHERE usuario_id = @usuario", new { usuario }));
+        Assert.Equal(1, await conexao.ExecuteScalarAsync<int>("SELECT count(*) FROM sessao_api WHERE usuario_id = @usuario", new { usuario }));
+        Assert.Equal(1, await conexao.ExecuteScalarAsync<int>(
+            "SELECT count(*) FROM sessao_api WHERE usuario_id = @usuario AND expira_em > now() - interval '6 months'", new { usuario }));
+    }
+
+    [FatoComApi]
+    public async Task Previsao_grava_a_do_dia_e_a_sazonal_da_fazenda()
+    {
+        var (dono, _) = await api.PessoaAsync();
+        var (fazenda, _, _) = await api.FazendaAsync(dono);
+        var hoje = api.Services.GetRequiredService<Relogio>().Hoje;
+        PontoDaFazenda ponto;
+        await using (var escopo = api.Services.CreateAsyncScope())
+            ponto = (await escopo.ServiceProvider.GetRequiredService<RepositorioChuva>().SemPrevisaoDeHojeAsync(hoje)).Single(p => p.Id == fazenda);
+        string N(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
+        string D(int dias) => hoje.AddDays(dias).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var latitude = $"latitude={N(ponto.Latitude)}&";
+        var proximo = hoje.AddMonths(1);
+        // Só a fazenda deste teste recebe resposta: as dos outros testes ficam como estavam (a busca delas falha e espera)
+        var fontes = new FontesDeTeste(pedido =>
+        {
+            var url = pedido.RequestUri!.ToString();
+            if (!url.Contains(latitude, StringComparison.Ordinal)) return null;
+            return url.Contains("monthly=", StringComparison.Ordinal)
+                ? $$$"""{"monthly":{"time":["{{{proximo:yyyy-MM}}}-01"],"precipitation_mean":[80.5],"precipitation_anomaly":[-12.25]}}"""
+                : $$$"""{"daily":{"time":["{{{D(0)}}}","{{{D(1)}}}","{{{D(2)}}}"],"precipitation_sum":[0,12.4,null],"precipitation_probability_max":[5,80,null],"temperature_2m_max":[33.1,30.2,null],"relative_humidity_2m_min":[30,55,null]}}""";
+        });
+        var log = new LogDeTeste<BuscaPrevisao>();
+
+        await ActivatorUtilities.CreateInstance<BuscaPrevisao>(api.Services, fontes, log).BuscarAsync(CancellationToken.None);
+
+        await using var conexao = await api.Fabrica.AbrirAsync();
+        var mm = (await conexao.QueryAsync<decimal>(
+            "SELECT mm FROM previsao_chuva WHERE fazenda_id = @fazenda AND emitida_em = @hoje ORDER BY data_prevista", new { fazenda, hoje })).ToList();
+        Assert.Equal([0m, 12.4m], mm);
+        Assert.Equal(-12.25m, await conexao.ExecuteScalarAsync<decimal>(
+            "SELECT anomalia FROM previsao_trimestre WHERE fazenda_id = @fazenda AND emitida_em = @hoje", new { fazenda, hoje }));
+        // Sem Previsao:Contato, a do MET não é pedida
+        Assert.DoesNotContain(fontes.Pedidos, p => p.Contains("met.no", StringComparison.Ordinal));
+        Assert.DoesNotContain(log.Avisos, a => a.Contains(fazenda.ToString(), StringComparison.Ordinal));
+
+        // Já com a de hoje, a fazenda não é pedida de novo na rodada seguinte
+        var antes = fontes.Pedidos.Count(p => p.Contains(latitude, StringComparison.Ordinal));
+        await ActivatorUtilities.CreateInstance<BuscaPrevisao>(api.Services, fontes, log).BuscarAsync(CancellationToken.None);
+        Assert.Equal(antes, fontes.Pedidos.Count(p => p.Contains(latitude, StringComparison.Ordinal)));
+    }
+
+    [FatoComApi]
+    public async Task Faixa_normal_e_notificacoes_passam_por_todas_as_fazendas_sem_falhar()
+    {
+        var (dono, _) = await api.PessoaAsync();
+        await api.FazendaAsync(dono);
+
+        var faixa = new LogDeTeste<RecalculoDaFaixaNormal>();
+        await ActivatorUtilities.CreateInstance<RecalculoDaFaixaNormal>(api.Services, faixa).RecalcularAsync(CancellationToken.None);
+        var notificacoes = new LogDeTeste<GeradorDeNotificacoes>();
+        await ActivatorUtilities.CreateInstance<GeradorDeNotificacoes>(api.Services, notificacoes).GerarAsync(CancellationToken.None);
+
+        Assert.Empty(faixa.Avisos);
+        Assert.Empty(notificacoes.Avisos);
+    }
+
+    /// <summary>Guarda os avisos e erros do log, com a exceção junto, para o teste ver se a rodada falhou.</summary>
+    private sealed class LogDeTeste<T> : ILogger<T>
+    {
+        public List<string> Avisos { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel >= LogLevel.Warning) lock (Avisos) Avisos.Add($"{formatter(state, exception)} {exception}");
+        }
+    }
+
+    /// <summary>As fontes da previsão: responde o que a função devolve; sem resposta, o servidor "falha" (500).</summary>
+    private sealed class FontesDeTeste(Func<HttpRequestMessage, string?> responder) : HttpMessageHandler, IHttpClientFactory
+    {
+        public List<string> Pedidos { get; } = [];
+
+        public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            lock (Pedidos) Pedidos.Add(request.RequestUri!.ToString());
+            return Task.FromResult(responder(request) is { } corpo
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(corpo) }
+                : new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        }
+    }
+}

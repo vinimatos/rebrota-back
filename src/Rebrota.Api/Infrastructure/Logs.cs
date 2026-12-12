@@ -20,4 +20,34 @@ public static partial class Logs
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Token de renovação reusado (usuário {Usuario}): todas as sessões daquela entrada foram encerradas.")]
     public static partial void RenovacaoReusada(this ILogger logger, Guid? usuario);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Cotações ({Fonte}): {Lidas} lidas, {Novas} novas, a mais nova de {Ultima}.")]
+    public static partial void CotacoesBuscadas(this ILogger logger, string fonte, int lidas, int novas, DateOnly? ultima);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Cotações ({Fonte}) fora do ar ({Motivo}); {Novas} novas gravadas antes da falha. Tenta de novo mais tarde.")]
+    public static partial void CotacoesForaDoAr(this ILogger logger, string fonte, string motivo, int novas);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível buscar as cotações ({Fonte}); tenta de novo na próxima rodada.")]
+    public static partial void CotacoesFalharam(this ILogger logger, string fonte, Exception erro);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível gerar as notificações da fazenda {Fazenda}; tenta de novo na próxima rodada.")]
+    public static partial void NotificacoesFalharam(this ILogger logger, Guid fazenda, Exception erro);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Limpeza: {Acessos} registros do histórico de acessos e {Sessoes} sessões da API com mais de 6 meses apagados.")]
+    public static partial void AcessosApagados(this ILogger logger, int acessos, int sessoes);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível apagar o histórico de acessos antigo; tenta de novo amanhã.")]
+    public static partial void LimpezaFalhou(this ILogger logger, Exception erro);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Faixa normal recalculada em {Areas} áreas (leituras novas do satélite ou ano novo).")]
+    public static partial void FaixaRecalculada(this ILogger logger, int areas);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível recalcular a faixa normal; tenta de novo na próxima rodada.")]
+    public static partial void FaixaFalhou(this ILogger logger, Exception erro);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Previsão do tempo gravada para a fazenda {Fazenda}: {Dias} dias.")]
+    public static partial void PrevisaoGravada(this ILogger logger, Guid fazenda, int dias);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível buscar a previsão do tempo da fazenda {Fazenda}; tenta de novo na próxima rodada.")]
+    public static partial void PrevisaoFalhou(this ILogger logger, Guid fazenda, Exception erro);
 }

@@ -33,6 +33,9 @@ builder.Services
     .AddRepositorios()
     .AddRegrasDoCore(builder.Configuration)
     .AddAplicacao()
+    .AddMercado(builder.Configuration)
+    .AddRotinas(builder.Configuration)
+    .AddConsultaCar()
     .AddAutenticacao(builder.Configuration)
     .AddRateLimitConfig(builder.Configuration)
     .AddSwaggerConfig();
@@ -49,6 +52,7 @@ builder.Services.AddControllers(opcoes =>
 {
     opcoes.Filters.Add<TipoErroResultFilter>();
     opcoes.Filters.Add<SenhaTemporariaFilter>();
+    opcoes.Filters.Add<TermoDeUsoFilter>();
     opcoes.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 })
 .ConfigureApiBehaviorOptions(opcoes =>

@@ -1,0 +1,53 @@
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Rebrota.Api.Application.Commands;
+using Rebrota.Api.Application.Dto;
+using Rebrota.Api.Application.Queries;
+using Rebrota.Api.Configurations;
+using Rebrota.Api.Controllers.v1.Requests;
+using Rebrota.Api.Shared;
+
+namespace Rebrota.Api.Controllers.v1;
+
+/// <summary>
+/// O cadastro (porta de <c>Pages/Cadastro</c>): criar o acesso (sem login; a conta nasce em análise) e o produtor cadastrar
+/// a própria fazenda pelo número do CAR ou pela localização do celular.
+/// </summary>
+[Route("api/v1/cadastro")]
+public sealed class CadastroController(IMediator mediator) : RebrotaControllerBase(mediator)
+{
+    /// <summary>
+    /// Criar meu acesso: nome, login (celular ou e-mail), senha e o que cria. A resposta é o aviso de "em análise" com o
+    /// login; 409 quando o mesmo aparelho pediu contas demais na última hora.
+    /// </summary>
+    [HttpPost]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitConfig.PoliticaPublica)]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PedirAcesso([FromBody] PedirAcessoRequest corpo, CancellationToken cancelamento) =>
+        Responder(new PedirAcessoCommand(corpo.Nome, corpo.Login, corpo.Senha, corpo.Confirmar, corpo.Cria), cancelamento);
+
+    /// <summary>A tela de cadastrar a fazenda: quantas esperam a conferência e se chegou ao limite. Só o produtor.</summary>
+    [HttpGet("fazenda")]
+    public Task<ActionResult<BaseResult<CadastroDaFazendaDto>>> Fazenda(CancellationToken cancelamento) =>
+        Responder(new CadastroDaFazendaQuery(), cancelamento);
+
+    /// <summary>Buscar o imóvel pelo número do CAR: a prévia e o mapa, ou a recusa. Não grava nada.</summary>
+    [HttpPost("fazenda/busca")]
+    public Task<ActionResult<BaseResult<BuscaDoCarDto>>> Buscar([FromBody] BuscarCarRequest corpo, CancellationToken cancelamento) =>
+        Responder(new BuscarCarCommand(corpo.Numero, corpo.Lat, corpo.Lon, corpo.Precisao, PeloGps: false), cancelamento);
+
+    /// <summary>Achar o CAR pela localização do celular: a prévia (um só, com o produtor dentro) ou os CARs para escolher. O ponto não se grava.</summary>
+    [HttpPost("fazenda/gps")]
+    public Task<ActionResult<BaseResult<BuscaDoCarDto>>> Gps([FromBody] GpsRequest corpo, CancellationToken cancelamento) =>
+        Responder(new BuscarCarCommand(null, corpo.Lat, corpo.Lon, corpo.Precisao, PeloGps: true), cancelamento);
+
+    /// <summary>
+    /// Cadastrar a fazenda pelo CAR (o desenho vem do SICAR de novo). Ela fica "a conferir" até o administrador conferir.
+    /// 409: CAR já cadastrado, cancelado, entra numa vizinha ou o limite de fazendas a conferir.
+    /// </summary>
+    [HttpPost("fazenda")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> Cadastrar([FromBody] CadastrarFazendaRequest corpo, CancellationToken cancelamento) =>
+        Responder(new CadastrarFazendaPeloCarCommand(corpo.Numero, corpo.Nome), cancelamento);
+}
