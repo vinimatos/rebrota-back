@@ -2,6 +2,7 @@ using MediatR;
 using Rebrota.Api.Application;
 using Rebrota.Api.Application.Commands;
 using Rebrota.Api.Application.Dto;
+using Rebrota.Api.Application.Servicos;
 using Rebrota.Api.Handlers.QueryHandlers;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Api.Shared;
@@ -24,14 +25,7 @@ public sealed class FazendaNaAdminCommandHandlers(RepositorioFazendas fazendas, 
 
     public async Task<BaseResult<AvisoDto>> Handle(CriarFazendaNaAdminCommand request, CancellationToken cancellationToken)
     {
-        var donos = await DonosAsync(cancellationToken);
-        var erroTarefas = Tarefas.Interpretar(request.Tarefas, out var tarefas);
-        var erros = new Erros()
-            .Se(string.IsNullOrWhiteSpace(request.Nome) || request.Nome.Trim().Length < 2, "nome", "Informe o nome da fazenda.")
-            .Se(string.IsNullOrWhiteSpace(request.Municipio) || request.Municipio.Trim().Length < 2, "municipio", "Informe o município.")
-            .Se(request.Uf is null || !System.Text.RegularExpressions.Regex.IsMatch(request.Uf.Trim(), "^[A-Za-z]{2}$"), "uf", "Informe a UF com duas letras (ex.: BA).")
-            .Se(request.DonoId is null || donos.All(d => d.Id != request.DonoId), "donoId", EscolhaODono)
-            .Se(erroTarefas is not null, "tarefas", erroTarefas ?? "");
+        var erros = ValidarDados(request.Nome, request.Municipio, request.Uf, request.DonoId, request.Tarefas, await DonosAsync(cancellationToken), out var tarefas);
         if (erros.Algum) return erros.Falha<AvisoDto>();
         var id = await fazendas.CriarAsync(request.Nome!, request.Municipio!, request.Uf!, request.DonoId!.Value, tarefas, cancellationToken);
         return Aviso("Fazenda criada.", "Agora envie o KML com o desenho da fazenda e das áreas.", id, request.Nome!.Trim());
@@ -60,6 +54,19 @@ public sealed class FazendaNaAdminCommandHandlers(RepositorioFazendas fazendas, 
                 "O desenho do imóvel virou o contorno e uma Área aberta. Confira no mapa; se o produtor tiver o KML, envie para trocar.",
                 resultado.FazendaId!.Value, request.Nome.Trim()),
         };
+    }
+
+    /// <summary>Os dados da fazenda (o formulário do <c>Admin/Index</c> e do <c>Admin/Fazenda</c>): o dono é um dos acessos da lista.</summary>
+    internal static Erros ValidarDados(string? nome, string? municipio, string? uf, Guid? donoId, string? textoTarefas, IEnumerable<Usuario> donos,
+        out decimal? tarefas)
+    {
+        var erroTarefas = Tarefas.Interpretar(textoTarefas, out tarefas);
+        return new Erros()
+            .Se(string.IsNullOrWhiteSpace(nome) || nome.Trim().Length < 2, "nome", "Informe o nome da fazenda.")
+            .Se(string.IsNullOrWhiteSpace(municipio) || municipio.Trim().Length < 2, "municipio", "Informe o município.")
+            .Se(uf is null || !System.Text.RegularExpressions.Regex.IsMatch(uf.Trim(), "^[A-Za-z]{2}$"), "uf", "Informe a UF com duas letras (ex.: BA).")
+            .Se(donoId is null || donos.All(d => d.Id != donoId), "donoId", EscolhaODono)
+            .Se(erroTarefas is not null, "tarefas", erroTarefas ?? "");
     }
 
     private async Task<IReadOnlyList<Usuario>> DonosAsync(CancellationToken cancelamento) =>
@@ -174,4 +181,146 @@ public sealed class PedirProcessamentoCommandHandler(RepositorioProcessamentos p
             : BaseResult<AvisoDto>.CreateSuccess(new AvisoDto("Já existe um pedido na fila.", "Ele vai atender todas as áreas ativas.", JaRegistrado: true,
                 Link: link), "Já existe um pedido na fila.");
     }
+}
+
+/// <summary>
+/// A fazenda na área técnica (porta dos POSTs do <c>Admin/Fazenda</c>, menos o resultado do script): os dados, o KML com o
+/// desenho, cada área, conferir o cadastro pelo CAR, aprovar a divisão feita pelo produtor e a equipe. Fazenda, área,
+/// divisão ou membro que não é desta fazenda: 404. A trava do banco (área por cima de outra, o dono na equipe): 409.
+/// </summary>
+public sealed class FazendaDaAdminCommandHandlers(RepositorioFazendas fazendas, RepositorioAreas areas, RepositorioUsuarios usuarios,
+    RepositorioEquipe equipe, RepositorioDivisao divisao, IUsuarioAtual atual) :
+    IRequestHandler<AlterarFazendaNaAdminCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<ImportarKmlCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<AlterarAreaNaAdminCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<ConferirFazendaCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<AprovarDivisaoCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<PorNaEquipeCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<TirarDaEquipeNaAdminCommand, BaseResult<AvisoDto>>
+{
+    private const string NaoEncontrada = "Fazenda não encontrada.";
+
+    public async Task<BaseResult<AvisoDto>> Handle(AlterarFazendaNaAdminCommand request, CancellationToken cancellationToken)
+    {
+        if (await fazendas.ObterAsync(request.Id, cancellationToken) is not { } f) return BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+        var donos = (await usuarios.ListarAsync(cancellationToken)).Where(u => u.Ativo || u.Id == f.UsuarioId);
+        var erros = FazendaNaAdminCommandHandlers.ValidarDados(request.Nome, request.Municipio, request.Uf, request.DonoId, request.Tarefas, donos,
+            out var tarefas);
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        await fazendas.AlterarAsync(f.Id, request.Nome!, request.Municipio!, request.Uf!, request.DonoId!.Value, tarefas, cancellationToken);
+        return Aviso("Dados da fazenda salvos.");
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(ImportarKmlCommand request, CancellationToken cancellationToken)
+    {
+        if (await fazendas.ObterAsync(request.Id, cancellationToken) is not { } f) return BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+        if (request.Kml is not { Length: > 0 } kml) return Erros.Campo<AvisoDto>("arquivo", "Escolha o arquivo KML.");
+        DesenhoKml desenho;
+        try
+        {
+            using var conteudo = new MemoryStream(kml);
+            desenho = KmlImportService.Ler(conteudo);
+        }
+        catch (KmlInvalidoException erro)
+        {
+            return Erros.Campo<AvisoDto>("arquivo", erro.Message);
+        }
+
+        ResultadoImportacao resultado;
+        try
+        {
+            resultado = await fazendas.ImportarDesenhoAsync(f.Id, desenho, cancellationToken);
+        }
+        catch (Npgsql.PostgresException erro) when (erro.SqlState == Npgsql.PostgresErrorCodes.CheckViolation)
+        {
+            // A trava do banco: área fora da fazenda ou por cima de outra (por exemplo, de uma divisão feita pelo produtor)
+            return Erros.Campo<AvisoDto>("arquivo", $"O KML não foi importado. {erro.MessageText} Confira o desenho ou desative a área que ficou por cima.");
+        }
+        var resumo = string.Join("; ", resultado.Areas.Select(a => $"{a.Nome}: {Formatos.Tarefas(a.Tarefas)}{(a.Nova ? "" : " (desenho atualizado)")}"));
+        return Aviso($"KML importado: fazenda com {Formatos.Tarefas(resultado.TarefasFazenda)}.",
+            resultado.Aviso is null ? resumo : $"{resultado.Aviso} {resumo}");
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(AlterarAreaNaAdminCommand request, CancellationToken cancellationToken)
+    {
+        var lista = await areas.ListarDaFazendaAsync(request.Id, soAtivas: false, cancellationToken);
+        if (lista.FirstOrDefault(a => a.Id == request.AreaId) is null) return BaseResult<AvisoDto>.NaoEncontrado("Área não encontrada.");
+        var nome = request.Nome?.Trim();
+        var erroTarefas = Tarefas.Interpretar(request.Tarefas, out var tarefas);
+        var erros = new Erros()
+            .Se(string.IsNullOrEmpty(nome) || nome.Length < 2, "nome", "Informe um nome com pelo menos 2 letras.")
+            .Se(request.Tipo is not { } tipo || !Enum.IsDefined(tipo), "tipo", "Escolha o tipo da área.")
+            .Se(erroTarefas is not null, "tarefas", erroTarefas ?? "");
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        if (await areas.NomeEmUsoAsync(request.Id, nome!, request.AreaId, cancellationToken))
+            return Erros.Campo<AvisoDto>("nome", $"Já existe outra área chamada \"{nome}\" nesta fazenda.");
+        try
+        {
+            await areas.AlterarAsync(request.AreaId, nome!, request.Tipo!.Value, request.Ativa, tarefas, request.ReservaLegal, cancellationToken);
+        }
+        catch (Npgsql.PostgresException erro) when (erro.SqlState == Npgsql.PostgresErrorCodes.CheckViolation)
+        {
+            // Reativar a área que foi dividida, por exemplo: ela fica por cima das partes
+            return BaseResult<AvisoDto>.CreateFailure($"A área não foi salva. {erro.MessageText}", TipoErro.Conflito);
+        }
+        return Aviso($"Área \"{nome}\" salva.", request.Ativa ? null : "Desativada: não aparece para o produtor nem é processada.");
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(ConferirFazendaCommand request, CancellationToken cancellationToken)
+    {
+        if (await fazendas.ObterAsync(request.Id, cancellationToken) is not { } f) return BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+        // Toque duplo ou já conferida antes
+        if (!await fazendas.ConferirAsync(f.Id, atual.Id, cancellationToken)) return Aviso("Não há o que conferir: o cadastro já está conferido.", null, jaRegistrado: true);
+        return Aviso("Cadastro conferido.", "O KML das áreas para o script já pode ser baixado (passo 2).");
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(AprovarDivisaoCommand request, CancellationToken cancellationToken)
+    {
+        var divisoes = await divisao.DaFazendaAsync(request.Id, cancellationToken);
+        if (divisoes.FirstOrDefault(d => d.Id == request.DivisaoId) is not { } escolhida
+            || await divisao.AprovarAsync(escolhida.Id, atual.Id, cancellationToken) is not { } resultado)
+            return BaseResult<AvisoDto>.NaoEncontrado("Divisão não encontrada.");
+        return Aviso($"Divisão de {escolhida.OriginalNome} aprovada.",
+            resultado.JaEstavaAprovada ? "Ela já estava aprovada; nada mudou."
+            : $"{escolhida.NomeA} e {escolhida.NomeB} já estão no KML das áreas para o script (passo 2): baixe de novo e rode o script desde 2018.",
+            jaRegistrado: resultado.JaEstavaAprovada);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(PorNaEquipeCommand request, CancellationToken cancellationToken)
+    {
+        if (await fazendas.ObterAsync(request.Id, cancellationToken) is not { } f) return BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+        var membros = await equipe.ListarAsync(f.Id, cancellationToken);
+        var pessoa = (await usuarios.ListarAsync(cancellationToken)).FirstOrDefault(u => u.Id == request.UsuarioId);
+        // Quem já está na equipe é tratado como reenvio, antes da lista de quem pode entrar
+        if (pessoa is not null && membros.Any(m => m.UsuarioId == pessoa.Id)) return Aviso($"{pessoa.Nome} já é da equipe.", null, jaRegistrado: true);
+        var erros = new Erros()
+            .Se(pessoa is not { Ativo: true, Perfil: Perfil.Produtor } || pessoa.Id == f.UsuarioId, "usuarioId", "Escolha o acesso.")
+            .Se(request.Papel is not { } papel || !Enum.IsDefined(papel), "papel", "Escolha o papel: gerente ou vaqueiro.");
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        try
+        {
+            if (!await equipe.AdicionarAsync(f.Id, pessoa!.Id, request.Papel!.Value, atual.Id, cancellationToken))
+                return Aviso($"{pessoa.Nome} já é da equipe.", null, jaRegistrado: true);
+        }
+        catch (Npgsql.PostgresException erro) when (erro.SqlState == Npgsql.PostgresErrorCodes.CheckViolation)
+        {
+            return BaseResult<AvisoDto>.CreateFailure($"Ninguém entrou na equipe. {erro.MessageText}", TipoErro.Conflito);
+        }
+        return Aviso($"{pessoa.Nome} está na equipe como {NomeDoPapel(request.Papel.Value)}.",
+            $"Ao entrar com {RegrasUsuario.FormatarLogin(pessoa.Login)}, vê {f.Nome}.");
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(TirarDaEquipeNaAdminCommand request, CancellationToken cancellationToken)
+    {
+        var membros = await equipe.ListarAsync(request.Id, cancellationToken);
+        if (membros.FirstOrDefault(m => m.Id == request.MembroId) is not { } quem) return BaseResult<AvisoDto>.NaoEncontrado("Não está na equipe.");
+        if (!await equipe.RemoverAsync(request.Id, quem.Id, atual.Id, cancellationToken)) return Aviso($"{quem.Nome} já tinha saído da equipe.", null, jaRegistrado: true);
+        return Aviso($"{quem.Nome} saiu da equipe.", "Não vê mais a fazenda. O que lançou fica, com ele como autor.");
+    }
+
+    /// <summary>O papel na frase do aviso.</summary>
+    public static string NomeDoPapel(PapelEquipe papel) => papel == PapelEquipe.Gerente ? "gerente" : "vaqueiro";
+
+    private static BaseResult<AvisoDto> Aviso(string titulo, string? detalhe = null, bool jaRegistrado = false) =>
+        BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe, JaRegistrado: jaRegistrado), titulo);
 }

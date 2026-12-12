@@ -55,3 +55,50 @@ public sealed record ProcessamentoDto(long Id, OrigemProcessamento Origem, Statu
 /// (<c>Processamento:JobLeFila</c>); <see cref="TemPedidoNaFila"/> quando já há um pendente.
 /// </summary>
 public sealed record ProcessamentosDto(IReadOnlyList<ProcessamentoDto> Itens, int Total, int Pagina, int TotalPaginas, bool JobLeFila, bool TemPedidoNaFila);
+
+/// <summary>Uma área na fazenda da área técnica: nome (o do produtor e o original do KML), tipo, tamanho, a área da planta como digitada, ativa, reserva legal e se o satélite já lê.</summary>
+public sealed record AreaNaAdminDto(Guid Id, string Nome, string NomeOriginal, TipoArea Tipo, bool Ativa, bool ReservaLegal, string Tarefas, string TarefasInformadas,
+    bool LeituraLiberada);
+
+/// <summary>Uma fazenda vizinha já cadastrada que o desenho invade (de antes da trava do banco), com quanto.</summary>
+public sealed record VizinhaInvadidaDto(string Nome, string Tarefas);
+
+/// <summary>Quanto da fazenda está marcado como reserva legal e o mínimo da configuração.</summary>
+public sealed record ReservaLegalNaAdminDto(decimal Percentual, bool AtingeMinimo, decimal Minimo);
+
+/// <summary>Uma divisão de área feita pelo produtor no mapa: as duas partes, quem e quando, a aprovação (automática ou de quem) e se foi desfeita.</summary>
+public sealed record DivisaoNaAdminDto(Guid Id, string Original, string NomeA, string TarefasA, string NomeB, string TarefasB, DateOnly Data, string UsuarioNome,
+    bool Aprovada, string? AprovadaEm, string? AprovadaPorNome, bool AprovacaoAutomatica, long? ProcessamentoId, bool Desfeita, DateOnly? DesfeitaData);
+
+/// <summary>Uma zona do script e a área dela.</summary>
+public sealed record ZonaNaAdminDto(string Zona, string Area);
+
+/// <summary>
+/// As áreas que vão no KML para o <c>analisar_fazenda.py</c>, as que ficam de fora (esperando a aprovação da divisão,
+/// nome repetido) e o link para baixar o KML (nulo enquanto a fazenda está "a conferir").
+/// </summary>
+public sealed record ZonasNaAdminDto(IReadOnlyList<ZonaNaAdminDto> Zonas, IReadOnlyList<string> AguardandoAprovacao, IReadOnlyList<string> NomesRepetidos, string? Kml);
+
+/// <summary>A chuva já gravada para a fazenda: quantos dias, o primeiro e o último.</summary>
+public sealed record ChuvaGravadaNaAdminDto(int Dias, DateOnly? Primeiro, DateOnly? Ultimo);
+
+/// <summary>Uma fonte da previsão do tempo na fazenda: quando foi buscada, quantos dias, o acerto (dias conferidos, taxa e erro médio) e para que é usada.</summary>
+public sealed record FonteDaPrevisaoNaAdminDto(string Fonte, string BuscadaEm, int Dias, int DiasConferidos, string Taxa, string ErroMedioMm, string Uso);
+
+/// <summary>Um teste no passado de um modelo de previsão numa área e se ele passa no portão (só então aparece ao produtor).</summary>
+public sealed record AvaliacaoNaAdminDto(string AreaNome, Rebrota.Core.Servicos.AvaliacaoParaGravar Avaliacao, bool Aprovado, string GravadoEm);
+
+/// <summary>Quem usa a fazenda além do dono: o papel (gerente ou vaqueiro).</summary>
+public sealed record MembroNaAdminDto(long Id, Guid UsuarioId, string Nome, string Login, PapelEquipe Papel);
+
+/// <summary>
+/// A fazenda na área técnica (porta do OnGet do <c>Admin/Fazenda</c>): os dados, o mapa da conferência (ativas em verde,
+/// desativadas em cinza), as áreas, as vizinhas invadidas, a reserva legal, as divisões, as zonas do script, a chuva
+/// gravada e a conferência dos últimos 13 meses, as fontes da previsão, os testes dos modelos, os donos e a equipe.
+/// </summary>
+public sealed record FazendaDaAdminDto(Guid Id, string Nome, string Municipio, string Uf, Guid DonoId, string? DonoNome, string? Tamanho, string TarefasInformadas,
+    bool TemDesenho, string? CarCodigo, bool AConferir, System.Text.Json.Nodes.JsonObject Mapa, IReadOnlyList<AreaNaAdminDto> Areas,
+    IReadOnlyList<VizinhaInvadidaDto> Invadidas, ReservaLegalNaAdminDto? ReservaLegal, IReadOnlyList<DivisaoNaAdminDto> Divisoes, ZonasNaAdminDto Zonas,
+    ChuvaGravadaNaAdminDto? Chuva, IReadOnlyList<Rebrota.Core.Servicos.MesConferido> ConferenciaChuva, IReadOnlyList<FonteDaPrevisaoNaAdminDto> Previsao,
+    bool MetConfigurado, IReadOnlyList<AvaliacaoNaAdminDto> Avaliacoes, IReadOnlyList<PessoaParaEscolherDto> Donos, IReadOnlyList<MembroNaAdminDto> Membros,
+    IReadOnlyList<PessoaParaEscolherDto> ParaEquipe);

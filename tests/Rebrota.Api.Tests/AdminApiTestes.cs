@@ -116,4 +116,102 @@ public sealed class AdminApiTestes(ApiDeTeste api)
         Assert.Equal(1, lista.GetProperty("pagina").GetInt32());
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync("/api/v1/admin/processamentos", null)).StatusCode);
     }
+
+    [FatoComApi]
+    public async Task Fazenda_TelaDadosAreaEquipeEKmlDoScript()
+    {
+        var (dono, _) = await api.PessoaAsync();
+        var (outro, _) = await api.PessoaAsync();
+        var (fazenda, pasto, _) = await api.FazendaAsync(dono);
+        var (_, admin) = await AdminAsync();
+        var url = $"/api/v1/admin/fazendas/{fazenda}";
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/v1/admin/fazendas/{Guid.NewGuid()}")).StatusCode);
+
+        var tela = (await CorpoAsync(await admin.GetAsync(url))).GetProperty("data");
+        Assert.Equal(2, tela.GetProperty("areas").GetArrayLength());
+        Assert.Equal(2, tela.GetProperty("mapa").GetProperty("areas").GetArrayLength());
+        Assert.Contains(tela.GetProperty("donos").EnumerateArray(), d => d.GetProperty("id").GetGuid() == dono);
+        Assert.Contains(tela.GetProperty("paraEquipe").EnumerateArray(), d => d.GetProperty("id").GetGuid() == outro);
+        Assert.DoesNotContain(tela.GetProperty("paraEquipe").EnumerateArray(), d => d.GetProperty("id").GetGuid() == dono);
+        Assert.Equal($"{url}/zonas.kml", tela.GetProperty("zonas").GetProperty("kml").GetString());
+
+        var vazia = await CorpoAsync(await admin.PutAsJsonAsync(url, new { }));
+        foreach (var campo in CamposDaFazenda)
+            Assert.True(vazia.GetProperty("campos").TryGetProperty(campo, out _), campo);
+        var salva = await admin.PutAsJsonAsync(url, new { nome = "Fazenda Renomeada", municipio = "Jacobina", uf = "BA", donoId = dono, tarefas = "" });
+        Assert.Equal("Dados da fazenda salvos.", (await CorpoAsync(salva)).GetProperty("data").GetProperty("titulo").GetString());
+        Assert.Equal("Fazenda Renomeada", (await CorpoAsync(await admin.GetAsync(url))).GetProperty("data").GetProperty("nome").GetString());
+
+        var repetida = await CorpoAsync(await admin.PutAsJsonAsync($"{url}/areas/{pasto}", new { nome = "Caatinga", tipo = "Pasto", ativa = true }));
+        Assert.True(repetida.GetProperty("campos").TryGetProperty("nome", out _));
+        var area = (await CorpoAsync(await admin.PutAsJsonAsync($"{url}/areas/{pasto}",
+            new { nome = "Manga do rio", tipo = "Pasto", ativa = false, reservaLegal = false, tarefas = "40" }))).GetProperty("data");
+        Assert.Equal("Área \"Manga do rio\" salva.", area.GetProperty("titulo").GetString());
+        Assert.StartsWith("Desativada", area.GetProperty("detalhe").GetString(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync($"{url}/areas/{Guid.NewGuid()}", new { nome = "X y", tipo = "Pasto" })).StatusCode);
+
+        var membro = new { usuarioId = outro, papel = "Gerente" };
+        var entrou = (await CorpoAsync(await admin.PostAsJsonAsync($"{url}/equipe", membro))).GetProperty("data");
+        Assert.EndsWith("está na equipe como gerente.", entrou.GetProperty("titulo").GetString(), StringComparison.Ordinal);
+        Assert.True((await CorpoAsync(await admin.PostAsJsonAsync($"{url}/equipe", membro))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+        var semDono = await CorpoAsync(await admin.PostAsJsonAsync($"{url}/equipe", new { usuarioId = dono, papel = "Vaqueiro" }));
+        Assert.True(semDono.GetProperty("campos").TryGetProperty("usuarioId", out _));
+        tela = (await CorpoAsync(await admin.GetAsync(url))).GetProperty("data");
+        var id = tela.GetProperty("membros").EnumerateArray().Single(m => m.GetProperty("usuarioId").GetGuid() == outro).GetProperty("id").GetInt64();
+        Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync($"{url}/equipe/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"{url}/equipe/{id}")).StatusCode);
+
+        // Cadastrada pela área técnica: não há o que conferir
+        Assert.True((await CorpoAsync(await admin.PostAsync($"{url}/conferir", null))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync($"{url}/divisoes/{Guid.NewGuid()}/aprovar", null)).StatusCode);
+
+        var kml = await admin.GetAsync($"{url}/zonas.kml");
+        Assert.Equal(HttpStatusCode.OK, kml.StatusCode);
+        Assert.Equal("application/vnd.google-earth.kml+xml", kml.Content.Headers.ContentType?.MediaType);
+        // O KML do script não volta como desenho da fazenda
+        var deVolta = await CorpoAsync(await EnviarKmlAsync(admin, url, await kml.Content.ReadAsByteArrayAsync()));
+        Assert.StartsWith("Este é o KML das áreas para o script", deVolta.GetProperty("campos").GetProperty("arquivo").GetString(), StringComparison.Ordinal);
+    }
+
+    [FatoComApi]
+    public async Task Kml_SemArquivoInvalidoEImportado()
+    {
+        var (dono, _) = await api.PessoaAsync();
+        var (_, admin) = await AdminAsync();
+        var nova = (await CorpoAsync(await admin.PostAsJsonAsync("/api/v1/admin/fazendas",
+            new { nome = "Sítio do KML", municipio = "Jacobina", uf = "BA", donoId = dono }))).GetProperty("data");
+        var url = $"/api/v1/admin/fazendas/{nova.GetProperty("id").GetString()}";
+
+        using (var semArquivo = new MultipartFormDataContent { { new StringContent("x"), "outro" } })
+        {
+            var corpo = await CorpoAsync(await admin.PostAsync($"{url}/kml", semArquivo));
+            Assert.Equal("Escolha o arquivo KML.", corpo.GetProperty("campos").GetProperty("arquivo").GetString());
+        }
+        var invalido = await CorpoAsync(await EnviarKmlAsync(admin, url, "isto não é xml"u8.ToArray()));
+        Assert.Equal("O arquivo não é um KML válido.", invalido.GetProperty("campos").GetProperty("arquivo").GetString());
+
+        // Um canto só desta execução, longe das fazendas dos outros testes
+        var x = -44.0 - Random.Shared.Next(0, 5000) * 0.002;
+        string Anel(double x1, double x2) => FormattableString.Invariant($"{x1},-10.01 {x2},-10.01 {x2},-10 {x1},-10 {x1},-10.01");
+        var desenho = $"""
+            <kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+              <Placemark><name>Contorno</name><Polygon><outerBoundaryIs><LinearRing><coordinates>{Anel(x, x + 0.01)}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+              <Placemark><name>Pasto da frente</name><Polygon><outerBoundaryIs><LinearRing><coordinates>{Anel(x, x + 0.005)}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+            </Document></kml>
+            """;
+        var importado = await EnviarKmlAsync(admin, url, System.Text.Encoding.UTF8.GetBytes(desenho));
+        Assert.Equal(HttpStatusCode.OK, importado.StatusCode);
+        var aviso = (await CorpoAsync(importado)).GetProperty("data");
+        Assert.StartsWith("KML importado: fazenda com ", aviso.GetProperty("titulo").GetString(), StringComparison.Ordinal);
+        Assert.Contains("Pasto da frente", aviso.GetProperty("detalhe").GetString(), StringComparison.Ordinal);
+        var tela = (await CorpoAsync(await admin.GetAsync(url))).GetProperty("data");
+        Assert.True(tela.GetProperty("temDesenho").GetBoolean());
+        Assert.Contains(tela.GetProperty("areas").EnumerateArray(), a => a.GetProperty("nome").GetString() == "Pasto da frente");
+    }
+
+    private static async Task<HttpResponseMessage> EnviarKmlAsync(HttpClient cliente, string url, byte[] conteudo)
+    {
+        using var formulario = new MultipartFormDataContent { { new ByteArrayContent(conteudo), "arquivo", "fazenda.kml" } };
+        return await cliente.PostAsync($"{url}/kml", formulario);
+    }
 }

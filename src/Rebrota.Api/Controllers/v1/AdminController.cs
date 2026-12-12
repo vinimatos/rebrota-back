@@ -18,6 +18,8 @@ namespace Rebrota.Api.Controllers.v1;
 [Authorize(Policy = AutenticacaoConfig.PoliticaAdmin)]
 public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(mediator)
 {
+    private const long LimiteDoKml = 20 * 1024 * 1024;
+
     /// <summary>As fazendas, os donos para o cadastro, as divisões esperando a conferência e as tentativas de cerca dos últimos 30 dias.</summary>
     [HttpGet("fazendas")]
     public Task<ActionResult<BaseResult<FazendasDaAdminDto>>> Fazendas(CancellationToken cancelamento) =>
@@ -72,4 +74,65 @@ public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(
     [HttpPost("processamentos")]
     public Task<ActionResult<BaseResult<AvisoDto>>> Processar(CancellationToken cancelamento) =>
         Responder(new PedirProcessamentoCommand(), cancelamento);
+
+    /// <summary>
+    /// A fazenda: dados, mapa da conferência, áreas (inclusive as desativadas), reserva legal, divisões, zonas do script,
+    /// chuva, previsão, modelos e equipe. Não existe: 404.
+    /// </summary>
+    [HttpGet("fazendas/{id:guid}")]
+    public Task<ActionResult<BaseResult<FazendaDaAdminDto>>> Fazenda(Guid id, CancellationToken cancelamento) =>
+        Responder(new FazendaDaAdminQuery(id), cancelamento);
+
+    /// <summary>Os dados da fazenda: nome, município, UF, dono e a área da planta em tarefas (vazia usa a do desenho).</summary>
+    [HttpPut("fazendas/{id:guid}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> AlterarFazenda(Guid id, [FromBody] CriarFazendaNaAdminRequest corpo, CancellationToken cancelamento) =>
+        Responder(new AlterarFazendaNaAdminCommand(id, corpo.Nome, corpo.Municipio, corpo.Uf, corpo.DonoId, corpo.Tarefas), cancelamento);
+
+    /// <summary>
+    /// O KML com o desenho da fazenda e das áreas (<c>multipart</c>, campo <c>arquivo</c>). Área nova entra; a que já existe
+    /// (pelo nome original) tem o desenho atualizado. KML inválido ou recusado pela trava do banco: erro no campo <c>arquivo</c>.
+    /// </summary>
+    [HttpPost("fazendas/{id:guid}/kml")]
+    [RequestSizeLimit(LimiteDoKml)]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<BaseResult<AvisoDto>>> ImportarKml(Guid id, IFormFile? arquivo, CancellationToken cancelamento)
+    {
+        byte[]? kml = null;
+        if (arquivo is { Length: > 0 })
+        {
+            using var memoria = new MemoryStream();
+            await arquivo.CopyToAsync(memoria, cancelamento);
+            kml = memoria.ToArray();
+        }
+        return await Responder(new ImportarKmlCommand(id, kml), cancelamento);
+    }
+
+    /// <summary>O KML das áreas para o <c>analisar_fazenda.py</c>, com as partes divididas pelo produtor. Fazenda a conferir: 404.</summary>
+    [HttpGet("fazendas/{id:guid}/zonas.kml")]
+    public Task<IActionResult> ZonasKml(Guid id, CancellationToken cancelamento) => Arquivo(new ZonasKmlQuery(id), cancelamento);
+
+    /// <summary>Uma área: nome, tipo, ativa, reserva legal e a área da planta. Nome repetido: campo <c>nome</c>; a trava do banco: 409.</summary>
+    [HttpPut("fazendas/{id:guid}/areas/{areaId:guid}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> AlterarArea(Guid id, Guid areaId, [FromBody] AlterarAreaNaAdminRequest corpo, CancellationToken cancelamento) =>
+        Responder(new AlterarAreaNaAdminCommand(id, areaId, corpo.Nome, corpo.Tipo, corpo.Ativa, corpo.ReservaLegal, corpo.Tarefas), cancelamento);
+
+    /// <summary>Conferir a fazenda que o produtor cadastrou pelo CAR. Já conferida (ou cadastrada aqui): <c>jaRegistrado</c>.</summary>
+    [HttpPost("fazendas/{id:guid}/conferir")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> Conferir(Guid id, CancellationToken cancelamento) =>
+        Responder(new ConferirFazendaCommand(id), cancelamento);
+
+    /// <summary>Aprovar a divisão feita pelo produtor (as partes entram no KML do script). Já aprovada: <c>jaRegistrado</c>.</summary>
+    [HttpPost("fazendas/{id:guid}/divisoes/{divisaoId:guid}/aprovar")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> AprovarDivisao(Guid id, Guid divisaoId, CancellationToken cancelamento) =>
+        Responder(new AprovarDivisaoCommand(id, divisaoId), cancelamento);
+
+    /// <summary>Pôr um acesso de produtor na equipe, como gerente ou vaqueiro. Já é da equipe: <c>jaRegistrado</c>; o banco recusou: 409.</summary>
+    [HttpPost("fazendas/{id:guid}/equipe")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PorNaEquipe(Guid id, [FromBody] PorNaEquipeRequest corpo, CancellationToken cancelamento) =>
+        Responder(new PorNaEquipeCommand(id, corpo.UsuarioId, corpo.Papel), cancelamento);
+
+    /// <summary>Tirar da equipe: deixa de ver a fazenda; o que lançou fica, com a pessoa como autora.</summary>
+    [HttpDelete("fazendas/{id:guid}/equipe/{membroId:long}")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> TirarDaEquipe(Guid id, long membroId, CancellationToken cancelamento) =>
+        Responder(new TirarDaEquipeNaAdminCommand(id, membroId), cancelamento);
 }

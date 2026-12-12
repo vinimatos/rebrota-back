@@ -28,3 +28,26 @@ public sealed record AtivarAcessoCommand(Guid UsuarioId, bool Ativo) : IRequest<
 
 /// <summary>"Processar agora": grava um pedido na fila do job.</summary>
 public sealed record PedirProcessamentoCommand : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Os dados da fazenda: nome, município, UF, dono e a área da planta em tarefas.</summary>
+public sealed record AlterarFazendaNaAdminCommand(Guid Id, string? Nome, string? Municipio, string? Uf, Guid? DonoId, string? Tarefas)
+    : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>O KML com o desenho da fazenda e das áreas (o conteúdo do arquivo; nulo sem arquivo).</summary>
+public sealed record ImportarKmlCommand(Guid Id, byte[]? Kml) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Uma área: nome, tipo, ativa, reserva legal e a área da planta em tarefas (vazia usa a do desenho).</summary>
+public sealed record AlterarAreaNaAdminCommand(Guid Id, Guid AreaId, string? Nome, TipoArea? Tipo, bool Ativa, bool ReservaLegal, string? Tarefas)
+    : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Conferir a fazenda que o produtor cadastrou pelo CAR.</summary>
+public sealed record ConferirFazendaCommand(Guid Id) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Aprovar a divisão de área feita pelo produtor.</summary>
+public sealed record AprovarDivisaoCommand(Guid Id, Guid DivisaoId) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Pôr um acesso já criado na equipe da fazenda, como gerente ou vaqueiro.</summary>
+public sealed record PorNaEquipeCommand(Guid Id, Guid? UsuarioId, PapelEquipe? Papel) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Tirar alguém da equipe.</summary>
+public sealed record TirarDaEquipeNaAdminCommand(Guid Id, long MembroId) : IRequest<BaseResult<AvisoDto>>;
