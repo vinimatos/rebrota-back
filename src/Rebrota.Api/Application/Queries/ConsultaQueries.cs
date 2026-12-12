@@ -15,3 +15,9 @@ public sealed record RelatorioDaConsultaQuery(Guid ConsultaId) : IRequest<BaseRe
 
 /// <summary>A foto de uma anotação da visita: quem fez a consulta e o administrador.</summary>
 public sealed record FotoDaNotaQuery(Guid ConsultaId, long NotaId) : IRequest<BaseResult<ArquivoDto>>;
+
+/// <summary>"Fazendas que autorizaram" (só o agente de crédito).</summary>
+public sealed record FazendasQueAutorizaramQuery : IRequest<BaseResult<FazendasQueAutorizaramDto>>;
+
+/// <summary>O retrato da fazenda pela autorização (o agente dela, valendo; o administrador abre qualquer uma aceita).</summary>
+public sealed record RetratoDaFazendaQuery(long AutorizacaoId) : IRequest<BaseResult<RetratoDaFazendaDto>>;

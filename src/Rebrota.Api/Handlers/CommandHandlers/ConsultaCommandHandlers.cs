@@ -219,3 +219,53 @@ public sealed class RelatorioDaConsultaCommandHandlers(RepositorioConsultaCar re
     private BaseResult<AvisoDto> Aviso(string titulo, bool jaRegistrado, Guid consultaId) => BaseResult<AvisoDto>.CreateSuccess(
         new AvisoDto(titulo, JaRegistrado: jaRegistrado, Link: new LinkDoAvisoDto(Textos.Titulo, $"/consulta/{consultaId}")), titulo);
 }
+
+/// <summary>
+/// O agente de crédito nas "Fazendas que autorizaram" (porta dos POSTs do <c>Consulta/Fazendas</c>): desistir de um pedido
+/// ou autorização (não deu: 409) e pedir de novo pela mesma fazenda (renovação: vai para o dono e pede aceite novo; o
+/// limite por hora é o mesmo dos envios). Só o agente; pedido de outro agente ou que não dá para renovar: 404.
+/// </summary>
+public sealed class AutorizacoesDoAgenteCommandHandlers(RepositorioAutorizacaoDados autorizacoes, ServicoAutorizacaoDados regra,
+    ConfiguracaoConsultaCar configuracao, Frases frases, IUsuarioAtual usuario, Relogio relogio) :
+    IRequestHandler<DesistirDaAutorizacaoCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<PedirDeNovoCommand, BaseResult<AvisoDto>>
+{
+    private const string Lista = "/consulta/fazendas";
+
+    public async Task<BaseResult<AvisoDto>> Handle(DesistirDaAutorizacaoCommand request, CancellationToken cancellationToken)
+    {
+        if (!usuario.AgenteDeCredito) return NaoEncontrado();
+        var td = regra.TextosDoAgente;
+        return await autorizacoes.DesistirAsync(request.AutorizacaoId, usuario.Id, cancellationToken)
+            ? Aviso(td.Desistido, false)
+            : BaseResult<AvisoDto>.CreateFailure(td.NaoDesistido, TipoErro.Conflito);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(PedirDeNovoCommand request, CancellationToken cancellationToken)
+    {
+        if (!usuario.AgenteDeCredito || await autorizacoes.ObterAsync(request.AutorizacaoId, cancellationToken) is not { } a
+            || a.ProfissionalId != usuario.Id || !ServicoAutorizacaoDados.PodePedirDeNovo(a, relogio.Hoje))
+            return NaoEncontrado();
+        var td = regra.TextosDoAgente;
+        if (await autorizacoes.EnviosDesdeAsync(usuario.Id, relogio.Agora.AddHours(-1), cancellationToken) >= configuracao.LimiteEnviosPorHora)
+            return BaseResult<AvisoDto>.CreateFailure(Frases.Preencher(frases.ConsultaCar.LimiteEnvios, ("limite", configuracao.LimiteEnviosPorHora)),
+                TipoErro.Conflito);
+        try
+        {
+            var resultado = await autorizacoes.PedirAsync(usuario.Id, a.ProdutorId, a.FazendaId, a.ConsultaId, request.Envio ?? Guid.NewGuid(),
+                ServicoAutorizacaoDados.PartesPadrao, cancellationToken);
+            var jaPediu = resultado == ResultadoPedidoDados.JaPediu;
+            return Aviso(jaPediu ? td.JaPediu : td.Pedido, jaPediu);
+        }
+        catch (Npgsql.PostgresException erro) when (erro.SqlState == Npgsql.PostgresErrorCodes.CheckViolation)
+        {
+            // O produtor saiu do sistema ou deixou de ser o dono: o banco recusa e a frase explica
+            return BaseResult<AvisoDto>.CreateFailure(td.NaoPediu, TipoErro.Conflito);
+        }
+    }
+
+    private static BaseResult<AvisoDto> NaoEncontrado() => BaseResult<AvisoDto>.NaoEncontrado("Autorização não encontrada.");
+
+    private BaseResult<AvisoDto> Aviso(string titulo, bool jaRegistrado) => BaseResult<AvisoDto>.CreateSuccess(
+        new AvisoDto(titulo, JaRegistrado: jaRegistrado, Link: new LinkDoAvisoDto(regra.TextosDoAgente.VerTodos, Lista)), titulo);
+}

@@ -302,3 +302,85 @@ public static class RelatorioDaConsulta
 
     private static string Dia(DateOnly? dia) => dia?.ToString("dd/MM/yyyy", Formatos.PtBr) ?? "—";
 }
+
+/// <summary>
+/// "Fazendas que autorizaram" (porta do OnGet do <c>Consulta/Fazendas</c>): as que valem, pela data de vencer, e os
+/// outros pedidos (esperando, recusados e encerrados). Só o agente de crédito; os outros perfis recebem 404.
+/// </summary>
+public sealed class FazendasQueAutorizaramQueryHandler(RepositorioAutorizacaoDados autorizacoes, ServicoAutorizacaoDados regra, IUsuarioAtual usuario,
+    Relogio relogio) : IRequestHandler<FazendasQueAutorizaramQuery, BaseResult<FazendasQueAutorizaramDto>>
+{
+    public async Task<BaseResult<FazendasQueAutorizaramDto>> Handle(FazendasQueAutorizaramQuery request, CancellationToken cancellationToken)
+    {
+        if (!usuario.AgenteDeCredito) return BaseResult<FazendasQueAutorizaramDto>.NaoEncontrado("Só o agente de crédito vê as fazendas que autorizaram.");
+        var hoje = relogio.Hoje;
+        var td = regra.TextosDoAgente;
+        var todas = await autorizacoes.DoProfissionalAsync(usuario.Id, cancellationToken);
+        AutorizacaoDoAgenteDto Linha(AutorizacaoDados a, bool valendo) => new(a.Id, a.FazendaNome, a.FazendaMunicipio, a.ProdutorNome,
+            ServicoAutorizacaoDados.Situacao(a, hoje), regra.AndamentoDoAgente(a, hoje), Frases.Preencher(td.Partes, ("partes", regra.NomeDasPartes(a.Partes))),
+            Origem(a, td), valendo ? regra.AvisoDePrazo(a, hoje) : null, valendo ? $"/consulta/fazenda/{a.Id}" : null,
+            valendo || ServicoAutorizacaoDados.PodeDesistir(a, hoje), ServicoAutorizacaoDados.PodePedirDeNovo(a, hoje));
+        return BaseResult<FazendasQueAutorizaramDto>.CreateSuccess(new FazendasQueAutorizaramDto(td,
+            [.. todas.Where(a => ServicoAutorizacaoDados.Valendo(a, hoje)).OrderBy(a => a.ValidaAte).Select(a => Linha(a, true))],
+            [.. todas.Where(a => !ServicoAutorizacaoDados.Valendo(a, hoje)).Select(a => Linha(a, false))]));
+    }
+
+    /// <summary>
+    /// De onde veio: o produtor autorizou direto, ou o pedido pela fazenda ou pelo celular (este só antes do aceite;
+    /// aceito, o pedido pelo celular ganha a fazenda e a linha some). Nulo quando não se sabe.
+    /// </summary>
+    private static string? Origem(AutorizacaoDados a, FrasesDadosDaFazenda td) =>
+        a.PedidoPor == PedidoPor.Produtor ? td.PeloProdutor
+        : a.PelaFazenda ? Frases.Preencher(td.PelaFazenda, ("fazenda", a.FazendaNome ?? "—"))
+        : a.FazendaId is null ? Frases.Preencher(td.PeloCelular, ("celular", RegrasUsuario.FormatarLogin(a.ProdutorLogin)))
+        : null;
+}
+
+/// <summary>
+/// O retrato da fazenda para o agente de crédito (porta do <c>Consulta/Fazenda</c>): só as partes que o produtor
+/// autorizou, ao vivo enquanto a autorização vale. Cada abertura do agente grava uma leitura por parte (o produtor vê a
+/// lista na fazenda). Sem autorização valendo, ou de outro agente, 404. O administrador abre qualquer retrato aceito, sem
+/// gravar leitura. O agente nunca entra pelas rotas da fazenda: isto não muda o acesso a elas.
+/// </summary>
+public sealed class RetratoDaFazendaQueryHandler(RepositorioAutorizacaoDados autorizacoes, RetratoDaFazendaWeb retrato, ServicoAutorizacaoDados regra,
+    ServicoRelatorioSeca seca, IUsuarioAtual usuario, Relogio relogio) : IRequestHandler<RetratoDaFazendaQuery, BaseResult<RetratoDaFazendaDto>>
+{
+    public async Task<BaseResult<RetratoDaFazendaDto>> Handle(RetratoDaFazendaQuery request, CancellationToken cancellationToken)
+    {
+        var hoje = relogio.Hoje;
+        if (await autorizacoes.ObterAsync(request.AutorizacaoId, cancellationToken) is not { } a) return NaoEncontrado();
+        var doAgente = usuario.AgenteDeCredito && a.ProfissionalId == usuario.Id && ServicoAutorizacaoDados.Valendo(a, hoje);
+        var peloAdministrador = !doAgente && usuario.Admin && a.AceitoEm is not null;
+        if (!doAgente && !peloAdministrador) return NaoEncontrado();
+        if (await retrato.MontarAsync(a, cancellationToken) is not { } r) return NaoEncontrado();
+        if (doAgente)
+        {
+            try
+            {
+                await autorizacoes.RegistrarLeituraAsync(a.Id, a.Partes, cancellationToken);
+            }
+            catch (Npgsql.PostgresException erro) when (erro.SqlState == Npgsql.PostgresErrorCodes.CheckViolation)
+            {
+                // Venceu ou foi tirada entre a conferência e a gravação: sem registro, sem retrato
+                return NaoEncontrado();
+            }
+        }
+        var td = regra.TextosDoAgente;
+        var chuva = r.Chuva is { } c
+            ? new ChuvaDoRetratoDto(c.AnoInicio, c.MesInicio, c.AnoFim, c.MesFim, c.Areas,
+                [.. c.Meses.Select(m => new MesDoRelatorioDto(m.Ano, m.Mes, m.ChuvaMm, m.ChuvaNormalMm, m.Chuva, seca.NomeDo(m.Chuva),
+                    [.. m.Pastos.Select(p => new PastoNoMesDto(p, seca.NomeDo(p)))]))], c.Resumo)
+            : null;
+        var rebanho = r.Rebanho is { } g
+            ? new RebanhoDoRetratoDto(g.Cabecas, g.Corte, g.Leite, [.. g.PorTipo.Select(p => new CabecasPorTipoDto(p.Tipo, p.Cabecas))], g.Pesagens, g.Vendas,
+                g.TotalVendas)
+            : null;
+        return BaseResult<RetratoDaFazendaDto>.CreateSuccess(new RetratoDaFazendaDto(
+            Frases.Preencher(td.RetratoAutorizado, ("produtor", a.ProdutorNome), ("data", Datas.PorExtenso(a.ValidaAte!.Value, hoje))),
+            Frases.Preencher(td.RetratoAoVivo, ("data", Datas.PorExtenso(hoje, new DateOnly(1, 1, 1)))), peloAdministrador, r.Fazenda,
+            [.. r.Partes.Select(p => new ParteDoRetratoDto(p, regra.Parte(p).Nome))], r.Identificacao, chuva, rebanho, r.Pasto, r.Dinheiro, td,
+            peloAdministrador ? "/consulta" : "/consulta/fazendas"));
+    }
+
+    private static BaseResult<RetratoDaFazendaDto> NaoEncontrado() => BaseResult<RetratoDaFazendaDto>.NaoEncontrado("Retrato não encontrado.");
+}

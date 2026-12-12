@@ -31,3 +31,9 @@ public sealed record AnotarVisitaCommand(Guid ConsultaId, string? Texto, Guid? E
 
 /// <summary>Retirar um envio do relatório (o produtor deixa de ver).</summary>
 public sealed record RetirarEnvioCommand(Guid ConsultaId, long EnvioId) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>O agente desiste de um pedido ou autorização.</summary>
+public sealed record DesistirDaAutorizacaoCommand(long AutorizacaoId) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Renovação: um pedido novo pela mesma fazenda, que vai para o dono e pede aceite novo (<c>envio</c>: o reenvio não grava dois).</summary>
+public sealed record PedirDeNovoCommand(long AutorizacaoId, Guid? Envio) : IRequest<BaseResult<AvisoDto>>;

@@ -86,6 +86,29 @@ public sealed class ConsultaController(IMediator mediator) : RebrotaControllerBa
     public Task<IActionResult> FotoDaNota(Guid consultaId, long notaId, CancellationToken cancelamento) =>
         Arquivo(new FotoDaNotaQuery(consultaId, notaId), cancelamento);
 
+    /// <summary>"Fazendas que autorizaram": as que valem e os outros pedidos. Só o agente de crédito (os outros perfis: 404).</summary>
+    [HttpGet("fazendas")]
+    public Task<ActionResult<BaseResult<FazendasQueAutorizaramDto>>> Fazendas(CancellationToken cancelamento) =>
+        Responder(new FazendasQueAutorizaramQuery(), cancelamento);
+
+    /// <summary>
+    /// O retrato da fazenda: só as partes autorizadas, ao vivo enquanto vale. Cada abertura do agente grava uma leitura por
+    /// parte; o administrador abre sem gravar. Sem autorização valendo, ou de outro agente: 404.
+    /// </summary>
+    [HttpGet("fazendas/{autorizacaoId:long}")]
+    public Task<ActionResult<BaseResult<RetratoDaFazendaDto>>> Retrato(long autorizacaoId, CancellationToken cancelamento) =>
+        Responder(new RetratoDaFazendaQuery(autorizacaoId), cancelamento);
+
+    /// <summary>Desistir de um pedido ou autorização. Não deu: 409.</summary>
+    [HttpPost("fazendas/{autorizacaoId:long}/desistir")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> Desistir(long autorizacaoId, CancellationToken cancelamento) =>
+        Responder(new DesistirDaAutorizacaoCommand(autorizacaoId), cancelamento);
+
+    /// <summary>Pedir de novo pela mesma fazenda (renovação). Já pediu: <c>jaRegistrado</c>; limite por hora ou o banco recusou: 409.</summary>
+    [HttpPost("fazendas/{autorizacaoId:long}/pedir-de-novo")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PedirDeNovo(long autorizacaoId, [FromBody] PedirDeNovoRequest corpo, CancellationToken cancelamento) =>
+        Responder(new PedirDeNovoCommand(autorizacaoId, corpo.Envio), cancelamento);
+
     private static async Task<FotoEnviada?> FotoAsync(IFormFile? foto, CancellationToken cancelamento)
     {
         if (foto is not { Length: > 0 }) return null;

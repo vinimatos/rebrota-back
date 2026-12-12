@@ -182,4 +182,54 @@ public sealed class ConsultaApiTestes(ApiDeTeste api)
         Assert.Equal(HttpStatusCode.NotFound,
             (await soTecnico.PostAsJsonAsync($"/api/v1/consulta/{doTecnico}/pedidos-de-dados", new { celular = loginProdutor })).StatusCode);
     }
+
+    [FatoComApi]
+    public async Task FazendasQueAutorizaram_Retrato_DesistirEPedirDeNovo()
+    {
+        var (dono, _) = await api.PessoaAsync();
+        var (fazenda, _, _) = await api.FazendaAsync(dono);
+        var (agente, login) = await api.PessoaAsync(Perfil.Credito);
+        var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
+        var autorizacao = await new RepositorioAutorizacaoDados(api.Fabrica).AutorizarAsync(dono, fazenda, agente, ServicoAutorizacaoDados.PartesPadrao,
+            ServicoAutorizacaoDados.ValidaAte(hoje), Guid.NewGuid());
+        var cliente = await api.EntrarAsync(login);
+
+        var lista = (await CorpoAsync(await cliente.GetAsync("/api/v1/consulta/fazendas"))).GetProperty("data");
+        var linha = Assert.Single(lista.GetProperty("valendo").EnumerateArray());
+        Assert.Equal("Fazenda Boa Vista", linha.GetProperty("fazenda").GetString());
+        Assert.Equal($"/consulta/fazenda/{autorizacao}", linha.GetProperty("retrato").GetString());
+        Assert.True(linha.GetProperty("podeDesistir").GetBoolean());
+        Assert.False(linha.GetProperty("podePedirDeNovo").GetBoolean());
+
+        var retrato = (await CorpoAsync(await cliente.GetAsync($"/api/v1/consulta/fazendas/{autorizacao}"))).GetProperty("data");
+        Assert.Equal("Fazenda Boa Vista", retrato.GetProperty("fazenda").GetProperty("nome").GetString());
+        Assert.Equal(ServicoAutorizacaoDados.PartesPadrao.Count, retrato.GetProperty("partes").GetArrayLength());
+        Assert.False(retrato.GetProperty("peloAdministrador").GetBoolean());
+        // A abertura fica registrada para o produtor ver
+        Assert.NotEmpty(await new RepositorioAutorizacaoDados(api.Fabrica).LeiturasAsync(autorizacao));
+
+        var (_, loginOutro) = await api.PessoaAsync(Perfil.Credito);
+        var outro = await api.EntrarAsync(loginOutro);
+        Assert.Equal(HttpStatusCode.NotFound, (await outro.GetAsync($"/api/v1/consulta/fazendas/{autorizacao}")).StatusCode);
+        // Desistir da autorização de outro agente não muda nada (o banco só desiste das dele)
+        Assert.Equal(HttpStatusCode.Conflict, (await outro.PostAsync($"/api/v1/consulta/fazendas/{autorizacao}/desistir", null)).StatusCode);
+        var (_, loginTecnico) = await api.PessoaAsync(Perfil.Tecnico);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await api.EntrarAsync(loginTecnico)).GetAsync("/api/v1/consulta/fazendas")).StatusCode);
+        var (_, loginAdmin) = await api.PessoaAsync(Perfil.Admin);
+        var peloAdmin = (await CorpoAsync(await (await api.EntrarAsync(loginAdmin)).GetAsync($"/api/v1/consulta/fazendas/{autorizacao}"))).GetProperty("data");
+        Assert.True(peloAdmin.GetProperty("peloAdministrador").GetBoolean());
+
+        Assert.Equal(Textos.Dados.Desistido, (await CorpoAsync(await cliente.PostAsync($"/api/v1/consulta/fazendas/{autorizacao}/desistir", null)))
+            .GetProperty("data").GetProperty("titulo").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.PostAsync($"/api/v1/consulta/fazendas/{autorizacao}/desistir", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"/api/v1/consulta/fazendas/{autorizacao}")).StatusCode);
+
+        var tirada = Assert.Single((await CorpoAsync(await cliente.GetAsync("/api/v1/consulta/fazendas"))).GetProperty("data").GetProperty("outros").EnumerateArray());
+        Assert.Equal("Tirada", tirada.GetProperty("situacao").GetString());
+        Assert.True(tirada.GetProperty("podePedirDeNovo").GetBoolean());
+        var deNovo = await cliente.PostAsJsonAsync($"/api/v1/consulta/fazendas/{autorizacao}/pedir-de-novo", new { envio = Guid.NewGuid() });
+        var corpo = await CorpoAsync(deNovo);
+        Assert.True(deNovo.StatusCode == HttpStatusCode.OK, corpo.ToString());
+        Assert.Equal(Textos.Dados.Pedido, corpo.GetProperty("data").GetProperty("titulo").GetString());
+    }
 }

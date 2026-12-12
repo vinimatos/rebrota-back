@@ -19,3 +19,6 @@ public sealed class AnotarVisitaRequest
     public Guid? Envio { get; init; }
     public IFormFile? Foto { get; init; }
 }
+
+/// <summary>Pedir de novo: o código do envio.</summary>
+public sealed record PedirDeNovoRequest(Guid? Envio);

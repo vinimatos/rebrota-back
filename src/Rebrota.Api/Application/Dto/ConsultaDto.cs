@@ -68,3 +68,36 @@ public sealed record RelatorioDaConsultaDto(RelatorioCar Relatorio, System.Text.
     System.Text.Json.Nodes.JsonNode? MapaCobertura, System.Text.Json.Nodes.JsonNode? MapaDeclividade, IReadOnlyDictionary<string, string> Lugares,
     IReadOnlyList<LocalDaVisitaDto> Locais, IReadOnlyList<NotaDaVisitaDto> Notas, bool PodeEnviar, IReadOnlyList<EnvioDoRelatorioDto> Envios,
     IReadOnlyList<FazendaDaEquipeDto> FazendasDaEquipe, bool PodePedirDados, IReadOnlyList<PedidoDosDadosDto> PedidosDados, string Voltar);
+
+/// <summary>
+/// Uma autorização (ou pedido) do agente de crédito: a fazenda, o município e o produtor, o andamento com a data, as
+/// partes, de onde veio, o aviso quando faltam 15 dias, o retrato (só valendo) e o que dá para fazer.
+/// </summary>
+public sealed record AutorizacaoDoAgenteDto(long Id, string? Fazenda, string? Municipio, string Produtor, SituacaoAutorizacao Situacao, string Andamento,
+    string Partes, string? Origem, string? AvisoDePrazo, string? Retrato, bool PodeDesistir, bool PodePedirDeNovo);
+
+/// <summary>"Fazendas que autorizaram": as que valem (pelo prazo) e, embaixo, os pedidos esperando, recusados e encerrados.</summary>
+public sealed record FazendasQueAutorizaramDto(FrasesDadosDaFazenda Textos, IReadOnlyList<AutorizacaoDoAgenteDto> Valendo, IReadOnlyList<AutorizacaoDoAgenteDto> Outros);
+
+/// <summary>Uma parte do retrato que o produtor autorizou: a chave (<c>identificacao</c>, <c>chuva</c>...) e o nome.</summary>
+public sealed record ParteDoRetratoDto(ParteRetrato Parte, string Nome);
+
+/// <summary>Quantas cabeças de cada tipo.</summary>
+public sealed record CabecasPorTipoDto(string Tipo, int Cabecas);
+
+/// <summary>O rebanho no retrato: cabeças (corte e leite), por tipo, as pesagens dos últimos 6 meses e as vendas dos últimos 12.</summary>
+public sealed record RebanhoDoRetratoDto(int Cabecas, int Corte, int Leite, IReadOnlyList<CabecasPorTipoDto> PorTipo, IReadOnlyList<LinhaDoRetrato> Pesagens,
+    IReadOnlyList<LinhaDoRetrato> Vendas, string? TotalVendas);
+
+/// <summary>A chuva e o pasto mês a mês nos últimos 12 meses completos (o relatório de seca), com o resumo em frases.</summary>
+public sealed record ChuvaDoRetratoDto(int AnoInicio, int MesInicio, int AnoFim, int MesFim, IReadOnlyList<string> Areas, IReadOnlyList<MesDoRelatorioDto> Meses,
+    IReadOnlyList<string> Resumo);
+
+/// <summary>
+/// O retrato da fazenda para o agente de crédito (porta do <c>Consulta/Fazenda</c>): só as partes que o produtor
+/// autorizou, ao vivo enquanto a autorização vale, só para leitura. As partes não autorizadas vêm nulas.
+/// <see cref="PeloAdministrador"/>: aberto pelo administrador, não grava leitura em nome do agente.
+/// </summary>
+public sealed record RetratoDaFazendaDto(string Autorizado, string AoVivo, bool PeloAdministrador, FazendaDoRetrato Fazenda, IReadOnlyList<ParteDoRetratoDto> Partes,
+    IdentificacaoNoRetrato? Identificacao, ChuvaDoRetratoDto? Chuva, RebanhoDoRetratoDto? Rebanho, IReadOnlyList<PastoNoRetrato>? Pasto,
+    DinheiroNoRetrato? Dinheiro, FrasesDadosDaFazenda Textos, string Voltar);
