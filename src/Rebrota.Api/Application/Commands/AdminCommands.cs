@@ -51,3 +51,12 @@ public sealed record PorNaEquipeCommand(Guid Id, Guid? UsuarioId, PapelEquipe? P
 
 /// <summary>Tirar alguém da equipe.</summary>
 public sealed record TirarDaEquipeNaAdminCommand(Guid Id, long MembroId) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Um arquivo enviado: o nome (só para as mensagens e o reconhecimento das cenas brutas) e o conteúdo.</summary>
+public sealed record ArquivoEnviado(string Nome, byte[] Conteudo);
+
+/// <summary>
+/// O resultado do script rodado localmente: o <c>serie_cenas.csv</c> e, juntos ou sozinhos, o <c>serie_mensal.csv</c>,
+/// a chuva, a água das represas e os modelos. Cada arquivo é reconhecido pelo cabeçalho.
+/// </summary>
+public sealed record ImportarResultadoCommand(Guid Id, IReadOnlyList<ArquivoEnviado> Arquivos) : IRequest<BaseResult<AvisoDto>>;

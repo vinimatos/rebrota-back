@@ -18,7 +18,8 @@ namespace Rebrota.Api.Controllers.v1;
 [Authorize(Policy = AutenticacaoConfig.PoliticaAdmin)]
 public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(mediator)
 {
-    private const long LimiteDoKml = 20 * 1024 * 1024;
+    /// <summary>O mesmo do protótipo para os arquivos da área técnica (o KML e os CSV do script): 10 MB.</summary>
+    private const long LimiteDosArquivos = 10 * 1024 * 1024;
 
     /// <summary>As fazendas, os donos para o cadastro, as divisões esperando a conferência e as tentativas de cerca dos últimos 30 dias.</summary>
     [HttpGet("fazendas")]
@@ -93,7 +94,8 @@ public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(
     /// (pelo nome original) tem o desenho atualizado. KML inválido ou recusado pela trava do banco: erro no campo <c>arquivo</c>.
     /// </summary>
     [HttpPost("fazendas/{id:guid}/kml")]
-    [RequestSizeLimit(LimiteDoKml)]
+    [RequestSizeLimit(LimiteDosArquivos)]
+    [RequestFormLimits(MultipartBodyLengthLimit = LimiteDosArquivos)]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<BaseResult<AvisoDto>>> ImportarKml(Guid id, IFormFile? arquivo, CancellationToken cancelamento)
     {
@@ -135,4 +137,25 @@ public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(
     [HttpDelete("fazendas/{id:guid}/equipe/{membroId:long}")]
     public Task<ActionResult<BaseResult<AvisoDto>>> TirarDaEquipe(Guid id, long membroId, CancellationToken cancelamento) =>
         Responder(new TirarDaEquipeNaAdminCommand(id, membroId), cancelamento);
+
+    /// <summary>
+    /// O resultado do script rodado localmente (<c>multipart</c>, um ou mais arquivos no campo <c>arquivos</c>): o
+    /// <c>serie_cenas.csv</c> e, juntos ou sozinhos, o <c>serie_mensal.csv</c>, a chuva, a água das represas e os modelos.
+    /// Mandar o mesmo arquivo de novo não duplica nada. Arquivo que não é do script: erro no campo <c>arquivos</c>.
+    /// </summary>
+    [HttpPost("fazendas/{id:guid}/resultado")]
+    [RequestSizeLimit(LimiteDosArquivos)]
+    [RequestFormLimits(MultipartBodyLengthLimit = LimiteDosArquivos)]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<BaseResult<AvisoDto>>> ImportarResultado(Guid id, List<IFormFile> arquivos, CancellationToken cancelamento)
+    {
+        List<ArquivoEnviado> enviados = [];
+        foreach (var arquivo in arquivos)
+        {
+            using var memoria = new MemoryStream();
+            await arquivo.CopyToAsync(memoria, cancelamento);
+            enviados.Add(new ArquivoEnviado(arquivo.FileName, memoria.ToArray()));
+        }
+        return await Responder(new ImportarResultadoCommand(id, enviados), cancelamento);
+    }
 }

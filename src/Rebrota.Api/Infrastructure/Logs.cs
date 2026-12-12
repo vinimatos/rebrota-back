@@ -29,4 +29,7 @@ public static partial class Logs
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível buscar as cotações ({Fonte}); tenta de novo na próxima rodada.")]
     public static partial void CotacoesFalharam(this ILogger logger, string fonte, Exception erro);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível gerar as notificações da fazenda {Fazenda}; tenta de novo na próxima rodada.")]
+    public static partial void NotificacoesFalharam(this ILogger logger, Guid fazenda, Exception erro);
 }

@@ -209,6 +209,45 @@ public sealed class AdminApiTestes(ApiDeTeste api)
         Assert.Contains(tela.GetProperty("areas").EnumerateArray(), a => a.GetProperty("nome").GetString() == "Pasto da frente");
     }
 
+    [FatoComApi]
+    public async Task Resultado_ArquivoEstranhoSoChuvaECenasDaArea()
+    {
+        var (dono, _) = await api.PessoaAsync();
+        var (fazenda, _, _) = await api.FazendaAsync(dono);
+        var (_, admin) = await AdminAsync();
+        var url = $"/api/v1/admin/fazendas/{fazenda}/resultado";
+
+        var estranho = await CorpoAsync(await EnviarAsync(admin, url, ("notas.csv", "a,b\n1,2\n")));
+        Assert.StartsWith("\"notas.csv\" não é um arquivo do script", estranho.GetProperty("campos").GetProperty("arquivos").GetString(), StringComparison.Ordinal);
+        var vazio = await CorpoAsync(await EnviarAsync(admin, url));
+        Assert.Equal("Escolha o arquivo serie_cenas.csv da pasta resultado/.", vazio.GetProperty("campos").GetProperty("arquivos").GetString());
+
+        var chuva = await CorpoAsync(await EnviarAsync(admin, url, ("serie_chuva.csv", "data,mm,fonte\n2026-11-01,12.5,chirps_v3_sat\n2026-11-02,0,chirps_v3_sat\n")));
+        Assert.Equal("Arquivos importados.", chuva.GetProperty("data").GetProperty("titulo").GetString());
+        Assert.StartsWith("Chuva: 2 dias de chuva", chuva.GetProperty("data").GetProperty("detalhe").GetString(), StringComparison.Ordinal);
+
+        const string Cabecalho = "data,item,nuvem_cena_pct,zona,pixels_zona,pixels_validos_pct,ndvi,ndti,ndvi_p25,ndvi_p75\n";
+        var outraZona = await CorpoAsync(await EnviarAsync(admin, url, ("serie_cenas.csv", Cabecalho + "2026-11-03,S2A_X_20261103_0_L2A,5,curral,100,95,0.5,0.1,0.4,0.6\n")));
+        Assert.StartsWith("Nenhuma linha do arquivo corresponde", outraZona.GetProperty("campos").GetProperty("arquivos").GetString(), StringComparison.Ordinal);
+        var cenas = Cabecalho + "2026-11-03,S2A_X_20261103_0_L2A,5,manga_de_baixo,100,95,0.5,0.1,0.4,0.6\n";
+        var importado = await EnviarAsync(admin, url, ("serie_cenas.csv", cenas));
+        Assert.Equal(HttpStatusCode.OK, importado.StatusCode);
+        Assert.Equal("Resultado do script importado.", (await CorpoAsync(importado)).GetProperty("data").GetProperty("titulo").GetString());
+        // O mesmo arquivo de novo não duplica nada
+        Assert.Equal(HttpStatusCode.OK, (await EnviarAsync(admin, url, ("serie_cenas.csv", cenas))).StatusCode);
+
+        var tela = (await CorpoAsync(await admin.GetAsync($"/api/v1/admin/fazendas/{fazenda}"))).GetProperty("data");
+        Assert.Equal(2, tela.GetProperty("chuva").GetProperty("dias").GetInt32());
+    }
+
+    private static async Task<HttpResponseMessage> EnviarAsync(HttpClient cliente, string url, params (string Nome, string Conteudo)[] arquivos)
+    {
+        using var formulario = new MultipartFormDataContent { { new StringContent("1"), "marcador" } };
+        foreach (var (nome, conteudo) in arquivos)
+            formulario.Add(new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(conteudo)), "arquivos", nome);
+        return await cliente.PostAsync(url, formulario);
+    }
+
     private static async Task<HttpResponseMessage> EnviarKmlAsync(HttpClient cliente, string url, byte[] conteudo)
     {
         using var formulario = new MultipartFormDataContent { { new ByteArrayContent(conteudo), "arquivo", "fazenda.kml" } };

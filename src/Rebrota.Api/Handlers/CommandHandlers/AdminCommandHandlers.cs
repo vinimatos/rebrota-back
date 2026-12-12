@@ -3,6 +3,7 @@ using Rebrota.Api.Application;
 using Rebrota.Api.Application.Commands;
 using Rebrota.Api.Application.Dto;
 using Rebrota.Api.Application.Servicos;
+using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Handlers.QueryHandlers;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Api.Shared;
@@ -323,4 +324,203 @@ public sealed class FazendaDaAdminCommandHandlers(RepositorioFazendas fazendas, 
 
     private static BaseResult<AvisoDto> Aviso(string titulo, string? detalhe = null, bool jaRegistrado = false) =>
         BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe, JaRegistrado: jaRegistrado), titulo);
+}
+
+/// <summary>
+/// O resultado do script (porta do <c>OnPostResultadoAsync</c> do <c>Admin/Fazenda</c>): grava imagens e leituras das áreas
+/// ativas e liberadas, a chuva, a água das represas e os modelos, e já avisa o produtor da foto nova. Mandar o mesmo arquivo
+/// de novo não duplica nada. Arquivo que não é do script ou nenhuma zona com área: erro no campo <c>arquivos</c>.
+/// </summary>
+public sealed class ImportarResultadoCommandHandler(RepositorioFazendas fazendas, RepositorioAreas areas, RepositorioImportacao importacao,
+    RepositorioChuva chuva, RepositorioAgua agua, RepositorioModelos modelos, ComparacaoDaFazenda comparacao, RepositorioNotificacoes notificacoes,
+    IUsuarioAtual atual, Relogio relogio, ILogger<ImportarResultadoCommandHandler> logger) :
+    IRequestHandler<ImportarResultadoCommand, BaseResult<AvisoDto>>
+{
+    private const string Campo = "arquivos";
+
+    public async Task<BaseResult<AvisoDto>> Handle(ImportarResultadoCommand request, CancellationToken cancellationToken)
+    {
+        var id = request.Id;
+        if (await fazendas.ObterAsync(id, cancellationToken) is null) return BaseResult<AvisoDto>.NaoEncontrado("Fazenda não encontrada.");
+        var lista = await areas.ListarDaFazendaAsync(id, soAtivas: false, cancellationToken);
+
+        IReadOnlyList<LinhaCena>? cenas = null;
+        IReadOnlyList<LinhaMensal>? mensal = null;
+        string? nomeCenas = null;
+        (IReadOnlyList<ChuvaDia> Dias, string Fonte)? serieChuva = null;
+        IReadOnlyList<RepresaDoScript>? represas = null;
+        IReadOnlyList<LinhaAgua>? serieAgua = null;
+        IReadOnlyList<LinhaPrevisao>? previsoes = null;
+        IReadOnlyList<LinhaAvaliacao>? avaliacoes = null;
+        PlanoImportacao plano;
+        try
+        {
+            // Cada arquivo é reconhecido pelo cabeçalho, não pelo nome: o script pode ter sido renomeado
+            foreach (var arquivo in request.Arquivos.Where(a => a.Conteudo.Length > 0))
+            {
+                var nome = Path.GetFileName(arquivo.Nome);
+                // Mesmo cabeçalho do serie_cenas.csv, mas com o Landsat sem o ajuste: entraria no lugar dele
+                if (ResultadoDoScript.EhCenasBrutas(arquivo.Nome))
+                    throw new ArquivoInvalidoException(
+                        $"\"{nome}\" não se envia: são as cenas antes do ajuste entre satélites, que ficam na pasta para a próxima rodada. Tire ele da seleção e envie de novo.");
+                string? cabecalho;
+                using (var leitor = new StreamReader(new MemoryStream(arquivo.Conteudo)))
+                    cabecalho = await leitor.ReadLineAsync(cancellationToken);
+                using var conteudo = new MemoryStream(arquivo.Conteudo);
+                if (ServicoChuva.EhSerieChuva(cabecalho))
+                {
+                    serieChuva = ServicoChuva.LerSerieChuva(conteudo);
+                    continue;
+                }
+                // Água das represas (agua_represas.py): o desenho das represas e o espelho d'água em cada cena
+                switch (ArquivosDeAgua.Identificar(cabecalho))
+                {
+                    case ArquivoDeAgua.Represas:
+                        represas = ArquivosDeAgua.LerRepresas(conteudo);
+                        continue;
+                    case ArquivoDeAgua.SerieAgua:
+                        serieAgua = ArquivosDeAgua.LerSerie(conteudo);
+                        continue;
+                }
+                // Modelos de previsão do pipeline (base de ML): as previsões e o teste no passado
+                switch (ArquivosDeModelo.Identificar(cabecalho))
+                {
+                    case ArquivoDeModelo.Previsoes:
+                        previsoes = ArquivosDeModelo.LerPrevisoes(conteudo);
+                        continue;
+                    case ArquivoDeModelo.Avaliacao:
+                        avaliacoes = ArquivosDeModelo.LerAvaliacoes(conteudo);
+                        continue;
+                }
+                switch (ResultadoDoScript.Identificar(cabecalho))
+                {
+                    case ArquivoDoScript.SerieCenas:
+                        if (nomeCenas is not null)
+                            throw new ArquivoInvalidoException(
+                                $"Vieram dois arquivos de cenas (\"{nomeCenas}\" e \"{nome}\"). Envie só o serie_cenas.csv.");
+                        cenas = ResultadoDoScript.Ler(conteudo);
+                        nomeCenas = nome;
+                        break;
+                    case ArquivoDoScript.SerieMensal:
+                        mensal = ResultadoDoScript.LerMensal(conteudo);
+                        break;
+                    default:
+                        throw new ArquivoInvalidoException(
+                            $"\"{nome}\" não é um arquivo do script. Envie o serie_cenas.csv (e, se quiser, o serie_mensal.csv, o serie_chuva.csv e os arquivos dos modelos).");
+                }
+            }
+            // Sem as cenas do pasto: só a chuva, a água das represas e/ou os modelos
+            if (cenas is null && mensal is null
+                && (serieChuva is not null || represas is not null || serieAgua is not null || previsoes is not null || avaliacoes is not null))
+            {
+                var partes = new List<string>();
+                if (serieChuva is { } soChuva)
+                {
+                    await chuva.GravarChuvaAsync(id, soChuva.Fonte, soChuva.Dias, cancellationToken);
+                    partes.Add("Chuva: " + ResumoChuva(soChuva.Dias));
+                }
+                var (textoAgua, atualizadas) = await ImportarAguaAsync(id, lista, represas, serieAgua, cancellationToken);
+                if (textoAgua is not null) partes.Add(textoAgua);
+                if (await ImportarModelosAsync(atualizadas, previsoes, avaliacoes, cancellationToken) is { } textoModelos) partes.Add(textoModelos);
+                return Aviso("Arquivos importados.", string.Join(" ", partes));
+            }
+            if (cenas is null)
+                throw new ArquivoInvalidoException(mensal is null
+                    ? "Escolha o arquivo serie_cenas.csv da pasta resultado/."
+                    : "Falta o serie_cenas.csv: as leituras vêm dele. O serie_mensal.csv sozinho só serve para conferir.");
+            // Pelo nome original: a área renomeada para o produtor ("Manga de baixo") segue recebendo a zona area_aberta.
+            // A parte de divisão que espera a aprovação ainda não recebe leitura.
+            plano = ResultadoDoScript.Planejar(cenas, lista.Where(a => a.Ativa && a.LeituraLiberada).Select(a => (a.Id, a.NomeOriginal)));
+        }
+        catch (ArquivoInvalidoException erro)
+        {
+            return Erros.Campo<AvisoDto>(Campo, erro.Message);
+        }
+        if (plano.Leituras.Count == 0)
+            return Erros.Campo<AvisoDto>(Campo, "Nenhuma linha do arquivo corresponde a uma área ativa desta fazenda. As zonas do script precisam ter o " +
+                $"mesmo nome das áreas (ex.: \"area_aberta\" → \"Área aberta\"). Zonas no arquivo: {string.Join(", ", plano.ZonasIgnoradas.Keys)}.");
+
+        // Com o serie_mensal.csv junto, confere se o sistema chega nas mesmas medianas mensais que o script
+        string? conferencia = null;
+        if (mensal is not null)
+        {
+            var c = ResultadoDoScript.Conferir(cenas, mensal);
+            conferencia = c.Confere
+                ? $"Conferido com o serie_mensal.csv: as {c.MesesConferidos} medianas mensais batem" +
+                  (c.MesesComEmpate > 0 ? $" ({c.MesesComEmpate} delas com outra escolha entre versões da mesma cena no mesmo dia, que o script antigo fazia ao acaso)." : ".")
+                : $"Atenção: {c.Divergencias.Count} medianas mensais não batem com o serie_mensal.csv (arquivos de rodadas diferentes?): " +
+                  string.Join("; ", c.Divergencias.Take(5)) + (c.Divergencias.Count > 5 ? "…" : ".");
+        }
+
+        var resultado = await importacao.GravarAsync(id, nomeCenas!, plano, atual.Id, relogio.Hoje.Year, conferencia, cancellationToken);
+        if (serieChuva is { } comChuva)
+            await chuva.GravarChuvaAsync(id, comChuva.Fonte, comChuva.Dias, cancellationToken);
+        var (textoDaAgua, depois) = await ImportarAguaAsync(id, lista, represas, serieAgua, cancellationToken);
+        if (await ImportarModelosAsync(depois, previsoes, avaliacoes, cancellationToken) is { } textoDosModelos)
+            textoDaAgua = textoDaAgua is null ? textoDosModelos : $"{textoDaAgua} {textoDosModelos}";
+        // A foto nova já avisa o produtor (sino do topo), sem esperar a rodada de hora em hora
+        try { await comparacao.NotificarAsync(id, notificacoes, relogio.Hoje, cancellationToken); }
+        catch (Exception erro) when (erro is not OperationCanceledException) { logger.NotificacoesFalharam(id, erro); }
+        return Aviso("Resultado do script importado.",
+            RepositorioImportacao.Resumo(resultado, plano) + (conferencia is null ? "" : " " + conferencia)
+            + (serieChuva is { } enviada ? " Chuva: " + ResumoChuva(enviada.Dias) : "") + (textoDaAgua is null ? "" : " " + textoDaAgua));
+    }
+
+    /// <summary>
+    /// Represas do <c>represas.csv</c> viram áreas do tipo represa (pelo nome original) e o <c>serie_agua.csv</c> vira as
+    /// medições do espelho d'água. Devolve o resumo para o aviso (nulo sem arquivo de água) e as áreas como ficaram.
+    /// </summary>
+    private async Task<(string? Texto, IReadOnlyList<Area> Areas)> ImportarAguaAsync(Guid id, IReadOnlyList<Area> lista, IReadOnlyList<RepresaDoScript>? represas,
+        IReadOnlyList<LinhaAgua>? serie, CancellationToken cancelamento)
+    {
+        if (represas is null && serie is null) return (null, lista);
+        var partes = new List<string>();
+        if (represas is { Count: > 0 })
+        {
+            var (novas, atualizadas, fora) = await agua.ImportarRepresasAsync(id, represas, cancelamento);
+            partes.Add($"Represas: {novas} novas e {atualizadas} já cadastradas (confira o nome e o desenho no mapa).");
+            if (fora.Count > 0)
+                partes.Add($"Fora do desenho da fazenda, entraram desativadas: {string.Join(", ", fora)}. Ative na lista de áreas só se o gado bebe lá.");
+            lista = await areas.ListarDaFazendaAsync(id, soAtivas: false, cancelamento);
+        }
+        if (serie is not null)
+        {
+            var plano = ArquivosDeAgua.Planejar(serie, lista.Where(a => a.Ativa && a.Tipo == TipoArea.Represa).Select(a => (a.Id, a.NomeOriginal)));
+            if (plano.Leituras.Count > 0)
+            {
+                var (novas, atualizadas) = await agua.GravarAsync(id, "serie_agua.csv", plano, atual.Id, cancelamento);
+                partes.Add($"Água: {novas} medições novas e {atualizadas} atualizadas.");
+            }
+            // Represa desativada (a de fora da fazenda, por exemplo) não recebe medição; a que não existe pede o represas.csv
+            var desativadas = lista.Where(a => !a.Ativa && a.Tipo == TipoArea.Represa).Select(a => a.NomeOriginal).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var deDesativadas = plano.RepresasIgnoradas.Keys.Where(desativadas.Contains).ToList();
+            var semCadastro = plano.RepresasIgnoradas.Keys.Except(deDesativadas).ToList();
+            if (deDesativadas.Count > 0)
+                partes.Add($"Água das represas desativadas não gravada: {string.Join(", ", deDesativadas)}.");
+            if (semCadastro.Count > 0)
+                partes.Add($"Sem represa com o mesmo nome, ignoradas: {string.Join(", ", semCadastro)} (envie o represas.csv junto).");
+        }
+        return (string.Join(" ", partes), lista);
+    }
+
+    /// <summary>Previsões e testes dos modelos, ligados às áreas ativas pelo nome original (como as zonas do pasto).</summary>
+    private async Task<string?> ImportarModelosAsync(IReadOnlyList<Area> lista, IReadOnlyList<LinhaPrevisao>? previsoes, IReadOnlyList<LinhaAvaliacao>? avaliacoes,
+        CancellationToken cancelamento)
+    {
+        if (previsoes is null && avaliacoes is null) return null;
+        var plano = ArquivosDeModelo.Planejar(previsoes ?? [], avaliacoes ?? [], lista.Where(a => a.Ativa).Select(a => (a.Id, a.NomeOriginal)));
+        var (p, a) = await modelos.GravarAsync(plano, cancelamento);
+        var aprovados = plano.Avaliacoes.Count(x => PortaoDoModelo.Avaliar(x.Linha).Aprovado);
+        var texto = $"Modelos: {p} previsões e {a} testes gravados" +
+            (plano.Avaliacoes.Count > 0 ? $"; {aprovados} de {plano.Avaliacoes.Count} testes passam no portão" : "") + ".";
+        return plano.ZonasIgnoradas.Count == 0 ? texto
+            : $"{texto} Zonas sem área ativa, ignoradas: {string.Join(", ", plano.ZonasIgnoradas.Select(z => $"{z.Key} ({z.Value})"))}.";
+    }
+
+    private static string ResumoChuva(IReadOnlyList<ChuvaDia> dias) =>
+        $"{dias.Count} dias de chuva, de {dias[0].Data:dd/MM/yyyy} a {dias[^1].Data:dd/MM/yyyy}, " +
+        $"{dias.Sum(d => d.Mm).ToString("#,##0", Formatos.PtBr)} mm no total.";
+
+    private static BaseResult<AvisoDto> Aviso(string titulo, string detalhe) =>
+        BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe), titulo);
 }
