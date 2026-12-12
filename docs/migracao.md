@@ -160,8 +160,8 @@ Rebrota. Feito aqui (vale para o rebrota.app só depois da virada, porque hoje e
   motivo era descartado e o log do Render não mostrava nada.
 - As frases `foraDoAr` (cadastro) e `sicarForaDoAr` (consulta) dizem que o problema é no serviço do governo.
 
-Próximo passo combinado: uma cópia dos imóveis do CAR no banco (perímetros dos estados com fazenda, como a carga do
-SIGMINE), para a busca por número e por GPS funcionar com o SICAR fora do ar.
+Ideia avaliada: uma cópia dos imóveis do CAR no banco (perímetros dos estados com fazenda, como a carga do SIGMINE),
+para a busca por número e por GPS funcionar com o SICAR fora do ar.
 
 Medição da Bahia (12/12/2026). Com o SICAR fora, foi feita na cópia pública do `AREA_IMOVEL` em GeoParquet no Source
 Cooperative (`tristangruppwri/cadastral/brazil-car-area-imovel`, 8,45 milhões de imóveis do Brasil, dados de agosto de
@@ -173,8 +173,10 @@ Cooperative (`tristangruppwri/cadastral/brazil-car-area-imovel`, 8,45 milhões d
   EPSG:4674, com chave no código e índice GiST): 539 bytes por imóvel com os índices. **Bahia inteira: cerca de 0,7 GB.**
 - Simplificar o desenho a ~1 m (`ST_SimplifyPreserveTopology` com 0,00001°) só baixa para 490 bytes (cerca de 0,64 GB).
 
-A decidir: o custo de ~0,7 GB no plano do Neon, de onde carregar (o WFS do SICAR, quando estiver no ar, em páginas, ou o
-arquivo do portal por estado, que pede captcha; a cópia de terceiros não tem licença) e de quanto em quanto tempo.
+**Decidido (12/12/2026): não carregar cópia do CAR no banco.** Sem despesa e sem aumentar o banco (o Neon do protótipo
+já tem 441 MB). Com o SICAR fora, vale o que já existe: a frase diz que o problema é no serviço do governo, o celular
+guarda a busca (o número ou a localização) e busca de novo quando a tela abre, e a API tenta 3 vezes antes de desistir.
+Se um dia for preciso, a opção mais barata é carregar só os municípios atendidos (~1,7 MB por município da Bahia).
 
 ## Rotinas em segundo plano (todas em `Jobs/`, ligadas em produção pelo `render.yaml`)
 
