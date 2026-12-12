@@ -351,6 +351,46 @@ public sealed class ConsultaCarTestes(BancoDeTeste banco) : IClassFixture<BancoD
     }
 
     [Fact]
+    public async Task ClienteSicar_ConexaoDerrubadaTentaDeNovo_ErroDoServidorNao_ETudoVaiProLog()
+    {
+        var semPausa = new ConfiguracaoConsultaCar { SegundosEntreTentativas = 0 };
+        var quedas = 0;
+        var voltou = new Resposta((_, _) => ++quedas <= 2
+            ? throw new HttpRequestException("The SSL connection could not be established.")
+            : Task.FromResult(Json(Amostra("car_sicar_camamu.json"))));
+        var log = new LogDeTeste();
+        var certo = await new ClienteSicar(new HttpClient(voltou), semPausa, log).BuscarAsync(Codigo);
+        Assert.Equal(SituacaoFonte.Ok, certo.Situacao);
+        Assert.Equal(3, voltou.Pedidos.Count);
+        Assert.Equal(2, log.Linhas.Count);
+        Assert.Contains("geoserver.car.gov.br/geoserver/sicar/wfs", log.Linhas[0], StringComparison.Ordinal);
+        Assert.Contains("SSL connection", log.Linhas[0], StringComparison.Ordinal);
+
+        var foraDoAr = new Resposta((_, _) => throw new HttpRequestException("Connection reset by peer"));
+        var desistiu = await new ClienteSicar(new HttpClient(foraDoAr), semPausa).BuscarAsync(Codigo);
+        Assert.Equal(SituacaoFonte.ForaDoAr, desistiu.Situacao);
+        Assert.Equal("o serviço do governo derrubou a conexão 3 vezes seguidas", desistiu.Motivo);
+        Assert.Equal(3, foraDoAr.Pedidos.Count);
+
+        // Erro com resposta (o servidor respondeu) não se repete
+        var comErro = new Resposta((_, _) => Task.FromResult(Json("", HttpStatusCode.BadGateway)));
+        Assert.Equal(SituacaoFonte.ForaDoAr, (await new ClienteSicar(new HttpClient(comErro), semPausa).BuscarAsync(Codigo)).Situacao);
+        Assert.Single(comErro.Pedidos);
+    }
+
+    private sealed class LogDeTeste : Microsoft.Extensions.Logging.ILogger<ClienteSicar>
+    {
+        public List<string> Linhas { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state,
+            Exception? exception, Func<TState, Exception?, string> formatter) => Linhas.Add($"{formatter(state, exception)} {exception?.Message}");
+    }
+
+    [Fact]
     public async Task ClienteInpe_BiomaPeloPonto_EAreasProtegidasPelaMetade()
     {
         var handler = new Resposta((pedido, _) =>

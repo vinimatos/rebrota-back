@@ -10,16 +10,29 @@ using Rebrota.Core.Dominio;
 namespace Rebrota.Api.Handlers.QueryHandlers;
 
 /// <summary>Minha conta (porta dos OnGet do <c>Conta/Index</c> e do <c>Conta/Termo</c>): as preferências e o termo de uso.</summary>
-public sealed class ContaQueryHandlers(RepositorioUsuarios usuarios, RepositorioPrivacidade privacidade, IUsuarioAtual atual, IConfiguration configuracao) :
+public sealed class ContaQueryHandlers(RepositorioUsuarios usuarios, RepositorioPrivacidade privacidade, IUsuarioAtual atual, IConfiguration configuracao,
+    Rebrota.Core.Servicos.Frases frases) :
     IRequestHandler<PreferenciasQuery, BaseResult<PreferenciasDto>>,
+    IRequestHandler<PerguntaCriaQuery, BaseResult<PerguntaCriaDto>>,
     IRequestHandler<TermoQuery, BaseResult<TermoDto>>
 {
     public async Task<BaseResult<PreferenciasDto>> Handle(PreferenciasQuery request, CancellationToken cancellationToken)
     {
         if (await usuarios.ObterAsync(atual.Id, cancellationToken) is not { } u) return BaseResult<PreferenciasDto>.CreateFailure("Entre de novo.", TipoErro.NaoAutenticado);
         return BaseResult<PreferenciasDto>.CreateSuccess(new PreferenciasDto(u.Nome, RegrasUsuario.FormatarLogin(u.Login), u.TemaEscuro, u.Notificacoes,
-            [.. u.Criacoes.Select(c => c.Banco())], [.. Enum.GetValues<Criacao>().Select(c => new CriacaoParaMarcarDto(c.Banco(), c.Nome()))]));
+            [.. u.Criacoes.Select(c => c.Banco())], ParaMarcar()));
     }
+
+    public async Task<BaseResult<PerguntaCriaDto>> Handle(PerguntaCriaQuery request, CancellationToken cancellationToken)
+    {
+        if (await usuarios.ObterAsync(atual.Id, cancellationToken) is not { } u) return BaseResult<PerguntaCriaDto>.CreateFailure("Entre de novo.", TipoErro.NaoAutenticado);
+        var t = frases.Cadastro;
+        return BaseResult<PerguntaCriaDto>.CreateSuccess(new PerguntaCriaDto(t.PerguntaCriaTitulo, t.PerguntaCriaTexto, t.PerguntaCriaSalvar,
+            t.PerguntaCriaDepois, t.CriaRotulo, t.CriaAjuda, ParaMarcar(), [.. u.Criacoes.Select(c => c.Banco())]));
+    }
+
+    private static IReadOnlyList<CriacaoParaMarcarDto> ParaMarcar() =>
+        [.. Enum.GetValues<Criacao>().Select(c => new CriacaoParaMarcarDto(c.Banco(), c.Nome()))];
 
     /// <summary>Sem termo configurado: 404 (não há o que aceitar).</summary>
     public async Task<BaseResult<TermoDto>> Handle(TermoQuery request, CancellationToken cancellationToken)

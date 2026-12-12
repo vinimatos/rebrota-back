@@ -11,3 +11,6 @@ public sealed record SalvarPreferenciasRequest(bool TemaEscuro, bool Notificacoe
 
 /// <summary>A versão do termo que a pessoa leu e aceitou.</summary>
 public sealed record AceitarTermoRequest(string? Versao);
+
+/// <summary>O que a pessoa cria (códigos do banco, os mesmos das preferências).</summary>
+public sealed record ResponderCriaRequest(IReadOnlyList<string>? Cria);

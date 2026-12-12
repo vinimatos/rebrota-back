@@ -47,7 +47,7 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 
 | # | Área do protótipo | Telas | Situação | Rotas |
 |---|---|---|---|---|
-| 0 | Conta (entrar, sair, senha) | 6 | **Feito** (entrar, renovar, sair, eu, senha; as preferências: tema, avisos e o que cria; o termo de uso: com `Sistema:Termo:Versao` configurado, as outras rotas respondem 403 até o aceite da versão em vigor, como o redirecionamento do protótipo; aceitar outra versão: 409). O criar acesso ficou no Cadastro (área 15). | `api/v1/auth/*`, `GET api/v1/conta`, `PUT .../conta/preferencias`, `GET/POST .../conta/termo` |
+| 0 | Conta (entrar, sair, senha) | 6 | **Feito** (entrar, renovar, sair, eu, senha; as preferências: tema, avisos e o que cria; o termo de uso: com `Sistema:Termo:Versao` configurado, as outras rotas respondem 403 até o aceite da versão em vigor, como o redirecionamento do protótipo; aceitar outra versão: 409; "O que você cria?" depois de entrar, para o produtor de conta antiga que ainda não respondeu: o login e o `auth/eu` trazem `perguntarCria`, e a resposta vai em `conta/criacao`, com erro no campo `cria` se vier vazia). O criar acesso ficou no Cadastro (área 15). | `api/v1/auth/*`, `GET api/v1/conta`, `PUT .../conta/preferencias`, `GET/POST .../conta/criacao`, `GET/POST .../conta/termo` |
 | 1 | Fazenda | 16 | **Feito**. O menu fica no front (sai do `AcessoDto`) | `api/v1/fazendas`, `.../{fazendaId}`, `.../inicio`, `.../mapa`, `.../pastos` (+ `mapa`, `{areaId}/retorno`, comentário, `mudou`, `nomes`, `medir`), `.../agua` (represas, ponto, qualidade, mapa para enviar), `.../dividir`, `.../divisoes/{id}/desfazer`, `.../juntar`, `.../mudar-cerca`, `.../equipe`, `.../dados`, `.../primeiros-passos` |
 | 2 | Área (detalhe, capim, vedação, saídas) | 4 | **Feito** | `.../{fazendaId}/areas/{areaId}` (+ `retornos/{id}/foto`, `capim/medidas`, `capim/cortes`, `capim/usar-corte`, `capim/fotos/{de}/{id}`, `vedacao`, `vedacao/{id}/liberar|cancelar`, `saidas`) |
 | 3 | Gado (lotes, pesagem, mudar, ração, escore, leite, reprodução…) | 25 | **Feito**: rebanho, cadastrar, ficha do lote (com "Quanto o lote vai dar" já em frases), editar, encerrar, apagar de vez (suporte), mudar, pesagem e o que se apaga na ficha; o que ele come (começar, trocar, corrigir), nota do corpo, água do lote, cor do olho (Famacha; o lote que não é de cabras ou ovelhas abre com `temFamacha` falso em vez de 404), raça e fase das fêmeas, animais pelo brinco (cadastrar, média do dia como pesagem), a folha da guia de trânsito e a reprodução (estação de monta, diagnóstico, anular exame; o reenvio de "marcar estação" agora é conferido antes da validação, que no protótipo o recusava por cruzar com ela mesma). a compra e as metas do lote (grava com `envio`, corrige com a `versao`, 409 se outro corrigiu antes) e "É uma boa compra?" (GET que não grava; os erros vêm dentro do `data`, só para o que foi escrito errado). "Vender, segurar ou confinar?" (a comparação e a conta inteira do técnico saem prontas em `ComparacaoDto`, para o confinamento e o Mercado usarem também), "O suplemento se paga?", vender (parte, todos, carência, engorda que encerra com o link) e vendas com a margem; o leite do dia do lote (o vaqueiro lança; lança, corrige com a `versao` e exclui de forma lógica, com o rastro em `AlteracaoDto`) e o leite da fazenda com as vendas do leite (tela de dinheiro) | `.../gado`, `.../gado/novo`, `.../lotes`, `.../lotes/{loteId}` (+ `editar`, `encerrar`, `apagar-de-vez`, `mudar`, `pesagem`, `pesagens`, `escores/{id}`, `comida/{id}`, `racao`, `escore`, `agua`, `famacha`, `detalhe`, `animais`, `animais/media`, `guia`), `.../gado/reproducao` (+ `estacao`, `estacoes`, `diagnostico`, `exames`), `.../lotes/{loteId}/conta`, `.../gado/compra`, `.../lotes/{loteId}/comparar`, `.../gado/suplemento`, `.../lotes/{loteId}/venda`, `.../lotes/{loteId}/vendas`, `.../gado/vendas`, `.../lotes/{loteLeiteId}/leite` (+ `{lancamentoId}`), `.../leite`, `.../leite/vendas` (+ `nova`, `{vendaLeiteId}`) |
@@ -76,11 +76,14 @@ Situação em 12 de dezembro de 2026, branch `claude/kind-wright-lxy7aj` (a part
   Calendário/Histórico/Notificações, Custos, Manutenção, Melhorias, Autonomia, Simulador e Mercado, Confinamento, Crédito,
   Cadastro pelo CAR com o criar acesso, Consulta por CAR e pela localização, Área técnica, Painel de suporte), e a lista de telas do sem sinal
   (`GET .../sem-sinal`).
+- **Conferência final (12/12/2026):** cada tela do protótipo foi cruzada com as rotas daqui, ação por ação (os 344
+  `OnGet`/`OnPost` das 130 telas; as rotas daqui são 364). O Core, as migrations e o pipeline batem com o protótipo. A
+  última lacuna era o "O que você cria?" depois de entrar (`conta/criacao`), já feito. Não falta nada do back-end.
 - **Rotinas:** todas as rotinas em segundo plano do protótipo já estão em `Jobs/` (`Rotinas:Ligadas`, desligada por
   padrão e ligada em produção pelo `render.yaml`); ver a seção abaixo.
 - **Virada:** o `render.yaml` já liga as rotinas e traz o pipeline (`rebrota-recortes`, `rebrota-carga-sigmine`,
   `rebrota-job-satelite`); o que falta é à mão no Render (seção "Virada").
-- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 119 testes passando;
+- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 120 testes passando;
   `tests/Rebrota.Core.Tests` com 1534 passando (com o banco de teste ligado, nenhum pulado).
 - **Próxima a migrar:** nada do protótipo falta na API (telas, rotinas e pipeline). A virada já está preparada no
   `render.yaml`; faltam só os passos à mão da seção "Virada" (no fim), quando o rebrota-front estiver no ar.
@@ -143,6 +146,37 @@ Para retomar:
   precisa reler o acesso antes de mudar ou tirar de novo (o id antigo responde 404).
 - **Termo de uso:** o protótipo redirecionava para `/conta/termo`; aqui a rota responde 403 com "Aceite o termo de uso
   para continuar." (o front leva à tela do termo), e o aceite pede a versão lida: se o termo mudou nesse meio-tempo, 409.
+
+## Servidor do CAR instável (12/12/2026)
+
+O `geoserver.car.gov.br` (WFS do SICAR, usado no cadastro pelo CAR e na consulta) passou a derrubar a conexão logo
+depois de abrir, sem responder, também a partir de uma conexão comum no Brasil: não é bloqueio do Render nem defeito do
+Rebrota. Feito aqui (vale para o rebrota.app só depois da virada, porque hoje ele roda o protótipo):
+
+- O cliente do SICAR e o dos temas do CAR pedem de novo quando a conexão cai sem resposta: 3 tentativas ao todo
+  (`ConsultaCar:TentativasCar`), com pausa de 1 s e depois 2 s (`ConsultaCar:SegundosEntreTentativas`). Demora e erro
+  com resposta do servidor não se repetem.
+- Toda falha de fonte vai para o log (evento `FonteFalhou`), com o serviço, a tentativa e o motivo técnico; antes, o
+  motivo era descartado e o log do Render não mostrava nada.
+- As frases `foraDoAr` (cadastro) e `sicarForaDoAr` (consulta) dizem que o problema é no serviço do governo.
+
+Ideia avaliada: uma cópia dos imóveis do CAR no banco (perímetros dos estados com fazenda, como a carga do SIGMINE),
+para a busca por número e por GPS funcionar com o SICAR fora do ar.
+
+Medição da Bahia (12/12/2026). Com o SICAR fora, foi feita na cópia pública do `AREA_IMOVEL` em GeoParquet no Source
+Cooperative (`tristangruppwri/cadastral/brazil-car-area-imovel`, 8,45 milhões de imóveis do Brasil, dados de agosto de
+2026, sem licença publicada pelo SICAR):
+
+- 1.297.677 imóveis com código `BA-` (1.296.113 IRU, 903 AST, 661 PCT; 2.789 cancelados).
+- Desenhos: 388 MB em WKB (média de 299 bytes por imóvel, mediana 173, maior 412 KB).
+- Carregada uma amostra aleatória de 15.498 imóveis no PostGIS (código, tipo, cancelado, município, área e o desenho em
+  EPSG:4674, com chave no código e índice GiST): 539 bytes por imóvel com os índices. **Bahia inteira: cerca de 0,7 GB.**
+- Simplificar o desenho a ~1 m (`ST_SimplifyPreserveTopology` com 0,00001°) só baixa para 490 bytes (cerca de 0,64 GB).
+
+**Decidido (12/12/2026): não carregar cópia do CAR no banco.** Sem despesa e sem aumentar o banco (o Neon do protótipo
+já tem 441 MB). Com o SICAR fora, vale o que já existe: a frase diz que o problema é no serviço do governo, o celular
+guarda a busca (o número ou a localização) e busca de novo quando a tela abre, e a API tenta 3 vezes antes de desistir.
+Se um dia for preciso, a opção mais barata é carregar só os municípios atendidos (~1,7 MB por município da Bahia).
 
 ## Rotinas em segundo plano (todas em `Jobs/`, ligadas em produção pelo `render.yaml`)
 

@@ -21,3 +21,6 @@ public sealed record SalvarPreferenciasCommand(bool TemaEscuro, bool Notificacoe
 
 /// <summary>"Li e aceito" o termo na versão mostrada (outra versão: 409, o termo mudou).</summary>
 public sealed record AceitarTermoCommand(string? Versao) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>A resposta de "O que você cria?" (códigos do banco; nenhum válido: erro no campo <c>cria</c>).</summary>
+public sealed record ResponderCriaCommand(IReadOnlyList<string>? Cria) : IRequest<BaseResult<AvisoDto>>;
