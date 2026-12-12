@@ -161,8 +161,20 @@ Rebrota. Feito aqui (vale para o rebrota.app só depois da virada, porque hoje e
 - As frases `foraDoAr` (cadastro) e `sicarForaDoAr` (consulta) dizem que o problema é no serviço do governo.
 
 Próximo passo combinado: uma cópia dos imóveis do CAR no banco (perímetros dos estados com fazenda, como a carga do
-SIGMINE), para a busca por número e por GPS funcionar com o SICAR fora do ar. Primeiro, medir o tamanho da camada da
-Bahia (`sicar:sicar_imoveis_ba`) para ver o custo no Neon.
+SIGMINE), para a busca por número e por GPS funcionar com o SICAR fora do ar.
+
+Medição da Bahia (12/12/2026). Com o SICAR fora, foi feita na cópia pública do `AREA_IMOVEL` em GeoParquet no Source
+Cooperative (`tristangruppwri/cadastral/brazil-car-area-imovel`, 8,45 milhões de imóveis do Brasil, dados de agosto de
+2026, sem licença publicada pelo SICAR):
+
+- 1.297.677 imóveis com código `BA-` (1.296.113 IRU, 903 AST, 661 PCT; 2.789 cancelados).
+- Desenhos: 388 MB em WKB (média de 299 bytes por imóvel, mediana 173, maior 412 KB).
+- Carregada uma amostra aleatória de 15.498 imóveis no PostGIS (código, tipo, cancelado, município, área e o desenho em
+  EPSG:4674, com chave no código e índice GiST): 539 bytes por imóvel com os índices. **Bahia inteira: cerca de 0,7 GB.**
+- Simplificar o desenho a ~1 m (`ST_SimplifyPreserveTopology` com 0,00001°) só baixa para 490 bytes (cerca de 0,64 GB).
+
+A decidir: o custo de ~0,7 GB no plano do Neon, de onde carregar (o WFS do SICAR, quando estiver no ar, em páginas, ou o
+arquivo do portal por estado, que pede captcha; a cópia de terceiros não tem licença) e de quanto em quanto tempo.
 
 ## Rotinas em segundo plano (todas em `Jobs/`, ligadas em produção pelo `render.yaml`)
 
