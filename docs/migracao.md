@@ -61,7 +61,7 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 | 11 | Manutenção, Melhorias | 7 | **Feito**. Manutenção: as estruturas no mapa (contorno, desenhos, ponto com a situação) e na lista, totais por tipo, cocho que não dá para todos; cadastrar (compra opcional para quem vê dinheiro, com a despesa parecida: `escolhaCompra`/`parecida`; ponto fora da fazenda: campo `ponto`); a ficha (situação, histórico com foto, medidas, compras, cocho do pasto, água da fonte, levar para outro pasto); problema/reparo/revisão com foto (`multipart`; custo já nas despesas: `outroGasto`; o vaqueiro não lança nem vê valor), água, medidas, levar, excluir registro, tirar da lista; equipamentos. Melhorias: a lista (linha e dinheiro em palavras; o vaqueiro sem valores), planejar (a limpeza com a represa e o nome dela), a ficha (o mapa para o editor com as peças em GeoJSON, os modelos, a versão do desenho; medidas, material, orçamento, gastos, fotos), o desenho com a `versao` (409 se outra pessoa gravou), a situação, o orçamento (tela de dinheiro), as fotos (`multipart`), levar a pronta para a manutenção e arquivar (a arquivada só volta: o resto responde 409) | `.../{fazendaId}/manutencao` (+ `nova`, `equipamentos`, `equipamentos/{equipamentoId}`, `.../lista`, `{estruturaId}`, `{estruturaId}/ocorrencias`, `.../ocorrencias/{ocorrenciaId}`, `.../foto`, `{estruturaId}/agua`, `/medidas`, `/mudancas`, `/tirar`); `.../melhorias` (+ `nova`, `{melhoriaId}`, `/desenho`, `/situacao`, `/itens`, `/itens/{itemId}`, `/fotos`, `/fotos/{fotoDaObraId}`, `/manutencao`, `/arquivo`) |
 | 12 | Autonomia, Simulador, Mercado | 4 | **Feito**. Autonomia: as frases do cartão, os complementos que acabam antes, o que falta lançar, as secas longas (com o link do simulador para quem grava e vê dinheiro), "e se a chuva demorar", o balanço por fonte com a faixa, "se uma fonte secar" e as últimas contas. Lotação: a conta até a data (`?ate`), as frases (resposta e selo, falta, só pasto, dias, quem sai primeiro, avisos, reservas, como funciona), o capim de cada pasto (sem medida primeiro, com o `medidaId`), gravar a medida com `envio` e tirar. Simulador (dinheiro): as premissas com os mesmos nomes do endereço do protótipo (`h`, `vLote`, `cTipo`, `tItem`, `sLote`, `chuva`, `pFonte`, `foco`...), o preço da praça nos campos vazios, antes/depois, o dinheiro para atravessar, o "Fiz isso" de cada mudança, a `consulta` e os cenários guardados. Mercado (dinheiro): o cartão do preço, o resumo com o link, os lotes de corte (venda, bolsa do mês, comparador), a bolsa, o histórico com o gráfico, o boi magro, as outras praças e os avisos da pessoa (só o dono e a equipe; o suporte recebe 404). Os clientes do mercado (SEAGRI, B3, AgroDoc) entram com `AddHttpClient` em `AddMercado`, e a `RotinaDeCotacoes` foi para `Jobs/` (desligada até a virada) | `.../{fazendaId}/autonomia`; `.../lotacao` (`?ate`; + `medidas`, `medidas/{medidaId}`); `.../simulador` (+ `cenarios`, `cenarios/{cenarioId}`); `.../mercado` (+ `avisos`: POST pede, DELETE para) |
 | 13 | Confinamento | 11 | **Feito**: a tela (currais com capacidade, gado e água; as engordas no curral com o dia, a etapa e o trato de hoje, todos veem; as planejadas com o resumo, só quem vê dinheiro), o curral (novo, corrigir com a `versao` e 409, excluir; com gado: 409), os números da fazenda (`editar` com o histórico; mudar com motivo, voltar ao do sistema), os alimentos (do catálogo, cadastrar, corrigir com a `versao`, excluir; o excluído só para consulta, 409 ao gravar; preço do quilo e excluir preço), a dieta (`p{id}` no endereço, como no protótipo) e a engorda: planejar (a dieta final vai em `partes`, id do alimento → parte; o que impede vem no campo `dieta`; as fases da adaptação saem dela), corrigir a planejada com a `versao`, excluir; o plano (resumo, cocho, conta do técnico, peso do lote, carência, como foi, alertas, entrada do lote) com o preço da arroba oferecido e a entrada do lote; começar; o trato do dia (o vaqueiro também lança; as frases de cada leitura vêm prontas em `sugestoes`, para funcionar sem sinal) e "Vender, segurar ou confinar?" (`ComparacaoDto`) | `.../{fazendaId}/confinamento`; `.../currais` (+ `novo`, `{curralId}`); `.../numeros` (`?editar`; + `{chave}`); `.../alimentos` (+ `catalogo`, `novo`, `{alimentoId}`, `{alimentoId}/precos`, `.../precos/{precoId}`); `.../dieta`; `.../engordas` (+ `nova`, `{cicloId}`, `{cicloId}/editar`, `preco`, `entrada`, `comecar`, `hoje?data`, `tratos`, `comparar?lote`) |
-| 14 | Crédito (no banco, CAR, dados) | 3 | A fazer | |
+| 14 | Crédito (no banco, CAR, dados) | 3 | **Feito**: as três partes da tela numa resposta só (o guia filtrado por `perfil` e `objetivo`, a lista "Já tenho" / "Não preciso", os relatórios do CAR aceitos, o conteúdo do arquivo de frases em `textos`, os links das três partes do front), marcar e desmarcar documento, deixar um agente de crédito ver os dados e tirar (só o dono ou o suporte: `SoDono`), o relatório do CAR aceito (mapa em `JsonNode`; tirar da fazenda) e as aberturas do agente; no sino (`api/v1/notificacoes`), responder ao relatório do CAR e ao pedido de dados (de outra pessoa: 404; já respondido: 409) | `.../{fazendaId}/credito` (`?perfil&objetivo`; + `documentos/{documento}`, `autorizacoes`, `autorizacoes/{autorizacaoId}`, `dados/{autorizacaoId}`, `car/{envioId}`); `api/v1/notificacoes/car/{envioId}` (+ `aceitar`, `recusar`), `api/v1/notificacoes/dados/{pedidoId}` (+ `aceitar`, `recusar`) |
 | 15 | Cadastro pelo CAR | 3 | A fazer | |
 | 16 | Consulta por CAR e pela localização (técnico e agente de crédito) | 5 | A fazer (política própria, como o `FiltroConsulta`) | |
 | 17 | Área técnica (`Admin`) | 13 | A fazer (política `admin`) | |
@@ -72,15 +72,13 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 
 Situação em 12 de dezembro de 2026, branch `claude/kind-wright-lxy7aj` (a partir do main com o PR 1):
 
-- **Feito:** as áreas 0 a 13 da tabela (Conta básica, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
-  Calendário/Histórico/Notificações, Custos, Manutenção, Melhorias, Autonomia, Simulador e Mercado, Confinamento).
-- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 90 testes passando;
+- **Feito:** as áreas 0 a 14 da tabela (Conta básica, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
+  Calendário/Histórico/Notificações, Custos, Manutenção, Melhorias, Autonomia, Simulador e Mercado, Confinamento, Crédito).
+- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 93 testes passando;
   `tests/Rebrota.Core.Tests` com 1534 passando (com o banco de teste ligado, nenhum pulado).
-- **Próxima a migrar:** 14 (Crédito: `Pages/Credito` e as respostas do produtor ao relatório do CAR e ao pedido de
-  dados, abaixo). Depois seguir a tabela: Cadastro pelo CAR, Consulta, Admin e Suporte.
+- **Próxima a migrar:** 15 (Cadastro pelo CAR, `Pages/Fazenda/Car*` ou onde estiver no protótipo; registra os clientes
+  do CAR com o `AddHttpClient`). Depois seguir a tabela: Consulta, Admin e Suporte.
   Também faltam, na Conta, criar acesso, preferências e o termo de uso; e as rotinas e os `HttpClient` (abaixo).
-- **Ficou para o Crédito (14) e a Consulta (16):** responder ao relatório do CAR (`/notificacoes/car/{envio}`) e ao
-  pedido de dados (`/notificacoes/dados/{pedido}`); o sino já lista os dois com o link.
 
 Para retomar:
 
@@ -107,11 +105,13 @@ Para retomar:
 - **Trilhas que o protótipo não nomeava** (caíam em "gravou em /Pagina"): aqui ganharam um texto próprio, no mesmo
   estilo ("lançou um registro de saúde"; nos gastos, "lançou ou corrigiu uma ida à fazenda", "salvou ou corrigiu um
   caminho da ida à fazenda"; na área 12, "mediu o capim de um pasto", "guardou um cenário do simulador", "pediu os
-  avisos do mercado"...).
+  avisos do mercado"...; no crédito, "marcou um documento do crédito" e "desmarcou um documento do crédito").
 - **Tela que o protótipo desviava com aviso** (abrir o formulário de uma engorda que já começou, começar a que já
   começou, comparar a que não está planejada) responde 409 com a frase do aviso. O trato do dia de uma engorda que não
   está em andamento responde 200 com `semTrato` (a frase) e `trato` nulo, porque o vaqueiro chega nele pela lista do
-  confinamento. A entrada do lote fora de andamento também é 409 (o protótipo só avisava "Não salvou").
+  confinamento. A entrada do lote fora de andamento também é 409 (o protótipo só avisava "Não salvou"). No sino, a
+  resposta a um relatório do CAR ou pedido de dados já respondido é 409 com a frase "já respondido" (o protótipo voltava
+  para os avisos com ela).
 - **Dieta final da engorda com o que impede:** o protótipo mostrava a lista abaixo dos alimentos; aqui ela vem no campo
   `dieta` dos erros, numa frase só.
 

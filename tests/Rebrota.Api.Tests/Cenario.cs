@@ -63,6 +63,10 @@ public sealed class Cenario
     public required long Alimento { get; init; }
     /// <summary>Uma engorda planejada dos garrotes no curral da sede: entra hoje com 280 kg, sai com 400 kg, só milho na terminação.</summary>
     public required Guid Engorda { get; init; }
+    /// <summary>Um relatório do CAR que um técnico mandou ao dono, aceito nesta fazenda.</summary>
+    public required long RelatorioCar { get; init; }
+    /// <summary>Um agente de crédito que o dono deixou ver os dados da fazenda (as partes de sempre, por 90 dias).</summary>
+    public required long AutorizacaoDados { get; init; }
     public required DateOnly Hoje { get; init; }
 
     public static async Task<Cenario> MontarAsync(ApiDeTeste api)
@@ -142,13 +146,26 @@ public sealed class Cenario
                     null, null, null, null),
                 [new FaseDoCiclo(FaseDieta.Terminacao, null, [new ItemDaFase(alimento, 100)])], dono)).Id
             ?? throw new InvalidOperationException("Engorda não entrou.");
+        var (tecnico, _) = await api.PessoaAsync(Perfil.Tecnico);
+        var (agente, _) = await api.PessoaAsync(Perfil.Credito);
+        var consulta = await new RepositorioConsultaCar(api.Fabrica).GravarAsync(tecnico,
+            new ImovelSicar("BA-2917706-1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D", "AT", null, 25, "Jacobina", 2917706, 0.4m, "IRU", null, null,
+                """{"type":"Polygon","coordinates":[[[-40.0,-12.0],[-39.99,-12.0],[-39.99,-11.99],[-40.0,-11.99],[-40.0,-12.0]]]}""", "{}"),
+            Bioma.Caatinga, new SituacoesConsulta(SituacaoFonte.Ok, SituacaoFonte.Ok, SituacaoFonte.Ok, SituacaoFonte.Ok, SituacaoFonte.Ok, 2019), [], [],
+            new ComplementoConsulta());
+        var envios = new RepositorioEnvioCar(api.Fabrica);
+        await envios.EnviarAsync(consulta, tecnico, Guid.NewGuid(), dono, null);
+        var relatorioCar = (await envios.DaConsultaAsync(consulta)).Single().Id;
+        if (!await envios.AceitarAsync(relatorioCar, dono, fazenda)) throw new InvalidOperationException("Relatório do CAR não foi aceito.");
+        var autorizacao = await new RepositorioAutorizacaoDados(api.Fabrica).AutorizarAsync(dono, fazenda, agente, ServicoAutorizacaoDados.PartesPadrao,
+            ServicoAutorizacaoDados.ValidaAte(hoje), Guid.NewGuid());
         return new Cenario
         {
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
             Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio, Compra = compra, Reserva = reserva, Protocolo = protocolo,
             Custo = custo, Despesa = despesa, Ida = ida, Caminho = caminho.Id, Estrutura = estrutura,
             Ocorrencia = ocorrencia, Equipamento = equipamento, Melhoria = melhoria,
-            FotoDaObra = fotoDaObra, Curral = curral, Alimento = alimento, Engorda = engorda, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
+            FotoDaObra = fotoDaObra, Curral = curral, Alimento = alimento, Engorda = engorda, RelatorioCar = relatorioCar, AutorizacaoDados = autorizacao, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
 
@@ -183,6 +200,9 @@ public sealed class Cenario
         "fotoDaObraId" => FotoDaObra.ToString(CultureInfo.InvariantCulture),
         "curralId" => Curral.ToString(),
         "cicloId" => Engorda.ToString(),
+        "envioId" => RelatorioCar.ToString(CultureInfo.InvariantCulture),
+        "autorizacaoId" => AutorizacaoDados.ToString(CultureInfo.InvariantCulture),
+        "documento" => "car",
         "alimentoId" => Alimento.ToString(CultureInfo.InvariantCulture),
         "data" => Hoje.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
