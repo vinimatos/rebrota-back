@@ -191,6 +191,35 @@ public static class DependencyInjectionConfig
         return services;
     }
 
+    /// <summary>
+    /// As rotinas em segundo plano que vieram do protótipo (previsão do tempo, notificações do sino, limpeza do histórico
+    /// de acessos e das sessões da API, faixa normal). Os clientes da previsão ficam sempre registrados (a área técnica usa
+    /// a mesma configuração); as rotinas só ligam com <c>Rotinas:Ligadas</c>, pela mesma razão da de cotações: até a
+    /// virada, quem roda é o protótipo, e as duas aplicações não podem buscar e gravar em dobro.
+    /// </summary>
+    public static IServiceCollection AddRotinas(this IServiceCollection services, IConfiguration configuracao)
+    {
+        // Previsão do tempo (Open-Meteo), buscada uma vez por dia por fazenda
+        services.AddHttpClient(BuscaPrevisao.Cliente, cliente =>
+        {
+            cliente.Timeout = TimeSpan.FromSeconds(30);
+            cliente.DefaultRequestHeaders.UserAgent.ParseAdd("Rebrota/1.0");
+        });
+        // Segunda previsão: MET Norway (a do Yr), só com a identificação do app (Previsao:Contato), como os termos dele pedem
+        services.AddHttpClient(BuscaPrevisao.ClienteMet, cliente =>
+        {
+            cliente.Timeout = TimeSpan.FromSeconds(30);
+            if (BuscaPrevisao.IdentificacaoMet(configuracao) is { } identificacao)
+                cliente.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", identificacao);
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
+        if (!configuracao.GetValue("Rotinas:Ligadas", false)) return services;
+        services.AddHostedService<BuscaPrevisao>();
+        services.AddHostedService<GeradorDeNotificacoes>();
+        services.AddHostedService<LimpezaDeAcessos>();
+        services.AddHostedService<RecalculoDaFaixaNormal>();
+        return services;
+    }
+
     /// <summary>O tempo limite de verdade é o de cada pedido (na configuração da fonte); este é só o teto.</summary>
     /// <summary>
     /// As fontes públicas da consulta por CAR (SICAR, INPE, IBAMA, queimadas, MapBiomas Alerta, camadas do CAR, INCRA e

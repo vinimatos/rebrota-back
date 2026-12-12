@@ -75,10 +75,12 @@ Situação em 12 de dezembro de 2026, branch `claude/kind-wright-lxy7aj` (a part
 - **Feito:** todas as áreas da tabela, 0 a 18 (Conta, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
   Calendário/Histórico/Notificações, Custos, Manutenção, Melhorias, Autonomia, Simulador e Mercado, Confinamento, Crédito,
   Cadastro pelo CAR com o criar acesso, Consulta por CAR e pela localização, Área técnica, Painel de suporte).
-- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 115 testes passando;
+- **Rotinas:** todas as rotinas em segundo plano do protótipo já estão em `Jobs/`, desligadas até a virada
+  (`Rotinas:Ligadas`); ver a seção abaixo.
+- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 118 testes passando;
   `tests/Rebrota.Core.Tests` com 1534 passando (com o banco de teste ligado, nenhum pulado).
-- **Próxima a migrar:** as telas estão todas na API. Falta trazer as rotinas em segundo plano (abaixo) para `Jobs/`,
-  ligadas só por `Rotinas:Ligadas` (a de cotações já está), e depois a virada.
+- **Próxima a migrar:** nada do protótipo falta na API (telas e rotinas). O próximo passo é a virada (seção no fim),
+  quando o rebrota-front estiver no ar: ligar as rotinas aqui e desligar lá, trazer o pipeline e arquivar o protótipo.
 
 Para retomar:
 
@@ -139,25 +141,34 @@ Para retomar:
 - **Termo de uso:** o protótipo redirecionava para `/conta/termo`; aqui a rota responde 403 com "Aceite o termo de uso
   para continuar." (o front leva à tela do termo), e o aceite pede a versão lida: se o termo mudou nesse meio-tempo, 409.
 
-## Rotinas em segundo plano (ainda no protótipo)
+## Rotinas em segundo plano (todas em `Jobs/`, desligadas até a virada)
 
-Estas rodam hoje dentro do protótipo (`BackgroundService`). Vêm para cá, em `Jobs/` (como no ClinicCloud), na virada;
-até lá, **só uma das duas aplicações** pode rodá-las, para não buscar e gravar em dobro.
+Estas rodam hoje dentro do protótipo (`BackgroundService`). Já estão aqui, em `Jobs/` (como no ClinicCloud), iguais às
+de lá, mas **só uma das duas aplicações** pode rodá-las, para não buscar e gravar em dobro. Por isso todas são
+registradas só com `Rotinas:Ligadas = true` (o padrão é `false`, no `appsettings.json`). Na virada, ligar aqui
+(variável `Rotinas__Ligadas=true`) e desligar lá.
 
-- `BuscaPrevisao` (previsão do tempo, Open-Meteo e MET Norway)
-- `RotinaDeCotacoes` (SEAGRI-BA, B3, AgroDoc): **já em `Jobs/`**, registrada só com `Rotinas:Ligadas = true`
-  (o padrão é `false`, no `appsettings.json`). Na virada, ligar aqui (variável `Rotinas__Ligadas=true`) e desligar lá.
-- `GeradorDeNotificacoes` (sino)
-- `LimpezaDeAcessos` (histórico com mais de 6 meses; incluir aqui a `sessao_api` vencida)
-- `RecalculoDaFaixaNormal` (depois do job do satélite)
+- `RotinaDeCotacoes` (SEAGRI-BA, B3, AgroDoc), registrada em `AddMercado`.
+- `BuscaPrevisao` (previsão do tempo de 16 dias pela Open-Meteo, a sazonal uma vez por semana e a do MET Norway a cada
+  6 horas, só com `Previsao:Contato`). Continua valendo `Previsao:Ligada` (padrão `true`), como no protótipo, e as
+  chaves `Previsao:Url`, `Previsao:UrlSazonal`, `Previsao:UrlMet` e `Previsao:MetLigada`. Os dois clientes nomeados
+  (`open-meteo` e `met-norway`) ficam sempre registrados.
+- `GeradorDeNotificacoes` (sino, de hora em hora: o que mudou na fazenda e os avisos do mercado de quem pediu).
+- `LimpezaDeAcessos` (uma vez por dia: o histórico de acessos com mais de 6 meses e, aqui, também a `sessao_api`
+  vencida há mais de 6 meses, com `RepositorioSessoesApi.ApagarVencidasAsync`).
+- `RecalculoDaFaixaNormal` (a cada 15 minutos, depois do job do satélite, e na virada do ano).
+
+As quatro últimas são registradas em `AddRotinas` (`DependencyInjectionConfig`). Cada uma tem um método público com uma
+rodada (`BuscarAsync`, `GerarAsync`, `LimparAsync`, `RecalcularAsync`), que os testes (`RotinasApiTestes`) chamam à mão.
 
 Os clientes das fontes públicas estão no Core. Os do mercado (SEAGRI, B3, AgroDoc) já estão registrados com o
 `AddHttpClient` (`AddMercado`, em `DependencyInjectionConfig`), e os do CAR (`ClientesConsultaCar.cs`, com a
-`ConsultaPorCar`, a `ConsultaPorLocal` e o `LimiteCadastro`) em `AddConsultaCar`. As rotinas que entrarem em `Jobs/` usam a mesma chave `Rotinas:Ligadas`.
+`ConsultaPorCar`, a `ConsultaPorLocal` e o `LimiteCadastro`) em `AddConsultaCar`.
 
 ## Virada (quando o front estiver no ar)
 
-1. Ligar as rotinas aqui e desligar no protótipo.
+1. Ligar as rotinas aqui (`Rotinas__Ligadas=true`) e desligar no protótipo (lá elas não têm chave: tirar os
+   `AddHostedService` do `Program.cs` dele, ou `Previsao__Ligada=false` só para a previsão).
 2. Trazer os serviços do pipeline (`pasto-recortes`, `pasto-carga-sigmine`, `pasto-job-satelite`) para o
    `render.yaml` deste repositório, com `ConnectionStrings__Rebrota`, e tirar do blueprint do protótipo.
 3. Arquivar o `pasto-satelite`.

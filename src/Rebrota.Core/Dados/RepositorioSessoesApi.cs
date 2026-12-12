@@ -115,6 +115,17 @@ public sealed class RepositorioSessoesApi(FabricaConexao fabrica)
             """, new { usuarioId, agora }, cancellationToken: cancelamento));
     }
 
+    /// <summary>
+    /// Apaga as sessões vencidas há mais de 6 meses (como o histórico de acessos); devolve quantas saíram. Um token tão
+    /// antigo já é recusado pelo prazo, então apagar não abre brecha para reuso.
+    /// </summary>
+    public async Task<int> ApagarVencidasAsync(CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return await conexao.ExecuteAsync(new CommandDefinition(
+            "DELETE FROM sessao_api WHERE expira_em < now() - interval '6 months'", cancellationToken: cancelamento));
+    }
+
     private static Task<int> EncerrarFamiliaAsync(System.Data.IDbConnection conexao, System.Data.IDbTransaction transacao, Guid familia,
         DateTimeOffset agora, CancellationToken cancelamento) =>
         conexao.ExecuteAsync(new CommandDefinition(
