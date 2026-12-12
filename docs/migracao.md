@@ -59,7 +59,7 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 | 9 | Calendário, Histórico, Notificações | 6 | **Feito**: o calendário da seca (etapas com as datas da chuva da fazenda, fontes e a tela de cada etapa; água salobra), o histórico do clima (anos, ano e mês, números do período, notas do clima da região, gráfico em lista em vez do JSON do protótipo, ano a ano, média anual, chuvas fortes e o resumo), as atividades (período, categoria e tipo pelo código do banco, 40 por página, ganhos entre pesagens) e o sino (novas e vistas dos últimos 30 dias, relatórios do CAR e pedidos de dados esperando, a fazenda do menu de quem tem uma só; abrir devolve a tela, só caminho do próprio sistema; marcar todas). Responder ao relatório do CAR (`/notificacoes/car/{envio}`) e ao pedido de dados (`/notificacoes/dados/{pedido}`) fica com o Crédito (14) e a Consulta (16), que montam essas telas | `.../{fazendaId}/calendario`, `.../historico` (`?ano&mes`), `.../historico/atividades` (`?periodo&categoria&tipo&pagina`); `api/v1/notificacoes`, `.../{notificacaoId}/abrir`, `.../vistas` (sem `[AcessoFazenda]`: cada pessoa vê só as dela) |
 | 10 | Custos | 8 | **Feito**: a aba Gastos (o mês e os vizinhos, custo fixo por tipo, a parte de cada lote pelo peso com as idas, despesas, ração e idas com os km, gasto total, os gastos do mês com a tela de cada um), os custos fixos (filtro por tipo e situação, 20 por página, 30 últimas correções; lançar com `envio`, corrigir com a `versao` e 409, parar, excluir), as despesas (filtro por tipo, lote ou "fazenda", mês e excluídas, com a soma; nova com o que vem de outra tela; diárias; antes de lançar confere o gasto já nas contas, campo `outroGasto`, e a compra parecida da estrutura, campos `escolhaCompra` e `parecida`), a ida à fazenda (caminho mais usado e como foi a última, sugestões de consumo e preço do litro por jeito, municípios; salvar o caminho digitado), os caminhos (salvar, corrigir, tirar e voltar à lista) e o relatório do ano com a planilha CSV. Depois de gravar, o `link` do aviso é a tela para onde o protótipo voltava | `.../{fazendaId}/custos` (`?mes&lote`), `.../fixos` (+ `novo`, `{custoId}`, `{custoId}/parar`), `.../despesas` (+ `nova`, `{despesaId}`), `.../deslocamento` (+ `nova`, `{idaId}`), `.../caminhos` (+ `{caminhoId}`, `{caminhoId}/lista`), `.../relatorio` (+ `planilha`) |
 | 11 | Manutenção, Melhorias | 7 | **Feito**. Manutenção: as estruturas no mapa (contorno, desenhos, ponto com a situação) e na lista, totais por tipo, cocho que não dá para todos; cadastrar (compra opcional para quem vê dinheiro, com a despesa parecida: `escolhaCompra`/`parecida`; ponto fora da fazenda: campo `ponto`); a ficha (situação, histórico com foto, medidas, compras, cocho do pasto, água da fonte, levar para outro pasto); problema/reparo/revisão com foto (`multipart`; custo já nas despesas: `outroGasto`; o vaqueiro não lança nem vê valor), água, medidas, levar, excluir registro, tirar da lista; equipamentos. Melhorias: a lista (linha e dinheiro em palavras; o vaqueiro sem valores), planejar (a limpeza com a represa e o nome dela), a ficha (o mapa para o editor com as peças em GeoJSON, os modelos, a versão do desenho; medidas, material, orçamento, gastos, fotos), o desenho com a `versao` (409 se outra pessoa gravou), a situação, o orçamento (tela de dinheiro), as fotos (`multipart`), levar a pronta para a manutenção e arquivar (a arquivada só volta: o resto responde 409) | `.../{fazendaId}/manutencao` (+ `nova`, `equipamentos`, `equipamentos/{equipamentoId}`, `.../lista`, `{estruturaId}`, `{estruturaId}/ocorrencias`, `.../ocorrencias/{ocorrenciaId}`, `.../foto`, `{estruturaId}/agua`, `/medidas`, `/mudancas`, `/tirar`); `.../melhorias` (+ `nova`, `{melhoriaId}`, `/desenho`, `/situacao`, `/itens`, `/itens/{itemId}`, `/fotos`, `/fotos/{fotoDaObraId}`, `/manutencao`, `/arquivo`) |
-| 12 | Autonomia, Simulador, Mercado | 4 | A fazer | |
+| 12 | Autonomia, Simulador, Mercado | 4 | **Feito**. Autonomia: as frases do cartão, os complementos que acabam antes, o que falta lançar, as secas longas (com o link do simulador para quem grava e vê dinheiro), "e se a chuva demorar", o balanço por fonte com a faixa, "se uma fonte secar" e as últimas contas. Lotação: a conta até a data (`?ate`), as frases (resposta e selo, falta, só pasto, dias, quem sai primeiro, avisos, reservas, como funciona), o capim de cada pasto (sem medida primeiro, com o `medidaId`), gravar a medida com `envio` e tirar. Simulador (dinheiro): as premissas com os mesmos nomes do endereço do protótipo (`h`, `vLote`, `cTipo`, `tItem`, `sLote`, `chuva`, `pFonte`, `foco`...), o preço da praça nos campos vazios, antes/depois, o dinheiro para atravessar, o "Fiz isso" de cada mudança, a `consulta` e os cenários guardados. Mercado (dinheiro): o cartão do preço, o resumo com o link, os lotes de corte (venda, bolsa do mês, comparador), a bolsa, o histórico com o gráfico, o boi magro, as outras praças e os avisos da pessoa (só o dono e a equipe; o suporte recebe 404). Os clientes do mercado (SEAGRI, B3, AgroDoc) entram com `AddHttpClient` em `AddMercado`, e a `RotinaDeCotacoes` foi para `Jobs/` (desligada até a virada) | `.../{fazendaId}/autonomia`; `.../lotacao` (`?ate`; + `medidas`, `medidas/{medidaId}`); `.../simulador` (+ `cenarios`, `cenarios/{cenarioId}`); `.../mercado` (+ `avisos`: POST pede, DELETE para) |
 | 13 | Confinamento | 11 | A fazer | |
 | 14 | Crédito (no banco, CAR, dados) | 3 | A fazer | |
 | 15 | Cadastro pelo CAR | 3 | A fazer | |
@@ -72,13 +72,13 @@ Ordem sugerida: primeiro o que o produtor usa no campo (o app), depois a gestão
 
 Situação em 11 de dezembro de 2026, branch `claude/kind-wright-lxy7aj` (a partir do main com o PR 1):
 
-- **Feito:** as áreas 0 a 11 da tabela (Conta básica, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
-  Calendário/Histórico/Notificações, Custos, Manutenção e Melhorias).
-- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 82 testes passando;
+- **Feito:** as áreas 0 a 12 da tabela (Conta básica, Fazenda, Área, Gado, Animal, Chuva, Saúde, Estoque, Manejo,
+  Calendário/Histórico/Notificações, Custos, Manutenção, Melhorias, Autonomia, Simulador e Mercado).
+- **Testes:** `dotnet build Rebrota.slnx` sem avisos; `tests/Rebrota.Api.Tests` com 85 testes passando;
   `tests/Rebrota.Core.Tests` com 1534 passando (com o banco de teste ligado, nenhum pulado).
-- **Próxima área:** 12 (Autonomia, Simulador e Mercado: `Pages/Autonomia`, `Pages/Simulador`, `Pages/Mercado` do
-  protótipo; o cliente HTTP do mercado entra com `AddHttpClient` junto). Depois seguir a tabela: Confinamento, Crédito,
-  Cadastro pelo CAR, Consulta, Admin e Suporte.
+- **Próxima área:** 13 (Confinamento: as 11 telas de `Pages/Confinamento` do protótipo; `Numeros`, os alimentos, a
+  dieta, as engordas planejadas, o começo da engorda e o comparador são telas de dinheiro, ver `FiltroEquipe`). Depois
+  seguir a tabela: Crédito, Cadastro pelo CAR, Consulta, Admin e Suporte.
   Também faltam, na Conta, criar acesso, preferências e o termo de uso; e as rotinas e os `HttpClient` (abaixo).
 - **Ficou para o Crédito (14) e a Consulta (16):** responder ao relatório do CAR (`/notificacoes/car/{envio}`) e ao
   pedido de dados (`/notificacoes/dados/{pedido}`); o sino já lista os dois com o link.
@@ -107,7 +107,8 @@ Para retomar:
   (migration nova) ou recusar com 409.
 - **Trilhas que o protótipo não nomeava** (caíam em "gravou em /Pagina"): aqui ganharam um texto próprio, no mesmo
   estilo ("lançou um registro de saúde"; nos gastos, "lançou ou corrigiu uma ida à fazenda", "salvou ou corrigiu um
-  caminho da ida à fazenda"...).
+  caminho da ida à fazenda"; na área 12, "mediu o capim de um pasto", "guardou um cenário do simulador", "pediu os
+  avisos do mercado"...).
 
 ## Rotinas em segundo plano (ainda no protótipo)
 
@@ -115,13 +116,15 @@ Estas rodam hoje dentro do protótipo (`BackgroundService`). Vêm para cá, em `
 até lá, **só uma das duas aplicações** pode rodá-las, para não buscar e gravar em dobro.
 
 - `BuscaPrevisao` (previsão do tempo, Open-Meteo e MET Norway)
-- `RotinaDeCotacoes` (SEAGRI-BA, B3, AgroDoc)
+- `RotinaDeCotacoes` (SEAGRI-BA, B3, AgroDoc): **já em `Jobs/`**, registrada só com `Rotinas:Ligadas = true`
+  (o padrão é `false`, no `appsettings.json`). Na virada, ligar aqui (variável `Rotinas__Ligadas=true`) e desligar lá.
 - `GeradorDeNotificacoes` (sino)
 - `LimpezaDeAcessos` (histórico com mais de 6 meses; incluir aqui a `sessao_api` vencida)
 - `RecalculoDaFaixaNormal` (depois do job do satélite)
 
-Os clientes das fontes públicas (`ClientesConsultaCar.cs` e os do mercado) já estão no Core; falta registrá-los com o
-`AddHttpClient` junto com a área que os usa.
+Os clientes das fontes públicas estão no Core. Os do mercado (SEAGRI, B3, AgroDoc) já estão registrados com o
+`AddHttpClient` (`AddMercado`, em `DependencyInjectionConfig`); os do CAR (`ClientesConsultaCar.cs`) entram com a
+Consulta (16) e o Cadastro pelo CAR (15). As rotinas que entrarem em `Jobs/` usam a mesma chave `Rotinas:Ligadas`.
 
 ## Virada (quando o front estiver no ar)
 

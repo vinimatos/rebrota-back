@@ -20,4 +20,13 @@ public static partial class Logs
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Token de renovação reusado (usuário {Usuario}): todas as sessões daquela entrada foram encerradas.")]
     public static partial void RenovacaoReusada(this ILogger logger, Guid? usuario);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Cotações ({Fonte}): {Lidas} lidas, {Novas} novas, a mais nova de {Ultima}.")]
+    public static partial void CotacoesBuscadas(this ILogger logger, string fonte, int lidas, int novas, DateOnly? ultima);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Cotações ({Fonte}) fora do ar ({Motivo}); {Novas} novas gravadas antes da falha. Tenta de novo mais tarde.")]
+    public static partial void CotacoesForaDoAr(this ILogger logger, string fonte, string motivo, int novas);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível buscar as cotações ({Fonte}); tenta de novo na próxima rodada.")]
+    public static partial void CotacoesFalharam(this ILogger logger, string fonte, Exception erro);
 }

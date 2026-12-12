@@ -33,6 +33,7 @@ builder.Services
     .AddRepositorios()
     .AddRegrasDoCore(builder.Configuration)
     .AddAplicacao()
+    .AddMercado(builder.Configuration)
     .AddAutenticacao(builder.Configuration)
     .AddRateLimitConfig(builder.Configuration)
     .AddSwaggerConfig();

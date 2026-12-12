@@ -4,6 +4,7 @@ using Rebrota.Api.Application.Authorization;
 using Rebrota.Api.Handlers.CommandHandlers;
 using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Infrastructure.Seguranca;
+using Rebrota.Api.Jobs;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
 using Rebrota.Core.Servicos;
@@ -169,5 +170,30 @@ public static class DependencyInjectionConfig
             services.AddScoped(tipo);
         services.AddScoped<ComparacaoDaFazenda>();
         return services;
+    }
+
+    /// <summary>
+    /// O mercado do boi: os clientes das fontes públicas (SEAGRI-BA, Boletim Diário da B3 e AgroDoc AI) e as buscas que
+    /// gravam as cotações. A rotina do dia (<see cref="RotinaDeCotacoes"/>) só liga com <c>Rotinas:Ligadas</c>: até a
+    /// virada, quem busca é o protótipo, e as duas aplicações não podem buscar e gravar em dobro.
+    /// </summary>
+    public static IServiceCollection AddMercado(this IServiceCollection services, IConfiguration configuracao)
+    {
+        services.AddHttpClient<IClienteSeagri, ClienteSeagri>(ClienteDasFontes);
+        services.AddHttpClient<IClienteB3, ClienteB3>(ClienteDasFontes);
+        services.AddHttpClient<IClienteAgroDoc, ClienteAgroDoc>(ClienteDasFontes);
+        services.AddScoped<BuscaDeCotacoes>();
+        services.AddScoped<BuscaDoBoiNaBolsa>();
+        services.AddScoped<BuscaDaAgroDoc>();
+        if (configuracao.GetValue("Rotinas:Ligadas", false))
+            services.AddHostedService<RotinaDeCotacoes>();
+        return services;
+    }
+
+    /// <summary>O tempo limite de verdade é o de cada pedido (na configuração da fonte); este é só o teto.</summary>
+    private static void ClienteDasFontes(HttpClient http)
+    {
+        http.Timeout = TimeSpan.FromSeconds(60);
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Rebrota/1.0");
     }
 }
