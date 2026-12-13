@@ -37,12 +37,12 @@ public sealed class EmailBrevo(HttpClient http, IOptions<ConfiguracaoEmail> opco
             pedido.Headers.Accept.ParseAdd("application/json");
             using var resposta = await http.SendAsync(pedido, limite.Token);
             if (resposta.IsSuccessStatusCode) return true;
-            logger.EmailRecusado(ModelosDeEmail.Mascarar(mensagem.Para), (int)resposta.StatusCode);
+            if (logger.IsEnabled(LogLevel.Warning)) logger.EmailRecusado(ModelosDeEmail.Mascarar(mensagem.Para), (int)resposta.StatusCode);
             return false;
         }
         catch (Exception erro) when (erro is HttpRequestException or OperationCanceledException or TaskCanceledException)
         {
-            logger.EmailFalhou(ModelosDeEmail.Mascarar(mensagem.Para), erro);
+            if (logger.IsEnabled(LogLevel.Warning)) logger.EmailFalhou(ModelosDeEmail.Mascarar(mensagem.Para), erro);
             return false;
         }
     }
@@ -66,7 +66,8 @@ public sealed class EmailDesligado(ILogger<EmailDesligado> logger) : IEnvioDeEma
     public Task<bool> EnviarAsync(MensagemDeEmail mensagem, CancellationToken cancelamento = default)
     {
         ArgumentNullException.ThrowIfNull(mensagem);
-        logger.EmailDesligado(ModelosDeEmail.Mascarar(mensagem.Para), mensagem.Assunto);
+        // O endereço mascarado só é montado se o log for sair (CA1873)
+        if (logger.IsEnabled(LogLevel.Information)) logger.EmailDesligado(ModelosDeEmail.Mascarar(mensagem.Para), mensagem.Assunto);
         return Task.FromResult(false);
     }
 }
