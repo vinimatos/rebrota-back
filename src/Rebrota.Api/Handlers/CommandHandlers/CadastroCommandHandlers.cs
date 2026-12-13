@@ -4,6 +4,7 @@ using Rebrota.Api.Application;
 using Rebrota.Api.Application.Commands;
 using Rebrota.Api.Application.Dto;
 using Rebrota.Api.Infrastructure;
+using Rebrota.Api.Infrastructure.Email;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Api.Shared;
 using Rebrota.Core.Dados;
@@ -15,10 +16,12 @@ namespace Rebrota.Api.Handlers.CommandHandlers;
 /// <summary>
 /// Criar meu acesso (porta do <c>Cadastro/Index</c> e do <c>ServicoAcesso.PedirAcessoAsync</c>): o Rebrota funciona por
 /// convite, então a conta nasce em análise e não entra até a área técnica aprovar. Sem código de confirmação; o freio é
-/// por IP (<see cref="LimiteCadastro"/>, 5 contas por hora). O login já usado não cria nada.
+/// por IP (<see cref="LimiteCadastro"/>, 5 contas por hora). O login já usado (ou e-mail de outra conta) não cria nada.
+/// O login é o e-mail, que vira o e-mail da conta (ainda sem confirmar: confirma no primeiro código) e recebe o aviso
+/// de que o pedido chegou.
 /// </summary>
 public sealed class PedirAcessoCommandHandler(RepositorioUsuarios usuarios, ServicoCadastro cadastro, LimiteCadastro limite, IUsuarioAtual atual,
-    Frases frases) : IRequestHandler<PedirAcessoCommand, BaseResult<AvisoDto>>
+    AvisosPorEmail avisos, Frases frases) : IRequestHandler<PedirAcessoCommand, BaseResult<AvisoDto>>
 {
     public async Task<BaseResult<AvisoDto>> Handle(PedirAcessoCommand request, CancellationToken cancellationToken)
     {
@@ -29,9 +32,10 @@ public sealed class PedirAcessoCommandHandler(RepositorioUsuarios usuarios, Serv
         if (erros.Algum) return erros.Falha<AvisoDto>();
 
         if (!limite.Conta(atual.Ip)) return BaseResult<AvisoDto>.CreateFailure(textos.Muitos, TipoErro.Conflito);
-        if (await usuarios.CriarPedidoAsync(request.Nome!.Trim(), login!, Senhas.GerarHash(request.Senha!), cria, cancellationToken) is not { } id)
+        if (await usuarios.CriarPedidoAsync(request.Nome!.Trim(), login!, null, Senhas.GerarHash(request.Senha!), cria, cancellationToken) is not { } id)
             return Erros.Campo<AvisoDto>("login", textos.LoginEmUso);
         await usuarios.RegistrarHistoricoAsync(ResultadoAcesso.CriouConta, id, login!, atual.Ip, atual.Aparelho);
+        await avisos.PedidoRecebidoAsync(login!.Contains('@', StringComparison.Ordinal) ? login : null, request.Nome!, cancellationToken);
         return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(textos.EmAnaliseTitulo, Frases.Preencher(textos.EmAnaliseTexto, ("login", login!))),
             textos.EmAnaliseTitulo);
     }

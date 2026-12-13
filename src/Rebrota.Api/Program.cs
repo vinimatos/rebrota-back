@@ -33,6 +33,7 @@ builder.Services
     .AddRepositorios()
     .AddRegrasDoCore(builder.Configuration)
     .AddAplicacao()
+    .AddEmail(builder.Configuration)
     .AddMercado(builder.Configuration)
     .AddRotinas(builder.Configuration)
     .AddConsultaCar()

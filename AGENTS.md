@@ -68,6 +68,11 @@
   `Path=/api/v1/auth` para o front web (`CookieRenovacao`, ADR 0002). Cada pedido confere no banco o carimbo do usuário:
   trocar a senha, desativar ou "encerrar as sessões" derruba os tokens. Senha temporária: só as rotas com
   `[LiberadoComSenhaTemporaria]` respondem. Rota sem login só as da entrada (teste de arquitetura).
+- **Duas etapas** (ADR 0005): quem tem e-mail recebe um código depois da senha (`auth/entrar` devolve `verificacao`;
+  termina em `auth/verificar`; `auth/reenviar` manda outro). Código só como HMAC em `codigo_verificacao`; aparelho
+  lembrado por 10 dias (cookie `rebrota_aparelho` ou `tokenAparelho`) só como SHA-256 em `aparelho_confiavel`, preso
+  ao carimbo e ao navegador; o suporte sempre recebe o código. Código errado soma nas falhas da senha. E-mail só pela
+  `IEnvioDeEmail` (Brevo por HTTP; nos testes, `EmailDeTeste`), com as frases em `emails`.
 - **Acesso** (`RegrasDeAcesso` no Core, aplicadas pelo `[AcessoFazenda]`): o produtor só vê as próprias fazendas e as
   em que é da equipe (fazenda de outro responde 404). O administrador vê todas, mas não os dados do produtor e não
   grava (403, só leitura). O suporte (`usuario.suporte`, também admin) vê e grava tudo; gravação dele numa fazenda que
@@ -89,7 +94,8 @@
 - **Corte e leite:** a finalidade é do lote (`lote.finalidade`), não da fazenda. Rota de dinheiro do leite com
   `Dinheiro = true`.
 - **Configuração:** nada de conexão, chave ou senha em `appsettings*.json`. Conexão em `ConnectionStrings__Rebrota`,
-  chave do token em `Tokens__Chave` (32+ caracteres), licença do MediatR em `MediatR__LicenseKey`.
+  chave do token em `Tokens__Chave` (32+ caracteres), licença do MediatR em `MediatR__LicenseKey`, chave da Brevo em
+  `Email__BrevoChave`.
 
 ## Antes de entregar
 

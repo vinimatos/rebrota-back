@@ -7,3 +7,4 @@ mudar o status para "Aceita" ou substituir.
 - [Sessão por token com renovação e rotação](0002-sessao-por-token.md) — Padrão provisório (prazos)
 - [Acesso à fazenda num lugar só](0003-acesso-a-fazenda.md) — Aceita (as regras são as do protótipo)
 - [Licença do MediatR](0004-licenca-do-mediatr.md) — Padrão provisório (decisão comercial pendente)
+- [Verificação em duas etapas por e-mail](0005-verificacao-em-duas-etapas.md) — Padrão provisório (prazos e limites a confirmar)

@@ -12,6 +12,10 @@ public static partial class RegrasUsuario
     public const int FalhasParaBloquear = 5;
     public static readonly TimeSpan TempoBloqueio = TimeSpan.FromMinutes(15);
 
+    /// <summary>O e-mail da conta em minúsculas, sem espaços em volta; nulo se não é um e-mail.</summary>
+    public static string? NormalizarEmail(string? valor) =>
+        valor?.Trim() is { Length: > 0 and <= 254 } limpo && Email().IsMatch(limpo) ? limpo.ToLowerInvariant() : null;
+
     public static string? NormalizarLogin(string? valor)
     {
         if (string.IsNullOrWhiteSpace(valor)) return null;

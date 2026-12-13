@@ -183,7 +183,7 @@ public sealed class CatalogoProtocolosNoBancoTestes(BancoDeTeste banco) : IClass
     {
         var admin = await AdminAsync();
         var login = $"{Guid.NewGuid():N}@teste.com";
-        var id = await Usuarios.CriarPedidoAsync("Maria", login, "x", [Criacao.Caprinos, Criacao.Caprinos]);
+        var id = await Usuarios.CriarPedidoAsync("Maria", login, null, "x", [Criacao.Caprinos, Criacao.Caprinos]);
         Assert.NotNull(id);
 
         var pedido = await Usuarios.ObterAsync(id.Value);

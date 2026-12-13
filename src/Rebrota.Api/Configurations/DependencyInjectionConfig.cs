@@ -3,6 +3,7 @@ using Rebrota.Api.Application;
 using Rebrota.Api.Application.Authorization;
 using Rebrota.Api.Handlers.CommandHandlers;
 using Rebrota.Api.Infrastructure;
+using Rebrota.Api.Infrastructure.Email;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Api.Jobs;
 using Rebrota.Core.Dados;
@@ -79,6 +80,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<RepositorioRetornos>();
         services.AddScoped<RepositorioSaude>();
         services.AddScoped<RepositorioSessoesApi>();
+        services.AddScoped<RepositorioVerificacao>();
         services.AddScoped<RepositorioSuporte>();
         services.AddScoped<RepositorioUsuarios>();
         services.AddScoped<RepositorioVedacao>();
@@ -162,6 +164,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<ItensDaFazenda>();
         services.AddSingleton<ServicoTokens>();
         services.AddScoped<SessoesDaConta>();
+        services.AddScoped<VerificacaoEmDuasEtapas>();
         // As montagens das telas (juntam repositórios e regras do Core): uma por requisição
         foreach (var tipo in typeof(DependencyInjectionConfig).Assembly.GetTypes().Where(t =>
                      t.Namespace == "Rebrota.Api.Application.Servicos" && t is { IsClass: true, IsAbstract: false, IsPublic: true }
@@ -169,6 +172,24 @@ public static class DependencyInjectionConfig
                      && t.GetMethod("<Clone>$") is null && t.GetConstructors().Any(c => c.GetParameters().Length > 0)))
             services.AddScoped(tipo);
         services.AddScoped<ComparacaoDaFazenda>();
+        return services;
+    }
+
+    /// <summary>
+    /// E-mail pela Brevo (<see cref="ConfiguracaoEmail"/>) e a verificação em duas etapas (<see cref="ConfiguracaoVerificacao"/>).
+    /// Sem <c>Email__BrevoChave</c>, nada sai (só o log) e a verificação fica desligada.
+    /// </summary>
+    public static IServiceCollection AddEmail(this IServiceCollection services, IConfiguration configuracao)
+    {
+        services.Configure<ConfiguracaoEmail>(configuracao.GetSection(ConfiguracaoEmail.Secao));
+        services.Configure<ConfiguracaoVerificacao>(configuracao.GetSection(ConfiguracaoVerificacao.Secao));
+        var email = configuracao.GetSection(ConfiguracaoEmail.Secao).Get<ConfiguracaoEmail>() ?? new ConfiguracaoEmail();
+        if (email.Ligado)
+            services.AddHttpClient<IEnvioDeEmail, EmailBrevo>(http => http.DefaultRequestHeaders.UserAgent.ParseAdd("Rebrota/1.0"));
+        else
+            services.AddSingleton<IEnvioDeEmail, EmailDesligado>();
+        services.AddSingleton<ModelosDeEmail>();
+        services.AddScoped<AvisosPorEmail>();
         return services;
     }
 

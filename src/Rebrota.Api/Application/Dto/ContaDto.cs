@@ -27,15 +27,38 @@ public sealed record SessaoDto(
     DateTimeOffset RenovacaoExpiraEm,
     UsuarioDto Usuario);
 
+/// <summary>
+/// A etapa do código, quando a entrada pede (quem tem e-mail, fora de um aparelho lembrado). <see cref="TokenVerificacao"/>
+/// vai para <c>/auth/verificar</c> e <c>/auth/reenviar</c> (vale 10 minutos); <see cref="Email"/> já vem mascarado.
+/// <see cref="PodeSeguirSemCodigo"/>: o e-mail ainda não foi confirmado (pode estar errado), então dá para entrar sem o
+/// código e corrigir em Minha conta.
+/// </summary>
+public sealed record VerificacaoDto(
+    string TokenVerificacao,
+    string Email,
+    string Mensagem,
+    int SegundosParaReenviar,
+    bool PodeSeguirSemCodigo,
+    int DiasAparelho,
+    int MinutosCodigo);
+
+/// <summary>
+/// Resposta de <c>/auth/entrar</c> e <c>/auth/verificar</c>: a sessão, ou a etapa do código (<see cref="Verificacao"/>)
+/// quando ainda falta o código. <see cref="TokenAparelho"/>: o aparelho foi lembrado; o front web não precisa dele (vai
+/// num cookie HttpOnly), o app guarda no cofre e manda no próximo <c>/auth/entrar</c>.
+/// </summary>
+public sealed record EntradaDto(SessaoDto? Sessao, VerificacaoDto? Verificacao, string? TokenAparelho = null, DateTimeOffset? AparelhoExpiraEm = null);
+
 /// <summary>Uma criação para marcar nas preferências (o código do banco e o nome).</summary>
 public sealed record CriacaoParaMarcarDto(string Codigo, string Nome);
 
 /// <summary>
 /// Minha conta: as preferências gravadas no banco para valer em todos os aparelhos (tema escuro, avisos do app e o que
-/// cria: nada marcado mostra todos os modelos de protocolo e orientações no Manejo).
+/// cria: nada marcado mostra todos os modelos de protocolo e orientações no Manejo), e o e-mail da conta (nulo: entra só
+/// com a senha) com se já foi confirmado por um código.
 /// </summary>
 public sealed record PreferenciasDto(string Nome, string Login, bool TemaEscuro, bool Notificacoes, IReadOnlyList<string> Cria,
-    IReadOnlyList<CriacaoParaMarcarDto> Criacoes);
+    IReadOnlyList<CriacaoParaMarcarDto> Criacoes, string? Email = null, bool EmailConfirmado = false);
 
 /// <summary>O termo de uso e privacidade em vigor: a versão, o link para o texto e se a pessoa já aceitou.</summary>
 public sealed record TermoDto(string Versao, string? Link, bool Aceito);

@@ -20,7 +20,7 @@ public sealed class ContaQueryHandlers(RepositorioUsuarios usuarios, Repositorio
     {
         if (await usuarios.ObterAsync(atual.Id, cancellationToken) is not { } u) return BaseResult<PreferenciasDto>.CreateFailure("Entre de novo.", TipoErro.NaoAutenticado);
         return BaseResult<PreferenciasDto>.CreateSuccess(new PreferenciasDto(u.Nome, RegrasUsuario.FormatarLogin(u.Login), u.TemaEscuro, u.Notificacoes,
-            [.. u.Criacoes.Select(c => c.Banco())], ParaMarcar()));
+            [.. u.Criacoes.Select(c => c.Banco())], ParaMarcar(), u.Email, u.EmailConfirmadoEm is not null));
     }
 
     public async Task<BaseResult<PerguntaCriaDto>> Handle(PerguntaCriaQuery request, CancellationToken cancellationToken)

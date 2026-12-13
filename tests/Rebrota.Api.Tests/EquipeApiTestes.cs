@@ -25,7 +25,7 @@ public sealed class EquipeApiTestes(ApiDeTeste api)
 
         var vaqueiro = api.CreateClient();
         var entrada = await CorpoAsync(await vaqueiro.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha }));
-        Assert.True(entrada.GetProperty("data").GetProperty("usuario").GetProperty("trocarSenha").GetBoolean(), entrada.ToString());
+        Assert.True(entrada.GetProperty("data").GetProperty("sessao").GetProperty("usuario").GetProperty("trocarSenha").GetBoolean(), entrada.ToString());
 
         var membros = (await CorpoAsync(await cliente.GetAsync($"/api/v1/fazendas/{c.Fazenda}/equipe"))).GetProperty("data").GetProperty("membros");
         Assert.Equal("Vaqueiro", membros.EnumerateArray().Single().GetProperty("papel").GetString());
