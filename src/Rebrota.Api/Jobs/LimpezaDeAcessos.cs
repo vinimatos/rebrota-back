@@ -30,6 +30,8 @@ public sealed class LimpezaDeAcessos(IServiceScopeFactory escopos, ILogger<Limpe
             await using var escopo = escopos.CreateAsyncScope();
             var acessos = await escopo.ServiceProvider.GetRequiredService<RepositorioPrivacidade>().LimparAcessosAntigosAsync(parar);
             var sessoes = await escopo.ServiceProvider.GetRequiredService<RepositorioSessoesApi>().ApagarVencidasAsync(parar);
+            // Códigos de verificação com mais de 30 dias e aparelhos confiáveis vencidos há 6 meses
+            sessoes += await escopo.ServiceProvider.GetRequiredService<RepositorioVerificacao>().ApagarAntigosAsync(parar);
             if (acessos > 0 || sessoes > 0) logger.AcessosApagados(acessos, sessoes);
         }
         catch (Exception erro) when (erro is not OperationCanceledException)

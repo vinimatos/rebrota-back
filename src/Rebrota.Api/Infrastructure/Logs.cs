@@ -33,7 +33,7 @@ public static partial class Logs
     [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível gerar as notificações da fazenda {Fazenda}; tenta de novo na próxima rodada.")]
     public static partial void NotificacoesFalharam(this ILogger logger, Guid fazenda, Exception erro);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Limpeza: {Acessos} registros do histórico de acessos e {Sessoes} sessões da API com mais de 6 meses apagados.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Limpeza: {Acessos} registros do histórico de acessos e {Sessoes} sessões da API, códigos e aparelhos confiáveis antigos apagados.")]
     public static partial void AcessosApagados(this ILogger logger, int acessos, int sessoes);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível apagar o histórico de acessos antigo; tenta de novo amanhã.")]
@@ -50,4 +50,13 @@ public static partial class Logs
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível buscar a previsão do tempo da fazenda {Fazenda}; tenta de novo na próxima rodada.")]
     public static partial void PrevisaoFalhou(this ILogger logger, Guid fazenda, Exception erro);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "E-mail para {Para} recusado pela Brevo (HTTP {Status}).")]
+    public static partial void EmailRecusado(this ILogger logger, string para, int status);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "E-mail para {Para} não saiu (Brevo sem resposta).")]
+    public static partial void EmailFalhou(this ILogger logger, string para, Exception erro);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "E-mail desligado (sem Email__BrevoChave): \"{Assunto}\" para {Para} não saiu.")]
+    public static partial void EmailDesligado(this ILogger logger, string para, string assunto);
 }

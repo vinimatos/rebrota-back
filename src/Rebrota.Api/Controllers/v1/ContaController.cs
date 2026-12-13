@@ -23,6 +23,14 @@ public sealed class ContaController(IMediator mediator) : RebrotaControllerBase(
         Responder(new SalvarPreferenciasCommand(corpo.TemaEscuro, corpo.Notificacoes, corpo.Cria), cancelamento);
 
     /// <summary>
+    /// Trocar o e-mail da conta (vazio: tirar), com a senha atual. O novo recebe o código no próximo acesso e o antigo,
+    /// um aviso. Erros nos campos <c>email</c> (inválido ou de outra conta) e <c>senha</c>.
+    /// </summary>
+    [HttpPut("email")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> TrocarEmail([FromBody] TrocarEmailRequest corpo, CancellationToken cancelamento) =>
+        Responder(new TrocarEmailCommand(corpo.Email, corpo.Senha), cancelamento);
+
+    /// <summary>
     /// "O que você cria?", para o produtor que entrou com <c>perguntarCria</c> (conta de antes da pergunta): as frases da
     /// tela e as criações para marcar.
     /// </summary>

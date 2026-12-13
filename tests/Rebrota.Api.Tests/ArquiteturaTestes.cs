@@ -26,7 +26,8 @@ public class ArquiteturaTestes
         $"{a.Controller.GetCustomAttribute<RouteAttribute>()?.Template}/{a.Acao.GetCustomAttribute<HttpMethodAttribute>()?.Template}";
 
     /// <summary>Rotas sem login: só as da entrada. Rota nova sem login entra aqui com o motivo.</summary>
-    private static readonly HashSet<string> SemLogin = ["AuthController.Entrar", "AuthController.Renovar", "AuthController.Sair", "CadastroController.PedirAcesso"];
+    private static readonly HashSet<string> SemLogin =
+        ["AuthController.Entrar", "AuthController.Verificar", "AuthController.Reenviar", "AuthController.Renovar", "AuthController.Sair", "CadastroController.PedirAcesso"];
 
     [Fact]
     public void TodoController_HerdaDaBase_QueExigeLogin()

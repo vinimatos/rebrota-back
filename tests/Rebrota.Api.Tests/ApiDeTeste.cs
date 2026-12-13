@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Rebrota.Api.Infrastructure.Email;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
@@ -54,6 +55,9 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>O SICAR dos testes: nenhum teste pergunta ao cadastro oficial de verdade.</summary>
     public SicarDeTeste Sicar { get; } = new();
 
+    /// <summary>O e-mail dos testes: nada sai de verdade, e o código da segunda etapa fica à mão.</summary>
+    public EmailDeTeste Email { get; } = new();
+
     public async Task InitializeAsync()
     {
         if (Environment.GetEnvironmentVariable(FatoComApiAttribute.Variavel) is not { Length: > 0 } servidor) return;
@@ -74,7 +78,11 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Rebrota", _conexao);
         builder.UseSetting("Tokens:Chave", "chave-dos-testes-com-mais-de-trinta-e-dois-caracteres");
         builder.UseSetting("RateLimit:PublicoPorMinuto", "1000");
-        builder.ConfigureTestServices(s => s.AddSingleton<IClienteSicar>(Sicar));
+        builder.ConfigureTestServices(s =>
+        {
+            s.AddSingleton<IClienteSicar>(Sicar);
+            s.AddSingleton<IEnvioDeEmail>(Email);
+        });
     }
 
     async Task IAsyncLifetime.DisposeAsync()
@@ -122,14 +130,26 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
     private static string Retangulo(double x1, double y1, double x2, double y2) => FormattableString.Invariant(
         $"MULTIPOLYGON((({x1} {y1},{x2} {y1},{x2} {y2},{x1} {y2},{x1} {y1})))");
 
-    /// <summary>Cliente já com o token de acesso de quem entrou.</summary>
+    /// <summary>
+    /// Cliente já com o token de acesso de quem entrou. Quem tem e-mail passa pela etapa do código (pego no
+    /// <see cref="Email"/> dos testes, para o e-mail da conta).
+    /// </summary>
     public async Task<HttpClient> EntrarAsync(string login)
     {
         var cliente = CreateClient();
         var resposta = await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = Senha });
         resposta.EnsureSuccessStatusCode();
-        var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>(Json);
-        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", corpo.GetProperty("data").GetProperty("tokenAcesso").GetString());
+        var dados = (await resposta.Content.ReadFromJsonAsync<JsonElement>(Json)).GetProperty("data");
+        if (dados.GetProperty("verificacao") is { ValueKind: JsonValueKind.Object } etapa)
+        {
+            var email = (await new RepositorioUsuarios(Fabrica).ObterPorLoginAsync(login))!.Email!;
+            var verificada = await cliente.PostAsJsonAsync("/api/v1/auth/verificar",
+                new { tokenVerificacao = etapa.GetProperty("tokenVerificacao").GetString(), codigo = Email.UltimoCodigo(email) });
+            verificada.EnsureSuccessStatusCode();
+            dados = (await verificada.Content.ReadFromJsonAsync<JsonElement>(Json)).GetProperty("data");
+        }
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            dados.GetProperty("sessao").GetProperty("tokenAcesso").GetString());
         return cliente;
     }
 }

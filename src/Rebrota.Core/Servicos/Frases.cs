@@ -63,6 +63,8 @@ public sealed class Frases
     public FrasesCarNaFazenda CarNaFazenda { get; init; } = new();
     public FrasesAutorizacaoDados AutorizacaoDados { get; init; } = new();
     public FrasesEntrar Entrar { get; init; } = new();
+    public FrasesVerificacao Verificacao { get; init; } = new();
+    public FrasesEmails Emails { get; init; } = new();
     public FrasesSimulador Simulador { get; init; } = new();
     public FrasesCadastro Cadastro { get; init; } = new();
     public FrasesConfinamento Confinamento { get; init; } = new();
@@ -1895,6 +1897,69 @@ public sealed class FrasesLeite
     public string VendaVazia { get; init; } = "";
     public string Meses { get; init; } = "";
     public string MesesNota { get; init; } = "";
+}
+
+/// <summary>A segunda etapa da entrada (o código por e-mail) e o e-mail da conta em Minha conta.</summary>
+public sealed class FrasesVerificacao
+{
+    public string Titulo { get; init; } = "";
+    public string Texto { get; init; } = "";
+    public string NaoChegou { get; init; } = "";
+    public string CodigoRotulo { get; init; } = "";
+    public string CodigoErro { get; init; } = "";
+    public string CodigoIncorreto { get; init; } = "";
+    public string CodigoVencido { get; init; } = "";
+    public string CodigoEsgotado { get; init; } = "";
+    public string LembrarAparelho { get; init; } = "";
+    public string Confirmar { get; init; } = "";
+    public string Confirmando { get; init; } = "";
+    public string Reenviar { get; init; } = "";
+    public string ReenviarEm { get; init; } = "";
+    public string Reenviado { get; init; } = "";
+    public string Aguarde { get; init; } = "";
+    public string Limite { get; init; } = "";
+    public string NaoSaiu { get; init; } = "";
+    public string SemCodigo { get; init; } = "";
+    public string SemCodigoAjuda { get; init; } = "";
+    public string Venceu { get; init; } = "";
+    public string Voltar { get; init; } = "";
+    public string EmailTitulo { get; init; } = "";
+    public string EmailAjuda { get; init; } = "";
+    public string EmailRotulo { get; init; } = "";
+    public string EmailErro { get; init; } = "";
+    public string EmailEmUso { get; init; } = "";
+    public string EmailSenhaRotulo { get; init; } = "";
+    public string EmailSenhaErro { get; init; } = "";
+    public string EmailSalvar { get; init; } = "";
+    public string EmailSalvo { get; init; } = "";
+    public string EmailSalvoDetalhe { get; init; } = "";
+    public string EmailRemovido { get; init; } = "";
+    public string EmailRemovidoDetalhe { get; init; } = "";
+    public string EmailSemMudanca { get; init; } = "";
+    public string EmailConfirmado { get; init; } = "";
+    public string EmailNaoConfirmado { get; init; } = "";
+}
+
+/// <summary>Os e-mails que o Rebrota manda (ModelosDeEmail, na API).</summary>
+public sealed class FrasesEmails
+{
+    public string Ola { get; init; } = "";
+    public string Abrir { get; init; } = "";
+    public string Rodape { get; init; } = "";
+    public string CodigoAssunto { get; init; } = "";
+    public string CodigoTexto { get; init; } = "";
+    public string CodigoAviso { get; init; } = "";
+    public string PedidoAssunto { get; init; } = "";
+    public string PedidoTexto { get; init; } = "";
+    public string AprovadoAssunto { get; init; } = "";
+    public string AprovadoTexto { get; init; } = "";
+    public string BloqueioAssunto { get; init; } = "";
+    public string BloqueioTexto { get; init; } = "";
+    public string BloqueioAviso { get; init; } = "";
+    public string EmailTrocadoAssunto { get; init; } = "";
+    public string EmailTrocadoTexto { get; init; } = "";
+    public string EmailRemovidoTexto { get; init; } = "";
+    public string EmailTrocadoAviso { get; init; } = "";
 }
 
 /// <summary>A tela de entrada (<c>/entrar</c>): a chamada, a prévia de como o pasto aparece e o formulário.</summary>

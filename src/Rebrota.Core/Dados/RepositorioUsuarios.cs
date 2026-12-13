@@ -8,7 +8,7 @@ public sealed class RepositorioUsuarios(FabricaConexao fabrica)
     // O Dapper lê o enum pelo nome sem o sublinhado ('tecnico_credito' → TecnicoCredito, sem diferença de maiúsculas)
     private const string Colunas = """
         id, nome, login, senha_hash, replace(perfil, '_', '') AS perfil, ativo, carimbo, trocar_senha, falhas_seguidas, bloqueado_ate, ultimo_acesso, criado_em, suporte,
-        tema_escuro, notificacoes, replace(acesso, '_', '') AS acesso, acesso_decidido_em, cria
+        tema_escuro, notificacoes, replace(acesso, '_', '') AS acesso, acesso_decidido_em, cria, email, email_confirmado_em
         """;
 
     public async Task<Usuario?> ObterPorLoginAsync(string login, CancellationToken cancelamento = default)
@@ -93,29 +93,74 @@ public sealed class RepositorioUsuarios(FabricaConexao fabrica)
 
     /// <summary>Cria o acesso, já aprovado (área técnica ou dono da fazenda); devolve nulo se o login já é de outra pessoa.</summary>
     public Task<Guid?> CriarAsync(string nome, string login, Perfil perfil, string senhaHash, bool trocarSenha, CancellationToken cancelamento = default) =>
-        InserirAsync(nome, login, perfil, senhaHash, trocarSenha, AcessoConta.Aprovado, [], cancelamento);
+        InserirAsync(nome, login, null, perfil, senhaHash, trocarSenha, AcessoConta.Aprovado, [], cancelamento);
 
     /// <summary>
     /// A conta do "Criar meu acesso": produtor, em análise até a área técnica decidir, com o que a pessoa cria. Nulo se
-    /// o login já é de outra pessoa.
+    /// o login já é de outra pessoa (ou o e-mail, por uma corrida com outro cadastro).
     /// </summary>
-    public Task<Guid?> CriarPedidoAsync(string nome, string login, string senhaHash, IReadOnlyCollection<Criacao> cria, CancellationToken cancelamento = default) =>
-        InserirAsync(nome, login, Perfil.Produtor, senhaHash, trocarSenha: false, AcessoConta.EmAnalise, cria, cancelamento);
+    public Task<Guid?> CriarPedidoAsync(string nome, string login, string? email, string senhaHash, IReadOnlyCollection<Criacao> cria,
+        CancellationToken cancelamento = default) =>
+        InserirAsync(nome, login, email, Perfil.Produtor, senhaHash, trocarSenha: false, AcessoConta.EmAnalise, cria, cancelamento);
 
-    private async Task<Guid?> InserirAsync(string nome, string login, Perfil perfil, string senhaHash, bool trocarSenha, AcessoConta acesso,
-        IReadOnlyCollection<Criacao> cria, CancellationToken cancelamento)
+    /// <summary>
+    /// Grava a conta. O e-mail é o informado ou, se o login é um e-mail, o próprio login (sem confirmar). Qualquer
+    /// conflito (login ou e-mail de outra pessoa) devolve nulo.
+    /// </summary>
+    private async Task<Guid?> InserirAsync(string nome, string login, string? email, Perfil perfil, string senhaHash, bool trocarSenha,
+        AcessoConta acesso, IReadOnlyCollection<Criacao> cria, CancellationToken cancelamento)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
         return await conexao.QuerySingleOrDefaultAsync<Guid?>("""
-            INSERT INTO usuario (nome, login, perfil, senha_hash, trocar_senha, acesso, cria)
-            VALUES (@nome, @login, @perfil, @senhaHash, @trocarSenha, @acesso, @cria)
-            ON CONFLICT ((lower(login))) DO NOTHING
+            INSERT INTO usuario (nome, login, perfil, senha_hash, trocar_senha, acesso, cria, email)
+            VALUES (@nome, @login, @perfil, @senhaHash, @trocarSenha, @acesso, @cria, @email)
+            ON CONFLICT DO NOTHING
             RETURNING id
             """, new
         {
             nome = nome.Trim(), login, perfil = perfil.Banco(), senhaHash, trocarSenha, acesso = acesso.Banco(),
             cria = cria.Distinct().Select(c => c.Banco()).ToArray(),
+            email = email ?? (login.Contains('@') ? login.ToLowerInvariant() : null),
         });
+    }
+
+    /// <summary>Se o e-mail já é de outra conta, como e-mail ou como login.</summary>
+    public async Task<bool> EmailEmUsoAsync(string email, Guid? exceto, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return await conexao.ExecuteScalarAsync<bool>("""
+            SELECT EXISTS (SELECT 1 FROM usuario WHERE (email = lower(@email) OR lower(login) = lower(@email)) AND id IS DISTINCT FROM @exceto)
+            """, new { email, exceto });
+    }
+
+    /// <summary>
+    /// Troca o e-mail da conta (Minha conta). O novo fica sem confirmar até um código chegar nele. Falso se outra conta
+    /// já usa o e-mail.
+    /// </summary>
+    public async Task<bool> TrocarEmailAsync(Guid id, string? email, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        try
+        {
+            await conexao.ExecuteAsync("""
+                UPDATE usuario SET email = @email, email_confirmado_em = CASE WHEN email = @email THEN email_confirmado_em END
+                WHERE id = @id
+                """, new { id, email });
+            return true;
+        }
+        catch (Npgsql.PostgresException e) when (e.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Um código chegou no e-mail e voltou certo: o e-mail está provado.</summary>
+    public async Task ConfirmarEmailAsync(Guid id, string email, DateTimeOffset agora, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        await conexao.ExecuteAsync(
+            "UPDATE usuario SET email_confirmado_em = @agora WHERE id = @id AND email = @email AND email_confirmado_em IS NULL",
+            new { id, email, agora });
     }
 
     /// <summary>Os pedidos de acesso que esperam a decisão (e os recusados, que ainda podem ser aprovados), os mais antigos primeiro.</summary>
@@ -181,6 +226,16 @@ public sealed class RepositorioUsuarios(FabricaConexao fabrica)
             WHERE id = @id
             RETURNING bloqueado_ate = @ate
             """, new { id, limite = RegrasUsuario.FalhasParaBloquear, ate = agora + RegrasUsuario.TempoBloqueio });
+    }
+
+    /// <summary>
+    /// O hasher pediu para regravar a senha com parâmetros mais fortes, numa entrada que ainda espera o código: só o
+    /// hash muda (as falhas seguem contando até o código certo).
+    /// </summary>
+    public async Task RegravarSenhaAsync(Guid id, string novoHash, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        await conexao.ExecuteAsync("UPDATE usuario SET senha_hash = @novoHash WHERE id = @id", new { id, novoHash });
     }
 
     public async Task RegistrarAcessoAsync(Guid id, string? novoHash, CancellationToken cancelamento = default)

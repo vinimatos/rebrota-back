@@ -4,6 +4,7 @@ using Rebrota.Api.Application.Commands;
 using Rebrota.Api.Application.Dto;
 using Rebrota.Api.Application.Servicos;
 using Rebrota.Api.Infrastructure;
+using Rebrota.Api.Infrastructure.Email;
 using Rebrota.Api.Handlers.QueryHandlers;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Api.Shared;
@@ -84,7 +85,7 @@ public sealed class FazendaNaAdminCommandHandlers(RepositorioFazendas fazendas, 
 /// aprovar ou recusar o pedido de acesso e desativar ou reativar. O acesso de suporte não muda daqui (404); ninguém muda
 /// o próprio perfil nem se desativa (409). Trocar a senha, o perfil ou desativar encerra as sessões abertas.
 /// </summary>
-public sealed class AcessosNaAdminCommandHandlers(RepositorioUsuarios usuarios, IUsuarioAtual atual) :
+public sealed class AcessosNaAdminCommandHandlers(RepositorioUsuarios usuarios, IUsuarioAtual atual, AvisosPorEmail avisos) :
     IRequestHandler<CriarAcessoCommand, BaseResult<AvisoDto>>,
     IRequestHandler<RedefinirSenhaCommand, BaseResult<AvisoDto>>,
     IRequestHandler<TrocarPerfilCommand, BaseResult<AvisoDto>>,
@@ -138,10 +139,11 @@ public sealed class AcessosNaAdminCommandHandlers(RepositorioUsuarios usuarios, 
         // Toque duplo ou outra pessoa decidiu antes
         if (!await usuarios.DecidirAcessoAsync(usuario.Id, request.Aprovar, atual.Id, cancellationToken))
             return Aviso($"O pedido de {usuario.Nome} já foi decidido.", null, jaRegistrado: true);
-        return request.Aprovar
-            ? Aviso($"Acesso de {usuario.Nome} aprovado.",
-                $"Já entra com {RegrasUsuario.FormatarLogin(usuario.Login)} e a senha que escolheu, e cadastra a fazenda pelo CAR. O Rebrota ainda não manda e-mail: avise a pessoa.")
-            : Aviso($"Pedido de {usuario.Nome} recusado.", "Não entra. O pedido fica na lista, se quiser aprovar depois.");
+        if (!request.Aprovar) return Aviso($"Pedido de {usuario.Nome} recusado.", "Não entra. O pedido fica na lista, se quiser aprovar depois.");
+        var avisou = await avisos.AcessoAprovadoAsync(usuario, cancellationToken);
+        return Aviso($"Acesso de {usuario.Nome} aprovado.",
+            $"Já entra com {RegrasUsuario.FormatarLogin(usuario.Login)} e a senha que escolheu, e cadastra a fazenda pelo CAR. "
+            + (avisou ? "Mandamos um e-mail avisando a pessoa." : "O e-mail não saiu: avise a pessoa."));
     }
 
     public async Task<BaseResult<AvisoDto>> Handle(AtivarAcessoCommand request, CancellationToken cancellationToken)

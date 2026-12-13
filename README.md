@@ -63,6 +63,11 @@ Sem `REBROTA_TESTE_BANCO`, os testes que usam o banco aparecem como pulados. Cad
 | `ConnectionStrings__Rebrota` | Banco (URL do Neon `postgresql://…?sslmode=require` ou `Host=…`) |
 | `Tokens__Chave` | Chave do token de acesso (32+ caracteres) |
 | `Cors__Origens` | Endereços do front e do app, separados por vírgula |
+| `Email__BrevoChave` | Chave da API da Brevo (e-mails e código de acesso); sem ela, nada sai e a verificação em duas etapas fica desligada |
+| `Email__Remetente` / `__NomeRemetente` | Padrão `nao-responda@rebrota.app` e `Rebrota` (domínio autenticado na Brevo) |
+| `Email__EnderecoDoApp` | Endereço do front, para o botão "Abrir o Rebrota" do e-mail de aprovação |
+| `Seguranca__DoisFatores` | `false` desliga a verificação em duas etapas (liga sozinha com o e-mail) |
+| `Seguranca__AparelhoConfiavelDias` | Dias sem pedir o código no aparelho lembrado (padrão 10) |
 | `MediatR__LicenseKey` | Licença do MediatR (`docs/adr/0004-licenca-do-mediatr.md`) |
 | `Sistema__FusoHorario` | Padrão `America/Bahia` |
 | `Sistema__AdministradorInicial__Login` / `__Senha` / `__Nome` | Primeiro administrador, só em banco vazio |

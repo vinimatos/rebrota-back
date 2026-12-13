@@ -26,8 +26,8 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         var cliente = api.CreateClient();
 
         var entrada = await CorpoAsync(await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha }));
-        var renovacao = entrada.GetProperty("data").GetProperty("tokenRenovacao").GetString();
-        Assert.Equal(["Produtor"], entrada.GetProperty("data").GetProperty("usuario").GetProperty("papeis").EnumerateArray().Select(p => p.GetString()));
+        var renovacao = entrada.GetProperty("data").GetProperty("sessao").GetProperty("tokenRenovacao").GetString();
+        Assert.Equal(["Produtor"], entrada.GetProperty("data").GetProperty("sessao").GetProperty("usuario").GetProperty("papeis").EnumerateArray().Select(p => p.GetString()));
 
         var renovada = await cliente.PostAsJsonAsync("/api/v1/auth/renovar", new { tokenRenovacao = renovacao });
         Assert.Equal(HttpStatusCode.OK, renovada.StatusCode);
@@ -45,7 +45,7 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         var (_, login) = await api.PessoaAsync();
         var cliente = api.CreateClient();
         var entrada = await CorpoAsync(await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha }));
-        var renovacao = entrada.GetProperty("data").GetProperty("tokenRenovacao").GetString();
+        var renovacao = entrada.GetProperty("data").GetProperty("sessao").GetProperty("tokenRenovacao").GetString();
 
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync("/api/v1/auth/sair", new { tokenRenovacao = renovacao })).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.PostAsJsonAsync("/api/v1/auth/renovar", new { tokenRenovacao = renovacao })).StatusCode);
@@ -72,7 +72,7 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         foreach (var parte in new[] { "httponly", "secure", "samesite=none", "path=/api/v1/auth", "expires=", "partitioned" })
             Assert.Contains(parte, cookie, StringComparison.OrdinalIgnoreCase);
         var token = ValorDoCookie(cookie);
-        Assert.Equal((await CorpoAsync(entrada)).GetProperty("data").GetProperty("tokenRenovacao").GetString(), Uri.UnescapeDataString(token));
+        Assert.Equal((await CorpoAsync(entrada)).GetProperty("data").GetProperty("sessao").GetProperty("tokenRenovacao").GetString(), Uri.UnescapeDataString(token));
 
         // Renovar só com o cookie: sessão nova e cookie trocado
         var renovada = await cliente.SendAsync(PedidoComCookie("/api/v1/auth/renovar", "rebrota_renovacao", token));
@@ -204,7 +204,7 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         await using var comTermo = api.WithWebHostBuilder(b => b.UseSetting("Sistema:Termo:Versao", "2026-12").UseSetting("Sistema:Termo:Url", "https://exemplo.org/termo"));
         var cliente = comTermo.CreateClient();
         var entrar = await CorpoAsync(await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha }));
-        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", entrar.GetProperty("data").GetProperty("tokenAcesso").GetString());
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", entrar.GetProperty("data").GetProperty("sessao").GetProperty("tokenAcesso").GetString());
 
         var travado = await cliente.GetAsync("/api/v1/conta");
         Assert.Equal(HttpStatusCode.Forbidden, travado.StatusCode);
@@ -227,7 +227,7 @@ public sealed class ContaApiTestes(ApiDeTeste api)
     {
         var (_, login) = await api.PessoaAsync();
         var cliente = api.CreateClient();
-        var entrar = (await CorpoAsync(await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha }))).GetProperty("data");
+        var entrar = (await CorpoAsync(await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha }))).GetProperty("data").GetProperty("sessao");
         Assert.True(entrar.GetProperty("usuario").GetProperty("perguntarCria").GetBoolean());
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", entrar.GetProperty("tokenAcesso").GetString());
 
@@ -247,7 +247,7 @@ public sealed class ContaApiTestes(ApiDeTeste api)
 
         // Quem não é produtor não é perguntado
         var (_, admin) = await api.PessoaAsync(Rebrota.Core.Dominio.Perfil.Admin);
-        var doAdmin = (await CorpoAsync(await api.CreateClient().PostAsJsonAsync("/api/v1/auth/entrar", new { login = admin, senha = ApiDeTeste.Senha }))).GetProperty("data");
+        var doAdmin = (await CorpoAsync(await api.CreateClient().PostAsJsonAsync("/api/v1/auth/entrar", new { login = admin, senha = ApiDeTeste.Senha }))).GetProperty("data").GetProperty("sessao");
         Assert.False(doAdmin.GetProperty("usuario").GetProperty("perguntarCria").GetBoolean());
     }
 }

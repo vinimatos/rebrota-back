@@ -25,6 +25,10 @@ public sealed class Usuario
     public DateTimeOffset? AcessoDecididoEm { get; init; }
     /// <summary>O que a pessoa cria, como gravado ("corte", "ovinos"...): os modelos de protocolo que ela vê.</summary>
     public string[] Cria { get; init; } = [];
+    /// <summary>E-mail da conta (opcional para quem entra pelo celular): avisos e o código de acesso.</summary>
+    public string? Email { get; init; }
+    /// <summary>Quando um código mandado para o e-mail foi digitado certo. Vazio: o e-mail ainda não foi provado.</summary>
+    public DateTimeOffset? EmailConfirmadoEm { get; init; }
 
     /// <summary><see cref="Cria"/> lido (valores desconhecidos ficam de fora).</summary>
     public IReadOnlyList<Criacao> Criacoes => [.. Cria.Select(c => ValoresBanco.TentarDoBanco<Criacao>(c, out var v) ? (Criacao?)v : null).OfType<Criacao>()];
