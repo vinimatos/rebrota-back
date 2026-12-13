@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Dapper;
 using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Tests;
@@ -12,6 +13,8 @@ namespace Rebrota.Api.Tests;
 [Collection(ColecaoApi.Nome)]
 public sealed class SuporteApiTestes(ApiDeTeste api)
 {
+    private static readonly string[] Caprinos = ["caprinos"];
+
     private static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta) =>
         await resposta.Content.ReadFromJsonAsync<JsonElement>(ApiDeTeste.Json);
 
@@ -52,6 +55,73 @@ public sealed class SuporteApiTestes(ApiDeTeste api)
 
         var passos = (await CorpoAsync(await suporte.GetAsync("/api/v1/suporte/primeiros-passos"))).GetProperty("data").GetProperty("fazendas");
         Assert.Equal(JsonValueKind.Array, passos.ValueKind);
+    }
+
+    [FatoComApi]
+    public async Task Convites_SoSuporteGera_OCodigoServeNoCadastro_ERevogarTrava()
+    {
+        var (_, loginAdmin) = await api.PessoaAsync(Perfil.Admin);
+        var admin = await api.EntrarAsync(loginAdmin);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/v1/suporte/convites")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync("/api/v1/suporte/convites", new { })).StatusCode);
+        var (_, loginProdutor) = await api.PessoaAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await api.EntrarAsync(loginProdutor)).PostAsJsonAsync("/api/v1/suporte/convites", new { })).StatusCode);
+
+        var (_, suporte) = await SuporteAsync();
+        var invalido = await CorpoAsync(await suporte.PostAsJsonAsync("/api/v1/suporte/convites",
+            new { para = "x", email = "nao-e-email", dias = "0", usos = "abc" }));
+        foreach (var campo in new[] { "para", "email", "dias", "usos" })
+            Assert.True(invalido.GetProperty("campos").TryGetProperty(campo, out _), campo);
+        var jaTem = $"ja-{Guid.NewGuid():N}@teste.com";
+        await new Rebrota.Core.Dados.RepositorioUsuarios(api.Fabrica).CriarPedidoAsync("Já Tem", jaTem, null, "x", [Criacao.Corte]);
+        var emUso = await CorpoAsync(await suporte.PostAsJsonAsync("/api/v1/suporte/convites", new { email = jaTem }));
+        Assert.True(emUso.GetProperty("campos").TryGetProperty("email", out _));
+
+        // Gerar com o padrão (1 conta, 30 dias): o código só aparece agora
+        var gerado = (await CorpoAsync(await suporte.PostAsJsonAsync("/api/v1/suporte/convites", new { para = "Seu Zé da Lagoa" }))).GetProperty("data");
+        var codigo = gerado.GetProperty("codigo").GetString()!;
+        Assert.Matches("^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$", codigo);
+        Assert.Equal($"/cadastro?convite={codigo}", gerado.GetProperty("endereco").GetString());
+        var convite = gerado.GetProperty("convite");
+        Assert.Equal(codigo[^4..], convite.GetProperty("final").GetString());
+        Assert.Equal("Valendo", convite.GetProperty("situacao").GetString());
+        Assert.Equal(1, convite.GetProperty("usosMaximos").GetInt32());
+        Assert.True(convite.GetProperty("podeRevogar").GetBoolean());
+        var id = convite.GetProperty("id").GetInt64();
+        await using (var conexao = await api.Fabrica.AbrirAsync())
+        {
+            // No banco, só o hash
+            Assert.Equal(0, await conexao.ExecuteScalarAsync<int>("SELECT count(*) FROM convite WHERE codigo_hash LIKE '%' || @parte || '%'",
+                new { parte = codigo[..4] }));
+        }
+
+        var email = $"convidada-{Guid.NewGuid():N}@teste.com";
+        var cadastro = await api.ClienteDeFora().PostAsJsonAsync("/api/v1/cadastro",
+            new { nome = "Ana Convidada", login = email, senha = ApiDeTeste.Senha, confirmar = ApiDeTeste.Senha, cria = Caprinos, convite = codigo });
+        Assert.Equal(HttpStatusCode.OK, cadastro.StatusCode);
+
+        var lista = (await CorpoAsync(await suporte.GetAsync("/api/v1/suporte/convites"))).GetProperty("data");
+        var usado = lista.GetProperty("convites").EnumerateArray().Single(c => c.GetProperty("id").GetInt64() == id);
+        Assert.Equal("Usado", usado.GetProperty("situacao").GetString());
+        Assert.Equal("Ana Convidada", usado.GetProperty("usadoPor")[0].GetString());
+        Assert.False(usado.GetProperty("podeRevogar").GetBoolean());
+        Assert.Equal(30, lista.GetProperty("diasPadrao").GetInt32());
+
+        // Revogar: o código para de servir, a trilha registra, revogar de novo não muda nada
+        var outro = (await CorpoAsync(await suporte.PostAsJsonAsync("/api/v1/suporte/convites",
+            new { email = $"zeca-{Guid.NewGuid():N}@teste.com", dias = "7" }))).GetProperty("data");
+        var outroId = outro.GetProperty("convite").GetProperty("id").GetInt64();
+        Assert.Equal(HttpStatusCode.NotFound, (await suporte.PostAsync("/api/v1/suporte/convites/999999999/revogar", null)).StatusCode);
+        Assert.Equal("Convite revogado.", (await CorpoAsync(await suporte.PostAsync($"/api/v1/suporte/convites/{outroId}/revogar", null)))
+            .GetProperty("data").GetProperty("titulo").GetString());
+        Assert.True((await CorpoAsync(await suporte.PostAsync($"/api/v1/suporte/convites/{outroId}/revogar", null)))
+            .GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+        var conferir = await api.ClienteDeFora().PostAsJsonAsync("/api/v1/cadastro/convite", new { codigo = outro.GetProperty("codigo").GetString() });
+        Assert.Equal(HttpStatusCode.BadRequest, conferir.StatusCode);
+
+        var trilha = (await CorpoAsync(await suporte.GetAsync("/api/v1/suporte/historico"))).GetProperty("data").GetProperty("eventos");
+        Assert.Contains(trilha.EnumerateArray(), e => e.GetProperty("descricao").GetString()!.StartsWith($"Gerou um convite (final {codigo[^4..]}) para Seu Zé da Lagoa", StringComparison.Ordinal));
+        Assert.Contains(trilha.EnumerateArray(), e => e.GetProperty("descricao").GetString()!.StartsWith("Revogou o convite", StringComparison.Ordinal));
     }
 
     [FatoComApi]

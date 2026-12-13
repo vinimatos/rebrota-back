@@ -72,6 +72,24 @@ public sealed class SuporteController(IMediator mediator) : RebrotaControllerBas
     public Task<ActionResult<BaseResult<AvisoDto>>> TirarDaEquipe(Guid id, long acessoId, CancellationToken cancelamento) =>
         Responder(new TirarDaEquipePeloSuporteCommand(id, acessoId), cancelamento);
 
+    /// <summary>Os convites do "Criar meu acesso" (os 200 mais novos), com a situação e quem já usou cada um.</summary>
+    [HttpGet("convites")]
+    public Task<ActionResult<BaseResult<ConvitesDoSuporteDto>>> Convites(CancellationToken cancelamento) =>
+        Responder(new ConvitesDoSuporteQuery(), cancelamento);
+
+    /// <summary>
+    /// Gerar um código de convite: para quem (anotação), e-mail (opcional: só ele usa), dias de validade (padrão 30, até
+    /// 365) e quantas contas cria (padrão 1, até 100). O código aparece só nesta resposta.
+    /// </summary>
+    [HttpPost("convites")]
+    public Task<ActionResult<BaseResult<ConviteCriadoDto>>> CriarConvite([FromBody] CriarConviteRequest corpo, CancellationToken cancelamento) =>
+        Responder(new CriarConviteCommand(corpo.Para, corpo.Email, corpo.Dias, corpo.Usos), cancelamento);
+
+    /// <summary>Revogar o convite: ninguém mais cria conta com ele. Já revogado: <c>jaRegistrado</c>; não existe: 404.</summary>
+    [HttpPost("convites/{id:long}/revogar")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> RevogarConvite(long id, CancellationToken cancelamento) =>
+        Responder(new RevogarConviteCommand(id), cancelamento);
+
     /// <summary>A trilha das ações do suporte (só inclusão), 50 por página.</summary>
     [HttpGet("historico")]
     public Task<ActionResult<BaseResult<TrilhaDoSuporteDto>>> Historico([FromQuery] int pagina, CancellationToken cancelamento) =>

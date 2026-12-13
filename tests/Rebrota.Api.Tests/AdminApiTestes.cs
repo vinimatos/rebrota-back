@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Rebrota.Api.Infrastructure.Seguranca;
+using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Tests;
@@ -15,7 +17,6 @@ public sealed class AdminApiTestes(ApiDeTeste api)
     private static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta) =>
         await resposta.Content.ReadFromJsonAsync<JsonElement>(ApiDeTeste.Json);
 
-    private static readonly string[] SoCorte = ["corte"];
     private static readonly string[] CamposDaFazenda = ["nome", "municipio", "uf", "donoId"];
     private static readonly string[] CamposDaNota = ["texto", "fonte", "inicio", "fenomeno", "ufs"];
 
@@ -93,10 +94,9 @@ public sealed class AdminApiTestes(ApiDeTeste api)
         var entrar = await api.CreateClient().PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha });
         Assert.Equal(HttpStatusCode.Unauthorized, entrar.StatusCode);
 
-        // O pedido do "Criar meu acesso": aprovado, entra
+        // Um pedido de acesso em análise (como o "Criar meu acesso" nascia antes do convite): aprovado, entra
         var email = $"pedido-{Guid.NewGuid():N}@teste.com";
-        await api.CreateClient().PostAsJsonAsync("/api/v1/cadastro",
-            new { nome = "Produtor Pedindo", login = email, senha = ApiDeTeste.Senha, confirmar = ApiDeTeste.Senha, cria = SoCorte });
+        await new RepositorioUsuarios(api.Fabrica).CriarPedidoAsync("Produtor Pedindo", email, null, Senhas.GerarHash(ApiDeTeste.Senha), [Criacao.Corte]);
         var pedidos = (await CorpoAsync(await admin.GetAsync("/api/v1/admin/usuarios"))).GetProperty("data").GetProperty("pedidos");
         var pedido = pedidos.EnumerateArray().Single(p => p.GetProperty("login").GetString() == email);
         Assert.Equal("EmAnalise", pedido.GetProperty("acesso").GetString());

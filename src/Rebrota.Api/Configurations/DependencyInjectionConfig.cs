@@ -82,6 +82,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<RepositorioSessoesApi>();
         services.AddScoped<RepositorioVerificacao>();
         services.AddScoped<RepositorioSuporte>();
+        services.AddScoped<RepositorioConvites>();
         services.AddScoped<RepositorioUsuarios>();
         services.AddScoped<RepositorioVedacao>();
         services.AddScoped<RepositorioVendaEComida>();

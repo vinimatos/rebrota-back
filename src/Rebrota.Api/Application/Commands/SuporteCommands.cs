@@ -8,6 +8,12 @@ namespace Rebrota.Api.Application.Commands;
 /// <summary>Criar um acesso de qualquer perfil (inclusive administrador), com senha temporária.</summary>
 public sealed record CriarAcessoPeloSuporteCommand(string? Nome, string? Login, Perfil? Perfil) : IRequest<BaseResult<SenhaTemporariaDto>>;
 
+/// <summary>Gerar um código de convite para o "Criar meu acesso" (o código vem só nesta resposta).</summary>
+public sealed record CriarConviteCommand(string? Para, string? Email, string? Dias, string? Usos) : IRequest<BaseResult<ConviteCriadoDto>>;
+
+/// <summary>Revogar um convite: ninguém mais cria conta com ele (as contas já criadas continuam).</summary>
+public sealed record RevogarConviteCommand(long Id) : IRequest<BaseResult<AvisoDto>>;
+
 /// <summary>Desbloquear o acesso (zera as falhas seguidas). Vale também para si.</summary>
 public sealed record DesbloquearAcessoCommand(Guid Id) : IRequest<BaseResult<AvisoDto>>;
 

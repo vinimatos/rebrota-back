@@ -308,19 +308,28 @@ public sealed class VerificacaoApiTestes(ApiDeTeste api)
     [FatoComApi]
     public async Task Cadastro_EAprovacao_AvisamPorEmail_EOLoginViraOEmailDaConta()
     {
+        // Com convite, a conta já nasce aprovada: o e-mail é o de acesso aprovado
         var login = $"pedido-{Guid.NewGuid():N}@teste.com";
-        var pedido = new { nome = "Maria do Sítio", login, senha = ApiDeTeste.Senha, confirmar = ApiDeTeste.Senha, cria = new[] { "corte" } };
-        Assert.Equal(HttpStatusCode.OK, (await api.CreateClient().PostAsJsonAsync("/api/v1/cadastro", pedido)).StatusCode);
+        var pedido = new
+        {
+            nome = "Maria do Sítio", login, senha = ApiDeTeste.Senha, confirmar = ApiDeTeste.Senha, cria = new[] { "corte" },
+            convite = await api.ConviteAsync(),
+        };
+        Assert.Equal(HttpStatusCode.OK, (await api.ClienteDeFora().PostAsJsonAsync("/api/v1/cadastro", pedido)).StatusCode);
         var recebido = Assert.Single(api.Email.Para(login));
-        Assert.Equal(Frases.Padrao.Emails.PedidoAssunto, recebido.Assunto);
+        Assert.Equal(Frases.Padrao.Emails.AprovadoAssunto, recebido.Assunto);
         Assert.Contains("Olá, Maria!", recebido.Texto, StringComparison.Ordinal);
         var pessoa = (await new RepositorioUsuarios(api.Fabrica).ObterPorLoginAsync(login))!;
         Assert.Equal(login, pessoa.Email);
+        Assert.Equal(AcessoConta.Aprovado, pessoa.Acesso);
 
+        // Um pedido em análise (de antes do convite): a aprovação também avisa por e-mail
+        var antigo = $"pedido-{Guid.NewGuid():N}@teste.com";
+        var antigoId = (await new RepositorioUsuarios(api.Fabrica).CriarPedidoAsync("João da Roça", antigo, null, "x", [Criacao.Corte]))!.Value;
         var (_, admin) = await api.PessoaAsync(Perfil.Admin);
         var tecnica = await api.EntrarAsync(admin);
-        var decisao = await CorpoAsync(await tecnica.PostAsJsonAsync($"/api/v1/admin/usuarios/{pessoa.Id}/decisao", new { aprovar = true }));
+        var decisao = await CorpoAsync(await tecnica.PostAsJsonAsync($"/api/v1/admin/usuarios/{antigoId}/decisao", new { aprovar = true }));
         Assert.Contains("Mandamos um e-mail", decisao.GetProperty("data").GetProperty("detalhe").GetString(), StringComparison.Ordinal);
-        Assert.Contains(api.Email.Para(login), m => m.Assunto == Frases.Padrao.Emails.AprovadoAssunto);
+        Assert.Contains(api.Email.Para(antigo), m => m.Assunto == Frases.Padrao.Emails.AprovadoAssunto);
     }
 }
