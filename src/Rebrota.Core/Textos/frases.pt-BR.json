@@ -2993,7 +2993,8 @@
     "profissionalTexto": "Entre aqui mesmo, com o acesso que você recebeu.",
     "criarContaTitulo": "Ainda não tem acesso?",
     "criarContaTexto": "Crie o seu agora, com o seu e-mail, e cadastre a sua fazenda.",
-    "criarConta": "Criar meu acesso"
+    "criarConta": "Criar meu acesso",
+    "conhecer": "Conheça o Rebrota"
   },
   "verificacao": {
     "_comentario": "Segunda etapa da entrada (o código de 6 números mandado por e-mail) e o e-mail da conta em Minha conta. Marcas: {email} (já mascarado, ex.: jo***@gmail.com), {minutos}, {segundos}, {dias}.",

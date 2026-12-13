@@ -2025,6 +2025,7 @@ public sealed class FrasesEntrar
     public string CriarContaTitulo { get; init; } = "";
     public string CriarContaTexto { get; init; } = "";
     public string CriarConta { get; init; } = "";
+    public string Conhecer { get; init; } = "";
 }
 
 /// <summary>Consulta por CAR (técnico de campo e agente de crédito). Ver <see cref="ServicoConsultaCar"/>.</summary>
