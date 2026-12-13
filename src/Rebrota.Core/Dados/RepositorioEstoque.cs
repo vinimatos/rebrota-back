@@ -81,13 +81,14 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
     public async Task<IReadOnlyList<ConsumoRacao>> ConsumosAsync(Guid fazendaId, CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
-        return [.. (await conexao.QueryAsync<(string Tipo, string? Nome, decimal Kg, int Animais, DateOnly Desde, DateOnly? Ate, Guid LoteId)>("""
+        return [.. (await conexao.QueryAsync<(string Tipo, string? Nome, decimal Kg, int Animais, DateOnly Desde, DateOnly? Ate, Guid LoteId, long Id)>("""
             SELECT s.tipo, s.nome, s.kg_dia_por_animal, l.quantidade, s.desde,
-                   coalesce(s.ate, CASE WHEN NOT l.ativo THEN l.encerrado_em::date END), s.lote_id
+                   coalesce(s.ate, CASE WHEN NOT l.ativo THEN l.encerrado_em::date END), s.lote_id, s.id
             FROM suplemento s JOIN lote l ON l.id = s.lote_id
             WHERE l.fazenda_id = @fazendaId AND (s.ate IS NULL OR s.ate > s.desde)
             """, new { fazendaId }))
-            .Select(c => new ConsumoRacao(new ProdutoRacao(ValoresBanco.DoBanco<TipoSuplemento>(c.Tipo), c.Nome), c.Kg, c.Animais, c.Desde, c.Ate, c.LoteId))];
+            .Select(c => new ConsumoRacao(new ProdutoRacao(ValoresBanco.DoBanco<TipoSuplemento>(c.Tipo), c.Nome), c.Kg, c.Animais, c.Desde, c.Ate, c.LoteId,
+                c.Id))];
     }
 
     /// <summary>

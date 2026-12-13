@@ -27,9 +27,9 @@ public sealed class RacaoCommandHandler(ItensDaFazenda itens, CuidadosDoLote cui
         // Antes de conferir: o envio já gravado deixaria o item "em uso" (ou a troca encerrada) e a conferência o recusaria
         if (request.Corrigir is null && request.Envio is { } envio && await gado.SuplementoJaGravadoAsync(lote.Id, envio, cancelamento))
             return BaseResult<AvisoDto>.CreateSuccess(new(frases.SemSinal.JaRegistrado, JaRegistrado: true), frases.SemSinal.JaRegistrado);
-        if (await cuidados.RacaoAsync(lote, request.Trocar, request.Corrigir, cancelamento) is not { } racao)
-            return BaseResult<AvisoDto>.NaoEncontrado("Registro não encontrado.");
         var hoje = relogio.Hoje;
+        if (await cuidados.RacaoAsync(lote, request.Trocar, request.Corrigir, hoje, cancelamento) is not { } racao)
+            return BaseResult<AvisoDto>.NaoEncontrado("Registro não encontrado.");
 
         // Ao corrigir, só o tipo do registro, sempre marcado
         IReadOnlyList<ItemRacao> enviados = racao.Corrigindo is { } c
@@ -53,7 +53,7 @@ public sealed class RacaoCommandHandler(ItensDaFazenda itens, CuidadosDoLote cui
                     : $"O registro errado sai das contas; o certo vale desde {Formatos.Data(desde!.Value, hoje)}, e o estoque já foi refeito."), "Corrigido.")
                 : BaseResult<AvisoDto>.CreateFailure("Não foi possível corrigir. Esse registro já tinha sido encerrado.", TipoErro.Conflito);
 
-        novos = [.. novos.Select(i => i.PrecoKg is null && ServicoEstoque.PrecoDoEstoque(racao.Compras, new ProdutoRacao(i.Tipo, i.Nome)) is { } preco
+        novos = [.. novos.Select(i => i.PrecoKg is null && CuidadosDoLote.PrecoDoEstoque(racao.Estoque, new ProdutoRacao(i.Tipo, i.Nome)) is { } preco
             ? i with { PrecoKg = preco } : i)];
         if (!await gado.ComecarSuplementosAsync(lote.Id, novos, desde!.Value, racao.Trocando?.Id, request.Envio, cancelamento))
             return BaseResult<AvisoDto>.CreateFailure("Não foi possível registrar a troca. O registro que seria trocado já tinha sido encerrado.", TipoErro.Conflito);

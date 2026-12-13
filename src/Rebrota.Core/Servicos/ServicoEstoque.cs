@@ -84,6 +84,37 @@ public sealed class ServicoEstoque(Frases frases)
             .ThenBy(s => s.Ate ?? DateOnly.MaxValue)];
     }
 
+    /// <summary>
+    /// O que os lotes comem hoje e não está no estoque: a conta do estoque junta pelo tipo e pelo nome, então o proteico
+    /// comprado como "Boi Forte" e dado como "proteico-energético" sem nome não desconta nada. Fazenda sem nenhum produto
+    /// no estoque não usa o estoque: não há o que avisar.
+    /// </summary>
+    public static IReadOnlyList<ComidaSemEstoque> SemEstoque(IEnumerable<ConsumoRacao> consumos, IReadOnlyCollection<ProdutoRacao> noEstoque, DateOnly hoje)
+    {
+        if (noEstoque.Count == 0) return [];
+        var chaves = noEstoque.Select(p => p.Chave).ToHashSet();
+        return [.. consumos
+            .Where(c => c.LoteId is not null && c.Ate is null && c.Desde <= hoje && !chaves.Contains(c.Produto.Chave))
+            .DistinctBy(c => (c.LoteId, c.Produto.Chave))
+            .Select(c => new ComidaSemEstoque(c.LoteId!.Value, c.SuplementoId, c.Produto, Parecidos(c.Produto, noEstoque)))];
+    }
+
+    /// <summary>Os do mesmo tipo (outro nome) e, depois, os de outro tipo com o nome parecido ("Proteico" e "proteico-energético").</summary>
+    private static List<ProdutoRacao> Parecidos(ProdutoRacao produto, IEnumerable<ProdutoRacao> noEstoque)
+    {
+        var nome = SemAcento(produto.NomeNaTela);
+        return [.. noEstoque.Where(p => p.Tipo == produto.Tipo)
+            .Concat(noEstoque.Where(p => p.Tipo != produto.Tipo && NomesParecidos(SemAcento(p.NomeNaTela), nome)))
+            .DistinctBy(p => p.Chave)];
+    }
+
+    private static bool NomesParecidos(string a, string b) =>
+        a == b || (Math.Min(a.Length, b.Length) >= 4 && (a.Contains(b, StringComparison.Ordinal) || b.Contains(a, StringComparison.Ordinal)));
+
+    private static string SemAcento(string texto) =>
+        new([.. texto.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)]);
+
     /// <summary>O preço por kg da compra mais recente deste produto (nulo: nunca comprado).</summary>
     public static decimal? PrecoDoEstoque(IReadOnlyList<CompraRacao> compras, ProdutoRacao produto) =>
         compras.Where(c => c.Produto.Chave == produto.Chave && c.Valor > 0).OrderBy(c => c.Data).ThenBy(c => c.Id).LastOrDefault()?.PrecoKg;

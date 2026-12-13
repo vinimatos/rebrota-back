@@ -105,7 +105,8 @@ public sealed class LoteDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
     ServicoCustos regraCustos, RepositorioProtocolo protocolos, ServicoProtocolo regraProtocolo, RepositorioDespesas despesas, RepositorioSaude saude,
     RepositorioAgua agua, RepositorioLeite leite, ServicoLeite regraLeite, RepositorioEstoque estoque, Frases frases, ContasDosLotes contasDosLotes,
     PracasDaFazenda pracas, ServicoSuplementoQuePaga regraSuplemento, ServicoResultadoDoLote regraConta, ComparadorDoLote comparador,
-    RepositorioChuva chuva, ServicoCenariosDeChuva regraCenarios, Relogio relogio) : IRequestHandler<LoteDetalheQuery, BaseResult<LoteDetalheDto>>
+    RepositorioChuva chuva, ServicoCenariosDeChuva regraCenarios, EstoqueDaFazenda estoqueDaFazenda, Relogio relogio)
+    : IRequestHandler<LoteDetalheQuery, BaseResult<LoteDetalheDto>>
 {
     public async Task<BaseResult<LoteDetalheDto>> Handle(LoteDetalheQuery request, CancellationToken cancelamento)
     {
@@ -160,6 +161,12 @@ public sealed class LoteDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
                 if (lista.FirstOrDefault(p => p.Id == s.ProtocoloId) is { } p && regraProtocolo.Hoje(p, s.Desde, resumo.PesoKg, hoje) is { } deHoje)
                     adaptacao[s.Id] = deHoje.Frase;
         }
+        // O que ele come e o estoque não desconta (comprado com outro nome ou outro tipo, ou sem compra)
+        var foraDoEstoque = lote.Ativo && emUso.Count > 0
+            ? (await estoqueDaFazenda.CalcularAsync(fazenda.Id, hoje, cancelamento)).SemEstoque
+                .Where(c => c.LoteId == id && c.SuplementoId is not null)
+                .ToDictionary(c => c.SuplementoId!.Value, c => ComidaForaDoEstoque.Aviso(c, fazenda.Id, contexto.SoLeitura, frases.Estoque))
+            : [];
         var notas = await escores.DoLoteAsync(id, 4, cancelamento);
 
         var recente = ganho.GanhoRecente(pesagens);
@@ -206,7 +213,8 @@ public sealed class LoteDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
             lote, resumo, hoje, contexto.SoLeitura, contexto.EmNomeDe, dinheiro, usuario.Suporte, aguaDoLote,
             resumoLeite, frasesLeite, frasesDinheiroLeite, notaCustoLeite,
             conta is null ? null : ContaDoLoteNaTela.Montar(conta, regraConta, frases, hoje),
-            [.. emUso.Select(s => new ComidaDoLoteDto(s, adaptacao.GetValueOrDefault(s.Id), sePaga.GetValueOrDefault(s.Id)))],
+            [.. emUso.Select(s => new ComidaDoLoteDto(s, adaptacao.GetValueOrDefault(s.Id), sePaga.GetValueOrDefault(s.Id),
+                foraDoEstoque.GetValueOrDefault(s.Id)))],
             lote.Ativo ? palma.SemFibra(emUso) : null,
             notas, regraEscore.Frases(notas, lote.Categoria, hoje),
             [.. pesagens.OrderByDescending(p => p.Data).ThenByDescending(p => p.Id)], ServicoSaude.PerdendoPeso(pesagens),

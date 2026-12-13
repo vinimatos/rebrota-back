@@ -62,6 +62,44 @@ public sealed class EstoqueApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task ComidaForaDoEstoque_AvisaNoLoteENoEstoque_LigarPelaCorrecaoTiraOAviso()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var lote = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}";
+        var estoque = $"/api/v1/fazendas/{c.Fazenda}/estoque";
+
+        // O estoque tem a ração "Boi Forte"; o lote passou a comer ração sem nome: o app não desconta
+        var gravou = await CorpoAsync(await cliente.PostAsJsonAsync($"{lote}/racao",
+            new { itens = new[] { new { tipo = "Racao", marcado = true, kg = "2" } }, desde = c.Hoje.AddDays(-3), envio = Guid.NewGuid() }));
+        Assert.True(gravou.GetProperty("success").GetBoolean(), gravou.ToString());
+
+        var comida = (await CorpoAsync(await cliente.GetAsync(lote))).GetProperty("data").GetProperty("emUso").EnumerateArray()
+            .Single(x => x.GetProperty("comida").GetProperty("tipo").GetString() == "Racao");
+        var aviso = comida.GetProperty("semEstoque");
+        Assert.Equal("Ligar a Boi Forte", aviso.GetProperty("acao").GetString());
+        var id = comida.GetProperty("comida").GetProperty("id").GetInt64();
+        Assert.Equal($"/lote/{c.Lote}/racao?corrigir={id}&produto=Boi%20Forte", aviso.GetProperty("link").GetString());
+
+        var naTela = Assert.Single((await CorpoAsync(await cliente.GetAsync(estoque))).GetProperty("data").GetProperty("semEstoque").EnumerateArray());
+        Assert.Equal($"/lote/{c.Lote}#come", naTela.GetProperty("linkDoLote").GetString());
+
+        // A tela do "O que ele come" mostra o produto do estoque, com o que deve ter
+        var doEstoque = (await CorpoAsync(await cliente.GetAsync($"{lote}/racao?corrigir={id}"))).GetProperty("data").GetProperty("tipos")[0]
+            .GetProperty("doEstoque")[0];
+        Assert.Equal(("Boi Forte", 2.00m), (doEstoque.GetProperty("nome").GetString(), doEstoque.GetProperty("preco").GetDecimal()));
+
+        // Ligar: a correção com o nome do produto do estoque; o aviso some dos dois lugares
+        var ligou = await CorpoAsync(await cliente.PostAsJsonAsync($"{lote}/racao",
+            new { itens = new[] { new { tipo = "Racao", marcado = true, kg = "2", nome = "Boi Forte" } }, corrigir = id }));
+        Assert.True(ligou.GetProperty("success").GetBoolean(), ligou.ToString());
+        var depois = (await CorpoAsync(await cliente.GetAsync(lote))).GetProperty("data").GetProperty("emUso").EnumerateArray()
+            .Single(x => x.GetProperty("comida").GetProperty("tipo").GetString() == "Racao");
+        Assert.Equal(JsonValueKind.Null, depois.GetProperty("semEstoque").ValueKind);
+        Assert.Equal(0, (await CorpoAsync(await cliente.GetAsync(estoque))).GetProperty("data").GetProperty("semEstoque").GetArrayLength());
+    }
+
+    [FatoComApi]
     public async Task Minimo_DefineTiraEProdutoDeForaE404()
     {
         var c = await Cenario.MontarAsync(api);

@@ -18,17 +18,18 @@ public sealed class RacaoQueryHandler(ItensDaFazenda itens, CuidadosDoLote cuida
 {
     public async Task<BaseResult<RacaoDto>> Handle(RacaoQuery request, CancellationToken cancelamento)
     {
-        if (await itens.LoteAsync(request.LoteId, cancelamento) is not { } lote
-            || await cuidados.RacaoAsync(lote, request.Trocar, request.Corrigir, cancelamento) is not { } racao)
-            return BaseResult<RacaoDto>.NaoEncontrado("Lote ou registro não encontrado.");
         var hoje = relogio.Hoje;
+        if (await itens.LoteAsync(request.LoteId, cancelamento) is not { } lote
+            || await cuidados.RacaoAsync(lote, request.Trocar, request.Corrigir, hoje, cancelamento) is not { } racao)
+            return BaseResult<RacaoDto>.NaoEncontrado("Lote ou registro não encontrado.");
         var c = racao.Corrigindo;
         var tipos = c is not null ? [c.Tipo] : Enum.GetValues<TipoSuplemento>();
         var preenchido = c is null ? null
             : new ItemDaRacaoDto(c.Tipo, c.Nome, c.KgDiaPorAnimal.ToString("0.###", Numeros.PtBr), c.PrecoKg?.ToString("0.00", Numeros.PtBr), c.ProtocoloId);
         return BaseResult<RacaoDto>.CreateSuccess(new(lote.Nome, hoje, c?.Desde ?? hoje, racao.Trocando, c, preenchido,
             [.. tipos.Select(t => new TipoDeRacaoDto(t, t.Nome(), racao.JaEmUso.Contains(t), racao.Referencias.GetValueOrDefault(t),
-                [.. CuidadosDoLote.DoEstoque(racao.Compras, t).Select(p => new PrecoDoEstoqueDto(p.Nome, p.Preco))]))],
+                [.. racao.Estoque.Where(s => s.Produto.Tipo == t).OrderBy(s => s.Produto.NomeNaTela, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(s => new ProdutoDoEstoqueNaRacaoDto(s.Produto.Nome?.Trim(), s.Produto.NomeNaTela, s.PrecoKg, Numeros.Kg(s.SaldoKg)))]))],
             [.. racao.Protocolos.Select(p => new ProtocoloNaEscolhaDto(p.Id, p.Nome))], frases.Gado.Referencia.Nota), lote.Nome);
     }
 }

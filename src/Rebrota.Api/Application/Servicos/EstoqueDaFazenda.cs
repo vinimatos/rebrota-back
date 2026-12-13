@@ -12,11 +12,16 @@ namespace Rebrota.Api.Application.Servicos;
 /// confinamento sai do estoque pelo trato (<see cref="ServicoComidaDaEngorda"/>).
 public sealed class EstoqueDaFazenda(RepositorioEstoque estoque, RepositorioVendaEComida campo, ServicoEstoque regra, EngordasDaFazenda engordas)
 {
-    public async Task<IReadOnlyList<SituacaoEstoque>> SituacaoAsync(Guid fazendaId, DateOnly hoje, CancellationToken cancelamento)
+    public async Task<IReadOnlyList<SituacaoEstoque>> SituacaoAsync(Guid fazendaId, DateOnly hoje, CancellationToken cancelamento) =>
+        (await CalcularAsync(fazendaId, hoje, cancelamento)).Situacao;
+
+    /// <summary>A situação de cada produto e, da mesma leitura, o que os lotes comem sem estar no estoque (o app não desconta).</summary>
+    public async Task<EstoqueCalculado> CalcularAsync(Guid fazendaId, DateOnly hoje, CancellationToken cancelamento)
     {
         var (consumos, saidas) = await ConsumosESaidasAsync(fazendaId, hoje, cancelamento);
-        return regra.Calcular(await ComprasEEntradasAsync(fazendaId, cancelamento), await estoque.ContagensAsync(fazendaId, cancelamento),
+        var situacao = regra.Calcular(await ComprasEEntradasAsync(fazendaId, cancelamento), await estoque.ContagensAsync(fazendaId, cancelamento),
             consumos, hoje, saidas, await estoque.MinimosAsync(fazendaId, cancelamento));
+        return new(situacao, ServicoEstoque.SemEstoque(consumos, [.. situacao.Select(s => s.Produto)], hoje));
     }
 
     /// <summary>O que os lotes comem e as saídas avulsas, com a comida das engordas (o que já comeram e o que comem por dia).</summary>
@@ -29,3 +34,6 @@ public sealed class EstoqueDaFazenda(RepositorioEstoque estoque, RepositorioVend
     public async Task<IReadOnlyList<CompraRacao>> ComprasEEntradasAsync(Guid fazendaId, CancellationToken cancelamento) =>
         [.. await estoque.ComprasAsync(fazendaId, cancelamento), .. ServicoVendaEComida.ComoEntradas(await campo.CortesAsync(fazendaId, cancelamento))];
 }
+
+/// <summary>A conta do estoque da fazenda: cada produto e o que os lotes comem sem estar no estoque.</summary>
+public sealed record EstoqueCalculado(IReadOnlyList<SituacaoEstoque> Situacao, IReadOnlyList<ComidaSemEstoque> SemEstoque);

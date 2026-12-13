@@ -3,14 +3,18 @@ using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Application.Dto;
 
-/// <summary>Um produto do estoque daquele tipo, com o preço da compra mais recente ("Usar preço do estoque").</summary>
-public sealed record PrecoDoEstoqueDto(string? Nome, decimal Preco);
+/// <summary>
+/// Um produto do estoque daquele tipo, para ligar o que o lote come à compra (o mesmo tipo e o mesmo nome): o nome (nulo:
+/// o produto sem nome, que vale o tipo), o nome na tela, o preço do kg da compra mais recente (nulo: sem compra com valor)
+/// e o que deve ter hoje ("1.200 kg").
+/// </summary>
+public sealed record ProdutoDoEstoqueNaRacaoDto(string? Nome, string NomeNaTela, decimal? Preco, string Saldo);
 
 /// <summary>
 /// Um tipo de "O que ele come" (sal mineral, proteinado, silagem...): se o lote já come (não entra de novo; para mudar,
 /// é trocar), a referência de campo (não é recomendação do app) e os produtos do estoque.
 /// </summary>
-public sealed record TipoDeRacaoDto(TipoSuplemento Tipo, string Nome, bool JaEmUso, string? Referencia, IReadOnlyList<PrecoDoEstoqueDto> DoEstoque);
+public sealed record TipoDeRacaoDto(TipoSuplemento Tipo, string Nome, bool JaEmUso, string? Referencia, IReadOnlyList<ProdutoDoEstoqueNaRacaoDto> DoEstoque);
 
 /// <summary>Um item como vem preenchido na correção (os números como o produtor digita: "1,5").</summary>
 public sealed record ItemDaRacaoDto(TipoSuplemento Tipo, string? Nome, string Kg, string? Preco, long? ProtocoloId);

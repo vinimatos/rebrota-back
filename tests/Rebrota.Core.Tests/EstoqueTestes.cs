@@ -88,4 +88,53 @@ public class EstoqueTestes
         Assert.Equal(["Data", "Kg", "Nome", "Valor"], erros.Keys.Order());
         Assert.Empty(ServicoEstoque.ValidarContagem(null, 0, Hoje, Hoje));
     }
+
+    // ------------------------------------------------------------------ o que os lotes comem sem estar no estoque
+    private static readonly Guid Bezerros = Guid.NewGuid();
+
+    private static ConsumoRacao NoLote(ProdutoRacao produto, DateOnly? ate = null) =>
+        new(produto, 0.47m, 64, new DateOnly(2026, 11, 1), ate, Bezerros, 7);
+
+    [Fact]
+    public void SemEstoque_FazendaQueNaoUsaOEstoque_NaoAvisa()
+    {
+        var semNome = new ProdutoRacao(TipoSuplemento.ProteicoEnergetico, null);
+        Assert.Empty(ServicoEstoque.SemEstoque([NoLote(semNome)], [], Hoje));
+    }
+
+    [Fact]
+    public void SemEstoque_LigadoPeloTipoEPeloNome_NaoAvisa()
+    {
+        Assert.Empty(ServicoEstoque.SemEstoque([NoLote(new ProdutoRacao(TipoSuplemento.ProteicoEnergetico, " boi FORTE "))], [BoiForte], Hoje));
+    }
+
+    [Fact]
+    public void SemEstoque_MesmoTipoComOutroNome_SugereOProdutoDoEstoque()
+    {
+        // Comprou "Boi Forte" e lançou no lote o proteico sem nome: o estoque não desconta nada
+        var semNome = new ProdutoRacao(TipoSuplemento.ProteicoEnergetico, null);
+        var aviso = Assert.Single(ServicoEstoque.SemEstoque([NoLote(semNome)], [BoiForte], Hoje));
+
+        Assert.Equal((Bezerros, (long?)7, semNome), (aviso.LoteId, aviso.SuplementoId, aviso.Produto));
+        Assert.Equal([BoiForte], aviso.Parecidos);
+    }
+
+    [Fact]
+    public void SemEstoque_OutroTipoComNomeParecido_SugereCorrigirACompra()
+    {
+        // A compra foi lançada como ração, com o nome "Proteico"; o lote come proteico-energético
+        var comprado = new ProdutoRacao(TipoSuplemento.Racao, "Proteico");
+        var milho = new ProdutoRacao(TipoSuplemento.Racao, "Milho");
+        var aviso = Assert.Single(ServicoEstoque.SemEstoque([NoLote(new ProdutoRacao(TipoSuplemento.ProteicoEnergetico, null))], [milho, comprado], Hoje));
+
+        Assert.Equal([comprado], aviso.Parecidos);
+    }
+
+    [Fact]
+    public void SemEstoque_OQueParouOuAindaNaoComecou_NaoAvisa()
+    {
+        var semNome = new ProdutoRacao(TipoSuplemento.ProteicoEnergetico, null);
+        Assert.Empty(ServicoEstoque.SemEstoque([NoLote(semNome, ate: new DateOnly(2026, 11, 10))], [BoiForte], Hoje));
+        Assert.Empty(ServicoEstoque.SemEstoque([NoLote(semNome) with { Desde = Hoje.AddDays(1) }], [BoiForte], Hoje));
+    }
 }

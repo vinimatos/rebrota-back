@@ -67,7 +67,9 @@ public static class RotulosEstoque
 
 /// <summary>Um registro do "O que ele come" com o tamanho do lote, para a baixa estimada do estoque.</summary>
 /// <param name="LoteId">O lote que come (para a autonomia e o simulador saberem de quem é o consumo).</param>
-public sealed record ConsumoRacao(ProdutoRacao Produto, decimal KgDiaPorAnimal, int Animais, DateOnly Desde, DateOnly? Ate, Guid? LoteId = null);
+/// <param name="SuplementoId">O registro do "O que ele come" (nulo: comida da engorda).</param>
+public sealed record ConsumoRacao(ProdutoRacao Produto, decimal KgDiaPorAnimal, int Animais, DateOnly Desde, DateOnly? Ate, Guid? LoteId = null,
+    long? SuplementoId = null);
 
 public enum NivelEstoque { Bom, Atencao, Acabando, Acabou, SemConsumo }
 
@@ -95,3 +97,11 @@ public sealed record SituacaoEstoque(
 
 /// <summary>"Me avise quando tiver menos de X kg": o estoque mínimo de um produto, definido pelo produtor.</summary>
 public sealed record MinimoRacao(long Id, ProdutoRacao Produto, decimal Kg);
+
+/// <summary>
+/// Um produto que um lote come e que não está no estoque (nem nas compras, nem nas contagens): o app não desconta nada
+/// dele. Quase sempre é o mesmo produto lançado com outro nome ou outro tipo na compra.
+/// </summary>
+/// <param name="Parecidos">Os produtos do estoque que podem ser o mesmo: primeiro os do mesmo tipo, depois os de outro tipo com nome parecido.</param>
+/// <param name="SuplementoId">O registro do "O que ele come" (nulo: comida da engorda).</param>
+public sealed record ComidaSemEstoque(Guid LoteId, long? SuplementoId, ProdutoRacao Produto, IReadOnlyList<ProdutoRacao> Parecidos);

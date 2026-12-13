@@ -42,8 +42,11 @@ public sealed record ContaDoLoteDto(
     string ComoFunciona,
     string Link);
 
-/// <summary>Uma ração em uso no lote, com a adaptação de hoje (protocolo) e se o suplemento se paga (quem vê dinheiro).</summary>
-public sealed record ComidaDoLoteDto(Suplemento Comida, string? Adaptacao, string? SePaga);
+/// <summary>
+/// Uma ração em uso no lote, com a adaptação de hoje (protocolo), se o suplemento se paga (quem vê dinheiro) e, quando
+/// o estoque não a desconta, o aviso com o que fazer (<c>SemEstoque</c>).
+/// </summary>
+public sealed record ComidaDoLoteDto(Suplemento Comida, string? Adaptacao, string? SePaga, AvisoSemEstoqueDto? SemEstoque);
 
 /// <summary>
 /// A ficha do lote: onde está, o peso e o ganho, o leite (lote de leite), o que come, a água, a nota do corpo, a saúde,

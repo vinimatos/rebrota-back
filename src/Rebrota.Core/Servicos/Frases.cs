@@ -804,6 +804,14 @@ public sealed class FrasesEstoque
     public string CadastrarReserva { get; init; } = "";
     public string ContagemSalva { get; init; } = "";
     public string UsarPreco { get; init; } = "";
+    public string SemEstoqueTitulo { get; init; } = "";
+    public string SemEstoqueExplica { get; init; } = "";
+    public string SemEstoque { get; init; } = "";
+    public string SemEstoqueOutroNome { get; init; } = "";
+    public string SemEstoqueOutroTipo { get; init; } = "";
+    public string SemEstoqueRegistrar { get; init; } = "";
+    public string SemEstoqueLigar { get; init; } = "";
+    public string SemEstoqueVerCompra { get; init; } = "";
     public string AtencaoRotulo { get; init; } = "";
     public string AtencaoPorQue { get; init; } = "";
     public string AtencaoConferir { get; init; } = "";
