@@ -10,7 +10,8 @@ public sealed record ItemRacao(TipoSuplemento Tipo, bool Marcado, string? Nome, 
 
 /// <summary>
 /// Começa o que o lote come (vários tipos de uma vez), troca um registro em uso (<c>Trocar</c>: o antigo encerra na mesma
-/// data) ou corrige o que foi digitado errado (<c>Corrigir</c>: mesmo tipo, mesma data). <c>Envio</c>: o reenvio não grava de novo.
+/// data) ou corrige o que foi digitado errado (<c>Corrigir</c>: mesmo tipo; sem <c>Desde</c>, a mesma data de início).
+/// <c>Envio</c>: o reenvio não grava de novo.
 /// </summary>
 public sealed record RacaoCommand(Guid LoteId, IReadOnlyList<ItemRacao> Itens, DateOnly? Desde, Guid? Envio, long? Trocar, long? Corrigir)
     : IRequest<BaseResult<AvisoDto>>;

@@ -57,4 +57,24 @@ public static class FormularioRacao
         }
         return (erros.Count == 0 ? itens : [], erros);
     }
+
+    /// <summary>
+    /// O erro do "Desde quando?" (nulo: a data vale). Nunca depois de hoje. Na troca, não antes do início do que ele come
+    /// agora (o antigo encerra nessa data). Na correção, não antes do fim do registro anterior do mesmo tipo no lote: os
+    /// dois contariam juntos no estoque e no custo.
+    /// </summary>
+    /// <param name="doLote">O que o lote come e já comeu (os lançados por engano ficam de fora).</param>
+    public static string? ErroDoInicio(DateOnly? desde, DateOnly hoje, Suplemento? trocando, Suplemento? corrigindo, IEnumerable<Suplemento> doLote)
+    {
+        if (desde is not { } data) return "Informe desde quando.";
+        if (data > hoje) return "A data não pode ser depois de hoje.";
+        if (trocando is not null && data < trocando.Desde)
+            return $"A troca não pode ser antes de {Datas.PorExtenso(trocando.Desde, hoje)}, quando começou o que ele come agora.";
+        if (corrigindo is not null
+            && doLote.Where(s => s.Id != corrigindo.Id && s.Tipo == corrigindo.Tipo && s.Ate is { } ate && ate <= corrigindo.Desde)
+                .Select(s => s.Ate!.Value).DefaultIfEmpty(DateOnly.MinValue).Max() is var fimAnterior && data < fimAnterior)
+            return $"Até {Datas.PorExtenso(fimAnterior, hoje)} o lote comia outro {corrigindo.Tipo.Nome().ToLowerInvariant()}: " +
+                   "o início não pode ser antes disso.";
+        return null;
+    }
 }

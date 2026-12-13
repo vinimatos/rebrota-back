@@ -51,6 +51,47 @@ public sealed class CuidadosDoLoteApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task Racao_CorrigirMudaODiaDeInicio_PararAceitaODia()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}/racao";
+        var gado = new RepositorioGado(api.Fabrica);
+        var gravou = await CorpoAsync(await cliente.PostAsJsonAsync(rota,
+            new { itens = new[] { new { tipo = "ProteicoEnergetico", marcado = true, kg = "0,46" } }, desde = c.Hoje, envio = Guid.NewGuid() }));
+        Assert.True(gravou.GetProperty("success").GetBoolean(), gravou.ToString());
+        var lancado = (await gado.SuplementosAsync(c.Lote)).Single(s => s.EmUso && s.Tipo == TipoSuplemento.ProteicoEnergetico);
+
+        // Lançou hoje, mas começou a dar há 12 dias: a correção leva a data certa (depois de hoje, não)
+        var amanha = await CorpoAsync(await cliente.PostAsJsonAsync(rota,
+            new { itens = new[] { new { tipo = "ProteicoEnergetico", marcado = true, kg = "0,47" } }, desde = c.Hoje.AddDays(1), corrigir = lancado.Id }));
+        Assert.True(amanha.GetProperty("campos").TryGetProperty("desde", out _), amanha.ToString());
+        var corrigiu = await CorpoAsync(await cliente.PostAsJsonAsync(rota,
+            new { itens = new[] { new { tipo = "ProteicoEnergetico", marcado = true, kg = "0,47" } }, desde = c.Hoje.AddDays(-12), corrigir = lancado.Id }));
+        Assert.True(corrigiu.GetProperty("success").GetBoolean(), corrigiu.ToString());
+        var certo = (await gado.SuplementosAsync(c.Lote)).Single(s => s.EmUso && s.Tipo == TipoSuplemento.ProteicoEnergetico);
+        Assert.Equal((c.Hoje.AddDays(-12), 0.47m), (certo.Desde, certo.KgDiaPorAnimal));
+
+        // Sem a data, a correção mantém a de início
+        var semData = await CorpoAsync(await cliente.PostAsJsonAsync(rota,
+            new { itens = new[] { new { tipo = "ProteicoEnergetico", marcado = true, kg = "0,5" } }, corrigir = certo.Id }));
+        Assert.True(semData.GetProperty("success").GetBoolean(), semData.ToString());
+        var mesmaData = (await gado.SuplementosAsync(c.Lote)).Single(s => s.EmUso && s.Tipo == TipoSuplemento.ProteicoEnergetico);
+        Assert.Equal(c.Hoje.AddDays(-12), mesmaData.Desde);
+
+        // Parou de dar: não antes de começar, não depois de hoje; no dia certo encerra
+        var parar = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}/comida/{mesmaData.Id}/parar";
+        var antes = await CorpoAsync(await cliente.PostAsJsonAsync(parar, new { data = c.Hoje.AddDays(-13) }));
+        Assert.True(antes.GetProperty("campos").TryGetProperty("data", out _), antes.ToString());
+        var depois = await CorpoAsync(await cliente.PostAsJsonAsync(parar, new { data = c.Hoje.AddDays(1) }));
+        Assert.True(depois.GetProperty("campos").TryGetProperty("data", out _), depois.ToString());
+        var parou = await CorpoAsync(await cliente.PostAsJsonAsync(parar, new { data = c.Hoje.AddDays(-2) }));
+        Assert.True(parou.GetProperty("success").GetBoolean(), parou.ToString());
+        Assert.Equal(c.Hoje.AddDays(-2), (await gado.SuplementosAsync(c.Lote)).Single(s => s.Id == mesmaData.Id).Ate);
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.PostAsync(parar, null)).StatusCode);
+    }
+
+    [FatoComApi]
     public async Task EscoreEAgua_GravamEAvisam()
     {
         var c = await Cenario.MontarAsync(api);

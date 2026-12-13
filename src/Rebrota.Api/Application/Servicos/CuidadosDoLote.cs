@@ -5,8 +5,9 @@ using Rebrota.Core.Servicos;
 namespace Rebrota.Api.Application.Servicos;
 
 /// <summary>O que "O que ele come" precisa para abrir e para gravar (porta do <c>CarregarAsync</c> de <c>Gado/Racao</c>).</summary>
+/// <param name="DoLote">O que o lote come e já comeu (sem os lançados por engano), para conferir as datas.</param>
 public sealed record RacaoCarregada(Suplemento? Trocando, Suplemento? Corrigindo, IReadOnlySet<TipoSuplemento> JaEmUso, IReadOnlyList<CompraRacao> Compras,
-    IReadOnlyList<Protocolo> Protocolos, IReadOnlyDictionary<TipoSuplemento, string> Referencias);
+    IReadOnlyList<Protocolo> Protocolos, IReadOnlyDictionary<TipoSuplemento, string> Referencias, IReadOnlyList<Suplemento> DoLote);
 
 /// <summary>Uma água da fazenda que o lote pode beber.</summary>
 public sealed record AguaDaFazenda(FonteDoLote Fonte, string Nome, string Tipo);
@@ -33,7 +34,7 @@ public sealed class CuidadosDoLote(RepositorioGado gado, ServicoGanho ganho, Ser
         referencias[TipoSuplemento.Palma] = string.Join(" ", [.. palma.Sugestoes([lote.Categoria.Especie()]).Select(s => s.Texto), palma.SoPalma]);
         var jaEmUso = suplementos.Where(s => s.EmUso && s.Id != trocando?.Id && s.Id != corrigindo?.Id).Select(s => s.Tipo).ToHashSet();
         return new(trocando, corrigindo, jaEmUso, await estoque.ComprasAsync(lote.FazendaId, cancelamento),
-            await protocolos.ListarAsync(lote.FazendaId, cancelamento), referencias);
+            await protocolos.ListarAsync(lote.FazendaId, cancelamento), referencias, suplementos);
     }
 
     /// <summary>Os produtos do estoque deste tipo, com o preço da compra mais recente de cada um.</summary>

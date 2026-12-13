@@ -368,16 +368,17 @@ public sealed class RepositorioGado(FabricaConexao fabrica)
 
     /// <summary>
     /// Corrige o que foi digitado errado num suplemento em uso: o registro errado fica com duração zero
-    /// (sai das contas, fica guardado) e o certo entra com a mesma data de início.
+    /// (sai das contas, fica guardado) e o certo entra no lugar, desde <paramref name="desde"/> (a data certa de início).
     /// </summary>
-    public async Task<bool> CorrigirSuplementoAsync(Guid loteId, long suplementoId, NovoSuplemento certo, CancellationToken cancelamento = default)
+    public async Task<bool> CorrigirSuplementoAsync(Guid loteId, long suplementoId, NovoSuplemento certo, DateOnly desde,
+        CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
         await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
-        var desde = await conexao.ExecuteScalarAsync<DateOnly?>("""
-            UPDATE suplemento SET ate = desde WHERE id = @suplementoId AND lote_id = @loteId AND ate IS NULL RETURNING desde
-            """, new { loteId, suplementoId }, transacao);
-        if (desde is null) return false;
+        if (await conexao.ExecuteAsync(
+                "UPDATE suplemento SET ate = desde WHERE id = @suplementoId AND lote_id = @loteId AND ate IS NULL",
+                new { loteId, suplementoId }, transacao) != 1)
+            return false;
         await conexao.ExecuteAsync("""
             INSERT INTO suplemento (lote_id, tipo, nome, kg_dia_por_animal, preco_kg, desde, protocolo_id)
             VALUES (@loteId, @tipo, @nome, @kg, @preco, @desde, @protocolo)

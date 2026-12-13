@@ -21,3 +21,6 @@ public sealed record MudarLoteRequest(string? Local, DateOnly? Data, Guid? Envio
 
 /// <summary>A pesagem: dia, peso médio e quantos animais (como digitados). <c>corrigir</c>: a pesagem que esta substitui.</summary>
 public sealed record PesagemRequest(DateOnly? Data, string? Peso, string? Animais, Guid? Envio, long? Corrigir);
+
+/// <summary>"Parou de dar": o dia em que o lote parou de comer (sem data, hoje).</summary>
+public sealed record PararComidaRequest(DateOnly? Data);
