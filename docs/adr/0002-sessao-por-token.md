@@ -18,10 +18,20 @@ pode digitar a senha toda semana, e o celular pode ser perdido.
 - Cada pedido confere no banco se o usuário segue ativo e aprovado e se o carimbo é o do token (a mesma conferência
   do cookie). Trocar a senha devolve uma sessão nova para o aparelho que trocou; os outros saem.
 - Senha temporária: só as rotas da conta respondem até trocar.
+- Front web (2026-12-13): o token de renovação vai também num cookie `HttpOnly; Secure; SameSite=None; Partitioned`
+  com `Path=/api/v1/auth` (`CookieRenovacao`), gravado ao entrar, renovar e trocar a senha. `renovar` e `sair` usam o
+  token do corpo e, sem ele, o do cookie; `sair` apaga o cookie; renovação recusada com o cookie também o apaga.
+  `lembrar: false` no `entrar` grava um cookie de sessão (`rebrota_renovacao_sessao`, some ao fechar o navegador), como
+  o "Lembrar de mim" do protótipo. O CORS libera credenciais só para `Cors:Origens`, e essas rotas só aceitam JSON (o
+  navegador pede licença antes), o que barra pedido forjado de outro site.
 
 ## Consequências
 
-- O app guarda o token de renovação no armazenamento seguro do aparelho; o front web, em memória + renovação ao abrir.
+- O app guarda o token de renovação no armazenamento seguro do aparelho; o front web não o guarda (fica no cookie) e
+  renova ao abrir: recarregar a página não pede a senha.
+- Com o front e a API em sites diferentes (dois endereços `*.onrender.com`), o cookie é de terceiros: o Safari (iPhone)
+  os bloqueia, e lá recarregar ainda pede a senha. Com os dois no mesmo domínio (`app.` e `api.` do mesmo endereço
+  próprio), o cookie é do mesmo site e vale em todos os navegadores.
 - Trocar `Tokens__Chave` derruba só os tokens de acesso (o app renova sozinho).
 - Falta: a limpeza das sessões vencidas (junto da `LimpezaDeAcessos`) e o "encerrar as sessões" do painel de suporte
   (o carimbo já faz o efeito).
