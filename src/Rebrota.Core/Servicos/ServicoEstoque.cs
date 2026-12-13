@@ -50,25 +50,27 @@ public sealed class ServicoEstoque(Frases frases)
             var porDia = consumos.Where(c => c.Produto.Chave == chave && c.Ate is null && c.Desde <= hoje).Sum(c => c.KgDiaPorAnimal * c.Animais);
             // O preço vem da compra mais recente com valor (o corte da palma ou da capineira entra sem custo)
             decimal? preco = suasCompras.LastOrDefault(c => c.Valor > 0)?.PrecoKg;
+            var kgSaco = suasCompras.LastOrDefault(c => c.KgSaco is not null)?.KgSaco;
             var nome = produto.NomeNaTela;
 
             if (conta <= 0)
             {
-                lista.Add(new(produto, 0, porDia, null, preco, NivelEstoque.Acabou, contagem?.Data, Preencher(Textos.Acabou, ("produto", nome))));
+                lista.Add(new(produto, 0, porDia, null, preco, NivelEstoque.Acabou, contagem?.Data, Preencher(Textos.Acabou, ("produto", nome)),
+                    KgSaco: kgSaco));
                 continue;
             }
             if (porDia <= 0)
             {
                 lista.Add(new(produto, saldo, 0, null, preco, NivelEstoque.SemConsumo, contagem?.Data,
-                    Preencher(Textos.SemConsumo, ("produto", nome), ("saldo", Numeros.Kg(saldo)))));
+                    Preencher(Textos.SemConsumo, ("produto", nome), ("saldo", Saldo(saldo, kgSaco))), KgSaco: kgSaco));
                 continue;
             }
             var dias = (int)Math.Floor(conta / porDia);
             var fim = hoje.AddDays(dias);
             var nivel = dias < DiasAcabando ? NivelEstoque.Acabando : dias < DiasAtencao ? NivelEstoque.Atencao : NivelEstoque.Bom;
             lista.Add(new(produto, saldo, porDia, fim, preco, nivel, contagem?.Data,
-                Preencher(Textos.DaAte, ("produto", nome), ("saldo", Numeros.Kg(saldo)), ("consumo", Numeros.Kg(Math.Round(porDia, 1))),
-                    ("data", Datas.PorExtenso(fim, hoje)))));
+                Preencher(Textos.DaAte, ("produto", nome), ("saldo", Saldo(saldo, kgSaco)), ("consumo", Numeros.Kg(Math.Round(porDia, 1))),
+                    ("data", Datas.PorExtenso(fim, hoje))), KgSaco: kgSaco));
         }
         // Estoque mínimo do produtor: o saldo chegou nele (ou acabou) e a frase diz quanto ele pediu
         lista = [.. lista.Select(s => minimos.FirstOrDefault(m => m.Produto.Chave == s.Produto.Chave) is { } m
@@ -114,6 +116,12 @@ public sealed class ServicoEstoque(Frases frases)
     private static string SemAcento(string texto) =>
         new([.. texto.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD)
             .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)]);
+
+    /// <summary>"1.200 kg", ou "1.200 kg (cerca de 40 sacos de 30 kg)" quando a compra veio em sacos.</summary>
+    private string Saldo(decimal kg, decimal? kgSaco) =>
+        kgSaco is { } saco && Math.Round(kg / saco, 0, MidpointRounding.AwayFromZero) is var sacos and >= 1
+            ? Preencher(Textos.SaldoEmSacos, ("kg", Numeros.Kg(kg)), ("sacos", QuantidadeDaComida.Sacos(sacos, saco, frases.Gado)))
+            : Numeros.Kg(kg);
 
     /// <summary>O preço por kg da compra mais recente deste produto (nulo: nunca comprado).</summary>
     public static decimal? PrecoDoEstoque(IReadOnlyList<CompraRacao> compras, ProdutoRacao produto) =>

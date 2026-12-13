@@ -11,9 +11,16 @@ public sealed record ProdutoRacao(TipoSuplemento Tipo, string? Nome)
 }
 
 /// <summary>Uma compra de ração: quantos kg e quanto custou (o preço por kg sai daí).</summary>
-public sealed record CompraRacao(long Id, ProdutoRacao Produto, decimal Kg, decimal Valor, DateOnly Data)
+/// <param name="KgSaco">O peso do saco, quando chegou em sacos (os kg continuam sendo o total).</param>
+public sealed record CompraRacao(long Id, ProdutoRacao Produto, decimal Kg, decimal Valor, DateOnly Data, decimal? KgSaco = null)
 {
     public decimal PrecoKg => Kg > 0 ? Math.Round(Valor / Kg, 2, MidpointRounding.AwayFromZero) : 0;
+}
+
+/// <summary>O que a compra traz além do produto, dos kg e do valor: o peso do saco, quando chegou em sacos.</summary>
+public sealed record DetalhesDaCompra(decimal? KgSaco = null)
+{
+    public static readonly DetalhesDaCompra Nenhum = new();
 }
 
 /// <summary>"Contei o estoque": quanto tinha de verdade no dia.</summary>
@@ -32,8 +39,9 @@ public enum MotivoSaida { Perda, Emprestimo, OutroUso }
 /// Um lançamento do estoque, para a lista e para a correção: o produto, os kg, o valor (só na compra), o motivo
 /// (só na saída), o dia e o rastro (quem lançou, corrigiu ou excluiu).
 /// </summary>
+/// <param name="KgSaco">Na compra em sacos, o peso do saco.</param>
 public sealed record MovimentoEstoque(TipoMovimento Tipo, long Id, ProdutoRacao Produto, decimal Kg, decimal? Valor, MotivoSaida? Motivo,
-    string? Descricao, DateOnly Data, Rastro Rastro)
+    string? Descricao, DateOnly Data, Rastro Rastro, decimal? KgSaco = null)
 {
     public RegistroAlterado Registro => Tipo.Registro();
 }
@@ -79,6 +87,7 @@ public enum NivelEstoque { Bom, Atencao, Acabando, Acabou, SemConsumo }
 /// </summary>
 /// <param name="MinimoKg">O estoque mínimo que o produtor definiu para o produto (nulo: não definiu).</param>
 /// <param name="FraseMinimo">"Abaixo do mínimo..." quando o saldo chegou ao mínimo (nula acima dele ou sem mínimo).</param>
+/// <param name="KgSaco">O peso do saco da compra mais recente em sacos (nulo: comprado em kg): o saldo também sai em sacos.</param>
 public sealed record SituacaoEstoque(
     ProdutoRacao Produto,
     decimal SaldoKg,
@@ -89,7 +98,8 @@ public sealed record SituacaoEstoque(
     DateOnly? UltimaContagem,
     string Frase,
     decimal? MinimoKg = null,
-    string? FraseMinimo = null)
+    string? FraseMinimo = null,
+    decimal? KgSaco = null)
 {
     /// <summary>O saldo pela conta chegou ao mínimo que o produtor definiu (ou acabou, com mínimo definido).</summary>
     public bool AbaixoDoMinimo => MinimoKg is { } minimo && SaldoKg <= minimo;

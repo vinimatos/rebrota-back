@@ -24,13 +24,16 @@ public sealed class RacaoQueryHandler(ItensDaFazenda itens, CuidadosDoLote cuida
             return BaseResult<RacaoDto>.NaoEncontrado("Lote ou registro não encontrado.");
         var c = racao.Corrigindo;
         var tipos = c is not null ? [c.Tipo] : Enum.GetValues<TipoSuplemento>();
+        static string Digitado(decimal valor) => valor.ToString("0.###", Numeros.PtBr);
         var preenchido = c is null ? null
-            : new ItemDaRacaoDto(c.Tipo, c.Nome, c.KgDiaPorAnimal.ToString("0.###", Numeros.PtBr), c.PrecoKg?.ToString("0.00", Numeros.PtBr), c.ProtocoloId);
+            : new ItemDaRacaoDto(c.Tipo, c.Nome, Digitado(c.KgDiaPorAnimal), c.PrecoKg?.ToString("0.00", Numeros.PtBr), c.ProtocoloId, c.PeloLote,
+                c.KgDiaDoLote is { } doLote ? Digitado(c.KgSaco is { } saco ? doLote / saco : doLote) : null,
+                c.KgSaco is { } kgSaco ? Digitado(kgSaco) : null);
         return BaseResult<RacaoDto>.CreateSuccess(new(lote.Nome, hoje, c?.Desde ?? hoje, racao.Trocando, c, preenchido,
             [.. tipos.Select(t => new TipoDeRacaoDto(t, t.Nome(), racao.JaEmUso.Contains(t), racao.Referencias.GetValueOrDefault(t),
                 [.. racao.Estoque.Where(s => s.Produto.Tipo == t).OrderBy(s => s.Produto.NomeNaTela, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(s => new ProdutoDoEstoqueNaRacaoDto(s.Produto.Nome?.Trim(), s.Produto.NomeNaTela, s.PrecoKg, Numeros.Kg(s.SaldoKg)))]))],
-            [.. racao.Protocolos.Select(p => new ProtocoloNaEscolhaDto(p.Id, p.Nome))], frases.Gado.Referencia.Nota), lote.Nome);
+                    .Select(s => new ProdutoDoEstoqueNaRacaoDto(s.Produto.Nome?.Trim(), s.Produto.NomeNaTela, s.PrecoKg, Numeros.Kg(s.SaldoKg), s.KgSaco))]))],
+            [.. racao.Protocolos.Select(p => new ProtocoloNaEscolhaDto(p.Id, p.Nome))], frases.Gado.Referencia.Nota, lote.Quantidade, lote.Categoria), lote.Nome);
     }
 }
 

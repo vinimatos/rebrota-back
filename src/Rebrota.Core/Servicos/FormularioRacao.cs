@@ -3,11 +3,17 @@ using Rebrota.Core.Dominio;
 namespace Rebrota.Core.Servicos;
 
 /// <summary>Um tipo do formulário "O que ele come", como veio da tela (texto ainda não lido).</summary>
-public sealed record ItemRacaoDigitado(TipoSuplemento Tipo, bool Marcado, string? Nome, string? Kg, string? Preco);
+/// <param name="Kg">Quanto cada animal come por dia (quando não é <paramref name="PeloLote"/>).</param>
+/// <param name="PeloLote">Informado pelo lote todo: <paramref name="Quantidade"/> por dia, em kg ou, com <paramref name="KgSaco"/>, em sacos.</param>
+public sealed record ItemRacaoDigitado(TipoSuplemento Tipo, bool Marcado, string? Nome, string? Kg, string? Preco, bool PeloLote = false,
+    string? Quantidade = null, string? KgSaco = null);
 
 /// <summary>Um suplemento pronto para gravar.</summary>
 /// <param name="ProtocoloId">Protocolo de adaptação que o lote segue com esta ração (opcional).</param>
-public sealed record NovoSuplemento(TipoSuplemento Tipo, string? Nome, decimal KgDiaPorAnimal, decimal? PrecoKg, long? ProtocoloId = null);
+/// <param name="KgDiaDoLote">Quanto o lote todo come por dia, quando foi informado assim.</param>
+/// <param name="KgSaco">O peso do saco, quando foi informado em sacos.</param>
+public sealed record NovoSuplemento(TipoSuplemento Tipo, string? Nome, decimal KgDiaPorAnimal, decimal? PrecoKg, long? ProtocoloId = null,
+    decimal? KgDiaDoLote = null, decimal? KgSaco = null);
 
 /// <summary>
 /// Validação do "O que ele come" com vários itens de uma vez (sal mineral, proteinado, silagem…): cada
@@ -18,8 +24,12 @@ public static class FormularioRacao
 {
     public const string CampoItens = "Itens";
 
+    /// <summary>O mais que um animal come por dia, em kg, de qualquer coisa (palma e silagem chegam perto disso).</summary>
+    public const decimal MaximoPorAnimal = 200;
+
+    /// <param name="animaisDoLote">Os animais do lote, para passar o que o lote todo come para o que cada animal come.</param>
     public static (IReadOnlyList<NovoSuplemento> Itens, IReadOnlyDictionary<string, string> Erros) Validar(
-        IReadOnlyList<ItemRacaoDigitado> digitados, IEnumerable<TipoSuplemento> jaEmUso)
+        IReadOnlyList<ItemRacaoDigitado> digitados, IEnumerable<TipoSuplemento> jaEmUso, int animaisDoLote = 0)
     {
         var erros = new Dictionary<string, string>();
         var itens = new List<NovoSuplemento>();
@@ -42,20 +52,61 @@ public static class FormularioRacao
                 erros[Campo("Marcado")] = $"Ele já come {nomeTipo}. Para mudar a quantidade ou o preço, use \"Trocar\" no lote.";
                 continue;
             }
+            var errosAntes = erros.Count;
             if (d.Nome is { Length: > 60 }) erros[Campo("Nome")] = "Use um nome mais curto (até 60 letras).";
-            var kg = Numeros.Ler(d.Kg);
-            if (kg is null or <= 0 or > 200) erros[Campo("Kg")] = $"Informe quantos kg de {nomeTipo} cada animal come por dia, ex.: 0,4.";
+            var quantidade = d.PeloLote ? PeloLote(d, animaisDoLote, Campo, erros) : PorAnimal(d, nomeTipo, Campo, erros);
             decimal? preco = null;
             if (!string.IsNullOrWhiteSpace(d.Preco))
             {
                 preco = Numeros.Ler(d.Preco);
                 if (preco is null or < 0 or > 100000) erros[Campo("Preco")] = "Informe o preço do kg em reais, ex.: 2,30. Se não souber, deixe em branco.";
             }
-            if (kg is > 0 and <= 200 && !erros.ContainsKey(Campo("Preco")) && !erros.ContainsKey(Campo("Nome")))
-                itens.Add(new NovoSuplemento(d.Tipo, string.IsNullOrWhiteSpace(d.Nome) ? null : d.Nome.Trim(),
-                    Math.Round(kg.Value, 3), preco is null ? null : Math.Round(preco.Value, 2)));
+            if (erros.Count == errosAntes && quantidade is { } q)
+                itens.Add(new NovoSuplemento(d.Tipo, string.IsNullOrWhiteSpace(d.Nome) ? null : d.Nome.Trim(), q.PorAnimal,
+                    preco is null ? null : Math.Round(preco.Value, 2), KgDiaDoLote: q.DoLote, KgSaco: q.KgSaco));
         }
         return (erros.Count == 0 ? itens : [], erros);
+    }
+
+    private sealed record Quantidade(decimal PorAnimal, decimal? DoLote = null, decimal? KgSaco = null);
+
+    private static Quantidade? PorAnimal(ItemRacaoDigitado d, string nomeTipo, Func<string, string> campo, Dictionary<string, string> erros)
+    {
+        var kg = Numeros.Ler(d.Kg);
+        if (kg is > 0 and <= MaximoPorAnimal) return new(Math.Round(kg.Value, 3));
+        erros[campo("Kg")] = $"Informe quantos kg de {nomeTipo} cada animal come por dia, ex.: 0,4.";
+        return null;
+    }
+
+    /// <summary>"1 saco de 30 kg por dia para os 64": o total do lote fica guardado e o de cada animal sai da conta.</summary>
+    private static Quantidade? PeloLote(ItemRacaoDigitado d, int animais, Func<string, string> campo, Dictionary<string, string> erros)
+    {
+        var t = Frases.Padrao.Gado;
+        if (animais <= 0)
+        {
+            erros[campo("Quantidade")] = t.ErroLoteSemAnimais;
+            return null;
+        }
+        var emSacos = !string.IsNullOrWhiteSpace(d.KgSaco);
+        var kgSaco = emSacos ? Numeros.Ler(d.KgSaco) : null;
+        if (emSacos && kgSaco is not (> 0 and <= 2000)) erros[campo("KgSaco")] = t.ErroKgSaco;
+        var quantidade = Numeros.Ler(d.Quantidade);
+        if (quantidade is not (> 0 and <= 1_000_000))
+        {
+            erros[campo("Quantidade")] = t.ErroQuantidadeLote;
+            return null;
+        }
+        if (emSacos && kgSaco is not (> 0 and <= 2000)) return null;
+        var doLote = Math.Round(quantidade.Value * (kgSaco ?? 1), 3);
+        var porAnimal = Math.Round(doLote / animais, 3);
+        if (doLote > 1_000_000 || porAnimal is <= 0 or > MaximoPorAnimal)
+        {
+            erros[campo("Quantidade")] = porAnimal > MaximoPorAnimal
+                ? Frases.Preencher(t.ErroPorAnimalDemais, ("kg", Numeros.Kg(porAnimal)))
+                : t.ErroQuantidadeLote;
+            return null;
+        }
+        return new(porAnimal, doLote, kgSaco is { } k ? Math.Round(k, 2) : null);
     }
 
     /// <summary>

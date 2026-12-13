@@ -95,4 +95,50 @@ public class FormularioRacaoTestes
         Assert.StartsWith("A troca não pode ser antes de 1 de dezembro",
             FormularioRacao.ErroDoInicio(new DateOnly(2026, 11, 30), Hoje, emUso, null, [emUso]));
     }
+
+    // ------------------------------------------------------------------ pelo lote todo, em kg ou em sacos
+    private static ItemRacaoDigitado PeloLote(string? quantidade, string? kgSaco = null) =>
+        new(TipoSuplemento.ProteicoEnergetico, true, null, null, null, PeloLote: true, Quantidade: quantidade, KgSaco: kgSaco);
+
+    [Fact]
+    public void PeloLote_UmSacoDe30KgParaOs64_GuardaOTotalEOPorAnimal()
+    {
+        var (itens, erros) = FormularioRacao.Validar([PeloLote("1", "30")], [], animaisDoLote: 64);
+
+        Assert.Empty(erros);
+        var item = Assert.Single(itens);
+        Assert.Equal((0.469m, (decimal?)30m, (decimal?)30m), (item.KgDiaPorAnimal, item.KgDiaDoLote, item.KgSaco));
+    }
+
+    [Fact]
+    public void PeloLote_EmKg_SemPesoDeSaco()
+    {
+        var item = Assert.Single(FormularioRacao.Validar([PeloLote("45,5")], [], animaisDoLote: 100).Itens);
+        Assert.Equal((0.455m, (decimal?)45.5m, (decimal?)null), (item.KgDiaPorAnimal, item.KgDiaDoLote, item.KgSaco));
+    }
+
+    [Theory]
+    [InlineData("0", null, 64, "Itens[0].Quantidade")]
+    [InlineData("1", "0", 64, "Itens[0].KgSaco")]
+    [InlineData("1", "30", 0, "Itens[0].Quantidade")]
+    [InlineData("300", "30", 2, "Itens[0].Quantidade")]
+    public void PeloLote_Erros(string quantidade, string? kgSaco, int animais, string campo)
+    {
+        var (itens, erros) = FormularioRacao.Validar([PeloLote(quantidade, kgSaco)], [], animais);
+        Assert.Empty(itens);
+        Assert.True(erros.ContainsKey(campo), string.Join(" | ", erros));
+    }
+
+    [Fact]
+    public void Quantidade_DoJeitoQueOProdutorInformou()
+    {
+        var t = Frases.Padrao.Gado;
+        var porAnimal = new Suplemento(1, TipoSuplemento.ProteicoEnergetico, null, 0.46m, 2.8m, Hoje, null);
+        Assert.Equal("0,46 kg por animal por dia", QuantidadeDaComida.Texto(porAnimal, t));
+        Assert.Equal("1 saco de 30 kg por dia para o lote todo (0,47 kg por animal)",
+            QuantidadeDaComida.Texto(porAnimal with { KgDiaPorAnimal = 0.469m, KgDiaDoLote = 30m, KgSaco = 30m }, t));
+        Assert.Equal("45 kg por dia para o lote todo (0,45 kg por animal)",
+            QuantidadeDaComida.Texto(porAnimal with { KgDiaPorAnimal = 0.45m, KgDiaDoLote = 45m }, t));
+        Assert.Equal("2,5 sacos de 30 kg", QuantidadeDaComida.Sacos(2.5m, 30m, t));
+    }
 }

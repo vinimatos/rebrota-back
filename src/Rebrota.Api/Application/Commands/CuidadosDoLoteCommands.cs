@@ -5,8 +5,9 @@ using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Application.Commands;
 
-/// <summary>Um tipo de "O que ele come" como veio da tela (os números como digitados).</summary>
-public sealed record ItemRacao(TipoSuplemento Tipo, bool Marcado, string? Nome, string? Kg, string? Preco, long? ProtocoloId);
+/// <summary>Um tipo de "O que ele come" como veio da tela (os números como digitados): por animal ou pelo lote todo.</summary>
+public sealed record ItemRacao(TipoSuplemento Tipo, bool Marcado, string? Nome, string? Kg, string? Preco, long? ProtocoloId, bool PeloLote = false,
+    string? Quantidade = null, string? KgSaco = null);
 
 /// <summary>
 /// Começa o que o lote come (vários tipos de uma vez), troca um registro em uso (<c>Trocar</c>: o antigo encerra na mesma

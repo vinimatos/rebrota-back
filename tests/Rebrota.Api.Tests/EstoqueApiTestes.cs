@@ -100,6 +100,57 @@ public sealed class EstoqueApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task EmSacos_CompraEOQueOLoteCome_SaldoEmSacos_CorrecaoAbreComoFoiInformado()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var lote = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}";
+        var estoque = $"/api/v1/fazendas/{c.Fazenda}/estoque";
+
+        // 52 sacos de 30 kg de proteico: os kg são conta; sem o peso do saco, erro no campo dele
+        var semPeso = await CorpoAsync(await cliente.PostAsJsonAsync($"{estoque}/movimentos/compra",
+            new { tipoProduto = "ProteicoEnergetico", sacos = "52", valor = "4368", data = c.Hoje.AddDays(-10) }));
+        Assert.True(semPeso.GetProperty("campos").TryGetProperty("kgSaco", out _), semPeso.ToString());
+        var comprou = await CorpoAsync(await cliente.PostAsJsonAsync($"{estoque}/movimentos/compra",
+            new { tipoProduto = "ProteicoEnergetico", sacos = "52", kgSaco = "30", valor = "4368", data = c.Hoje.AddDays(-10), envio = Guid.NewGuid() }));
+        Assert.True(comprou.GetProperty("success").GetBoolean(), comprou.ToString());
+        Assert.StartsWith("52 sacos de 30 kg (1.560 kg) por R$ 4.368,00", comprou.GetProperty("data").GetProperty("detalhe").GetString());
+
+        // O lote come 1 saco de 30 kg por dia, desde a compra
+        var gravou = await CorpoAsync(await cliente.PostAsJsonAsync($"{lote}/racao", new
+        {
+            itens = new[] { new { tipo = "ProteicoEnergetico", marcado = true, peloLote = true, quantidade = "1", kgSaco = "30" } },
+            desde = c.Hoje.AddDays(-10), envio = Guid.NewGuid(),
+        }));
+        Assert.True(gravou.GetProperty("success").GetBoolean(), gravou.ToString());
+        var comida = (await CorpoAsync(await cliente.GetAsync(lote))).GetProperty("data").GetProperty("emUso").EnumerateArray()
+            .Single(x => x.GetProperty("comida").GetProperty("tipo").GetString() == "ProteicoEnergetico");
+        Assert.StartsWith("1 saco de 30 kg por dia para o lote todo (", comida.GetProperty("quantidade").GetString());
+        Assert.Equal(JsonValueKind.Null, comida.GetProperty("semEstoque").ValueKind);
+
+        // 10 dias × 30 kg = 300 kg: sobram 1.260 kg, 42 sacos; dá 42 dias
+        var tela = (await CorpoAsync(await cliente.GetAsync(estoque))).GetProperty("data");
+        var proteico = tela.GetProperty("situacao").EnumerateArray().Single(s => s.GetProperty("valor").GetString() == "proteico_energetico|")
+            .GetProperty("situacao");
+        Assert.Equal((1260m, 30m), (proteico.GetProperty("saldoKg").GetDecimal(), proteico.GetProperty("consumoKgDia").GetDecimal()));
+        Assert.StartsWith("Deve ter cerca de 1.260 kg (42 sacos de 30 kg) de Proteico-energético.", proteico.GetProperty("frase").GetString());
+        var linha = tela.GetProperty("lancamentos").EnumerateArray().First(l => l.GetProperty("produto").GetString() == "Proteico-energético");
+        Assert.Equal("+ 1.560 kg · 52 sacos de 30 kg", linha.GetProperty("quantidade").GetString());
+
+        // A correção abre do jeito que foi informado: pelo lote, em sacos; a da compra, em sacos
+        var id = comida.GetProperty("comida").GetProperty("id").GetInt64();
+        var racao = (await CorpoAsync(await cliente.GetAsync($"{lote}/racao?corrigir={id}"))).GetProperty("data");
+        var preenchido = racao.GetProperty("preenchido");
+        Assert.True(preenchido.GetProperty("peloLote").GetBoolean());
+        Assert.Equal(("1", "30"), (preenchido.GetProperty("quantidade").GetString(), preenchido.GetProperty("kgSaco").GetString()));
+        Assert.True(racao.GetProperty("animais").GetInt32() > 0);
+        Assert.Equal(30m, racao.GetProperty("tipos")[0].GetProperty("doEstoque")[0].GetProperty("kgSaco").GetDecimal());
+        var aberta = (await CorpoAsync(await cliente.GetAsync(linha.GetProperty("link").GetString()!.Replace("/fazenda/", "/api/v1/fazendas/")
+            .Replace("/estoque/compra/", "/estoque/movimentos/compra/")))).GetProperty("data");
+        Assert.Equal(("52", "30"), (aberta.GetProperty("sacos").GetString(), aberta.GetProperty("kgSaco").GetString()));
+    }
+
+    [FatoComApi]
     public async Task Minimo_DefineTiraEProdutoDeForaE404()
     {
         var c = await Cenario.MontarAsync(api);

@@ -232,6 +232,14 @@ public sealed class FrasesGado
     public string PesagemRegistrada { get; init; } = "";
     public string ComidaRegistrada { get; init; } = "";
     public string SalvarComida { get; init; } = "";
+    public string QuantidadePorAnimal { get; init; } = "";
+    public string QuantidadePeloLote { get; init; } = "";
+    public string UmSaco { get; init; } = "";
+    public string Sacos { get; init; } = "";
+    public string ErroQuantidadeLote { get; init; } = "";
+    public string ErroKgSaco { get; init; } = "";
+    public string ErroLoteSemAnimais { get; init; } = "";
+    public string ErroPorAnimalDemais { get; init; } = "";
     public string NaArea { get; init; } = "";
     public string UmAnimalNaArea { get; init; } = "";
     public string NaAreaSemPeso { get; init; } = "";
@@ -812,6 +820,9 @@ public sealed class FrasesEstoque
     public string SemEstoqueRegistrar { get; init; } = "";
     public string SemEstoqueLigar { get; init; } = "";
     public string SemEstoqueVerCompra { get; init; } = "";
+    public string SaldoEmSacos { get; init; } = "";
+    public string ErroSacos { get; init; } = "";
+    public string ErroKgSaco { get; init; } = "";
     public string AtencaoRotulo { get; init; } = "";
     public string AtencaoPorQue { get; init; } = "";
     public string AtencaoConferir { get; init; } = "";

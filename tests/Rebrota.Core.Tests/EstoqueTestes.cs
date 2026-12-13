@@ -137,4 +137,17 @@ public class EstoqueTestes
         Assert.Empty(ServicoEstoque.SemEstoque([NoLote(semNome, ate: new DateOnly(2026, 11, 10))], [BoiForte], Hoje));
         Assert.Empty(ServicoEstoque.SemEstoque([NoLote(semNome) with { Desde = Hoje.AddDays(1) }], [BoiForte], Hoje));
     }
+
+    [Fact]
+    public void Calcular_CompraEmSacos_MostraOSaldoEmSacos()
+    {
+        // 52 sacos de 30 kg em 1/11; 64 bezerros comendo 30 kg por dia desde 1/11: 16 dias × 30 = 480 kg; sobram 1.080
+        var compra = new CompraRacao(1, BoiForte, 1560, 4368, new DateOnly(2026, 11, 1), KgSaco: 30);
+        var consumo = new ConsumoRacao(BoiForte, 30m / 64, 64, new DateOnly(2026, 11, 1), null);
+        var s = Assert.Single(Servico.Calcular([compra], [], [consumo], Hoje));
+
+        Assert.Equal(1080m, s.SaldoKg);
+        Assert.Equal(30m, s.KgSaco);
+        Assert.StartsWith("Deve ter cerca de 1.080 kg (36 sacos de 30 kg) de Boi Forte.", s.Frase);
+    }
 }

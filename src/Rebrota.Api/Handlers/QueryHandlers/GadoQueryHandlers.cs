@@ -213,7 +213,7 @@ public sealed class LoteDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
             lote, resumo, hoje, contexto.SoLeitura, contexto.EmNomeDe, dinheiro, usuario.Suporte, aguaDoLote,
             resumoLeite, frasesLeite, frasesDinheiroLeite, notaCustoLeite,
             conta is null ? null : ContaDoLoteNaTela.Montar(conta, regraConta, frases, hoje),
-            [.. emUso.Select(s => new ComidaDoLoteDto(s, adaptacao.GetValueOrDefault(s.Id), sePaga.GetValueOrDefault(s.Id),
+            [.. emUso.Select(s => new ComidaDoLoteDto(s, QuantidadeDaComida.Texto(s, frases.Gado), adaptacao.GetValueOrDefault(s.Id), sePaga.GetValueOrDefault(s.Id),
                 foraDoEstoque.GetValueOrDefault(s.Id)))],
             lote.Ativo ? palma.SemFibra(emUso) : null,
             notas, regraEscore.Frases(notas, lote.Categoria, hoje),

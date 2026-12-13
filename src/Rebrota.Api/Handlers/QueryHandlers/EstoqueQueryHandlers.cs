@@ -106,7 +106,9 @@ public sealed class MovimentoEstoqueQueryHandler(ContextoDaFazenda contexto, Rep
             return BaseResult<MovimentoEstoqueDto>.CreateSuccess(new(q.Tipo, titulo, hoje, m.Produto.Tipo, m.Produto.Nome, ProdutosDoEstoque.Valor(m.Produto),
                 ProdutosDoEstoque.Numero(m.Kg), m.Valor is { } v ? ProdutosDoEstoque.Numero(v) : null, m.Motivo, m.Descricao, m.Data, m.Rastro.Versao,
                 EstoqueQueryHandler.Linha(id, m), soConsulta, escolhas, tipos, motivos, HistoricoDeAlteracoes.Montar(historico, false, relogio.Fuso, hoje),
-                $"/fazenda/{id}/estoque", null), titulo);
+                $"/fazenda/{id}/estoque", null,
+                m.KgSaco is { } saco ? ProdutosDoEstoque.Numero(Math.Round(m.Kg / saco, 3)) : null,
+                m.KgSaco is { } peso ? ProdutosDoEstoque.Numero(peso) : null), titulo);
         }
         // Compra vinda do simulador ("Fiz isso"): os números chegam com ponto (o do endereço), não como o produtor digita
         static decimal? Ler(string? texto) =>

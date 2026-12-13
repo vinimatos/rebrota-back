@@ -1,4 +1,5 @@
 using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Application.Servicos;
 
@@ -26,9 +27,13 @@ public static class ProdutosDoEstoque
     /// <summary>"Ver lançamentos" de um produto.</summary>
     public static string Link(Guid fazendaId, ProdutoRacao p) => $"/fazenda/{fazendaId}/estoque?produto={Uri.EscapeDataString(Valor(p))}#lancamentos";
 
-    /// <summary>Quantidade com o sentido: "+ 30.000 kg" (compra), "− 250 kg" (saída), "1.200 kg contados".</summary>
+    /// <summary>
+    /// Quantidade com o sentido: "+ 30.000 kg" (compra), "+ 1.560 kg · 52 sacos de 30 kg" (compra em sacos), "− 250 kg"
+    /// (saída), "1.200 kg contados".
+    /// </summary>
     public static string Quantidade(MovimentoEstoque m) => m.Tipo switch
     {
+        TipoMovimento.Compra when m.KgSaco is { } saco => $"+ {Numeros.Kg(m.Kg)} · {QuantidadeDaComida.Sacos(m.Kg / saco, saco, Frases.Padrao.Gado)}",
         TipoMovimento.Compra => $"+ {Numeros.Kg(m.Kg)}",
         TipoMovimento.Saida => $"− {Numeros.Kg(m.Kg)}",
         _ => $"{Numeros.Kg(m.Kg)} contados",

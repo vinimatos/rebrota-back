@@ -44,9 +44,10 @@ public sealed record ContaDoLoteDto(
 
 /// <summary>
 /// Uma ração em uso no lote, com a adaptação de hoje (protocolo), se o suplemento se paga (quem vê dinheiro) e, quando
-/// o estoque não a desconta, o aviso com o que fazer (<c>SemEstoque</c>).
+/// o estoque não a desconta, o aviso com o que fazer (<c>SemEstoque</c>). <c>Quantidade</c>: do jeito que o produtor
+/// informou ("1 saco de 30 kg por dia para o lote todo (0,47 kg por animal)").
 /// </summary>
-public sealed record ComidaDoLoteDto(Suplemento Comida, string? Adaptacao, string? SePaga, AvisoSemEstoqueDto? SemEstoque);
+public sealed record ComidaDoLoteDto(Suplemento Comida, string Quantidade, string? Adaptacao, string? SePaga, AvisoSemEstoqueDto? SemEstoque);
 
 /// <summary>
 /// A ficha do lote: onde está, o peso e o ganho, o leite (lote de leite), o que come, a água, a nota do corpo, a saúde,

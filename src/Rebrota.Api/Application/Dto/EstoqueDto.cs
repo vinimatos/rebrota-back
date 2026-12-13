@@ -43,7 +43,7 @@ public sealed record TipoProdutoDto(TipoSuplemento Tipo, string Nome);
 public sealed record MovimentoEstoqueDto(TipoMovimento Tipo, string Titulo, DateOnly Hoje, TipoSuplemento? TipoProduto, string? Nome, string? Produto,
     string? Kg, string? Valor, MotivoSaida? Motivo, string? Descricao, DateOnly Data, DateTimeOffset? Versao, MovimentoNaListaDto? Atual, bool SoConsulta,
     IReadOnlyList<ProdutoDoEstoqueDto> Produtos, IReadOnlyList<TipoProdutoDto> Tipos, IReadOnlyList<MotivoSaidaDto> Motivos,
-    IReadOnlyList<AlteracaoDto> Historico, string Voltar, string? DescricaoSemSinal);
+    IReadOnlyList<AlteracaoDto> Historico, string Voltar, string? DescricaoSemSinal, string? Sacos = null, string? KgSaco = null);
 
 /// <summary>O mínimo de um produto: o valor, o nome, o mínimo que vale (como o produtor digita) e a situação.</summary>
 public sealed record MinimoDoProdutoDto(string Valor, string Nome, string? Kg, SituacaoEstoque Situacao);

@@ -15,7 +15,7 @@ public sealed record MudancaDeCampo(string Campo, string Antes, string Depois);
 public static class ServicoAlteracoes
 {
     /// <summary>A ordem em que os campos aparecem (a mesma dos formulários).</summary>
-    private static readonly string[] Ordem = ["tipo", "nome", "categoria", "descricao", "fase", "kg", "litros", "animais", "valor", "comprador", "motivo", "data", "mes", "todo_mes", "ate_mes", "lote", "engorda", "estrutura", "obra", "semanas",
+    private static readonly string[] Ordem = ["tipo", "nome", "categoria", "descricao", "fase", "kg", "kg_saco", "litros", "animais", "valor", "comprador", "motivo", "data", "mes", "todo_mes", "ate_mes", "lote", "engorda", "estrutura", "obra", "semanas",
         "classe", "nao_usual", "ms_pct", "pb_pct", "ndt_pct", "fdn_pct", "ee_pct", "laudo", "produto_tipo", "produto_nome",
         "meio", "equipamento", "origem", "km", "so_ida", "consumo_km_l", "combustivel", "preco_litro", "desgaste_km", "pedagio", "alimentacao",
         "valor_compra", "animais_compra", "peso_entrada_kg", "data_entrada", "meta_recria_arrobas", "meta_venda_arrobas", "ganho_recria_kg_dia",
@@ -72,6 +72,7 @@ public static class ServicoAlteracoes
         "descricao" => "Descrição",
         "fase" => "Fase do lote",
         "kg" => "Quantidade",
+        "kg_saco" => "Peso do saco",
         "litros" => registro == RegistroAlterado.LeiteVenda ? "Litros entregues" : "Litros do dia",
         "animais" => "Animais ordenhados",
         "comprador" => "Comprador",
@@ -132,7 +133,7 @@ public static class ServicoAlteracoes
                 "ate_mes" => "continua", "lote" => "nenhum (da fazenda)", "engorda" => "nenhuma", "estrutura" => "nenhuma", "obra" => "nenhuma", "comprador" => "não informado", "laudo" => "a tabela",
                 "produto_tipo" => "nenhum", "meio" or "equipamento" or "combustivel" => "não dito",
                 "meta_recria_arrobas" => "sem recria", "ganho_recria_kg_dia" or "ganho_engorda_kg_dia" => "o das pesagens", "suplemento" => "não informado",
-                "custo_mes_cabeca" => "o dos custos fixos", _ => "—",
+                "custo_mes_cabeca" => "o dos custos fixos", "kg_saco" => "em kg", _ => "—",
             };
         return campo switch
         {
@@ -141,7 +142,7 @@ public static class ServicoAlteracoes
             "categoria" => ValoresBanco.DoBanco<CategoriaCusto>(valor.GetString()!).Nome(),
             "fase" => ValoresBanco.DoBanco<FaseProtocolo>(valor.GetString()!).Nome(),
             "motivo" => ValoresBanco.DoBanco<MotivoSaida>(valor.GetString()!).Nome(),
-            "kg" => Numeros.Kg(valor.GetDecimal()),
+            "kg" or "kg_saco" => Numeros.Kg(valor.GetDecimal()),
             "litros" => RotulosLeite.Litros(valor.GetDecimal()),
             "animais" => Numeros.Inteiro(valor.GetInt32()),
             "valor" => Numeros.Reais(valor.GetDecimal()),
