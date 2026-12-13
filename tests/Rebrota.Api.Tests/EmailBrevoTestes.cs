@@ -40,6 +40,7 @@ public sealed class EmailBrevoTestes
         Assert.True(saiu);
         Assert.Equal("https://api.brevo.com/v3/smtp/email", servidor.Pedido!.RequestUri!.ToString());
         Assert.Equal("chave-de-teste", Assert.Single(servidor.Pedido.Headers.GetValues("api-key")));
+        Assert.Equal(System.Text.Encoding.UTF8.GetByteCount(servidor.Corpo!), servidor.Pedido.Content!.Headers.ContentLength);
         var corpo = JsonDocument.Parse(servidor.Corpo!).RootElement;
         Assert.Equal("nao-responda@rebrota.app", corpo.GetProperty("sender").GetProperty("email").GetString());
         Assert.Equal("Rebrota", corpo.GetProperty("sender").GetProperty("name").GetString());

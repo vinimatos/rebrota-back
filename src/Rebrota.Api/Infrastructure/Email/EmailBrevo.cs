@@ -1,4 +1,5 @@
-using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 
@@ -23,12 +24,14 @@ public sealed class EmailBrevo(HttpClient http, IOptions<ConfiguracaoEmail> opco
         limite.CancelAfter(TimeSpan.FromSeconds(_config.SegundosLimite));
         try
         {
+            // Corpo inteiro, com Content-Length (sem envio em pedaços)
+            var corpo = JsonSerializer.Serialize(new CorpoBrevo(
+                new Contato(_config.Remetente, _config.NomeRemetente),
+                [new Contato(mensagem.Para, string.IsNullOrWhiteSpace(mensagem.NomePara) ? null : mensagem.NomePara)],
+                mensagem.Assunto, mensagem.Html, mensagem.Texto));
             using var pedido = new HttpRequestMessage(HttpMethod.Post, _config.Endereco)
             {
-                Content = JsonContent.Create(new CorpoBrevo(
-                    new Contato(_config.Remetente, _config.NomeRemetente),
-                    [new Contato(mensagem.Para, string.IsNullOrWhiteSpace(mensagem.NomePara) ? null : mensagem.NomePara)],
-                    mensagem.Assunto, mensagem.Html, mensagem.Texto)),
+                Content = new StringContent(corpo, Encoding.UTF8, "application/json"),
             };
             pedido.Headers.TryAddWithoutValidation("api-key", _config.BrevoChave);
             pedido.Headers.Accept.ParseAdd("application/json");
