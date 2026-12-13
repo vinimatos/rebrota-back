@@ -74,7 +74,8 @@ var origens = (builder.Configuration["Cors:Origens"] ?? "")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 if (builder.Environment.IsDevelopment())
     origens = [.. origens, "http://localhost:5173", "https://localhost:5173"];
-builder.Services.AddCors(opcoes => opcoes.AddDefaultPolicy(p => p.WithOrigins(origens).AllowAnyHeader().AllowAnyMethod()));
+// Com credenciais: o cookie de renovação do front web (CookieRenovacao) vai e volta só para essas origens
+builder.Services.AddCors(opcoes => opcoes.AddDefaultPolicy(p => p.WithOrigins(origens).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
 // Atrás do proxy da hospedagem, que recebe o HTTPS e repassa HTTP
 builder.Services.Configure<ForwardedHeadersOptions>(opcoes =>

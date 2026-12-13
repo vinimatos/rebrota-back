@@ -64,7 +64,8 @@
   leitura válida só com 80% limpa, um processamento pendente por vez, desenho trocado apaga leituras.
 - **"Hoje"** sempre por `Relogio.Hoje` (fuso da Bahia). Agora: `Relogio.Agora`.
 - **Sessão:** token de acesso JWT (30 min) no `Authorization: Bearer`; token de renovação (60 dias) só como hash em
-  `sessao_api`, com rotação (reuso encerra a entrada inteira). Cada pedido confere no banco o carimbo do usuário:
+  `sessao_api`, com rotação (reuso encerra a entrada inteira); no corpo para o app e também no cookie HttpOnly
+  `Path=/api/v1/auth` para o front web (`CookieRenovacao`, ADR 0002). Cada pedido confere no banco o carimbo do usuário:
   trocar a senha, desativar ou "encerrar as sessões" derruba os tokens. Senha temporária: só as rotas com
   `[LiberadoComSenhaTemporaria]` respondem. Rota sem login só as da entrada (teste de arquitetura).
 - **Acesso** (`RegrasDeAcesso` no Core, aplicadas pelo `[AcessoFazenda]`): o produtor só vê as próprias fazendas e as

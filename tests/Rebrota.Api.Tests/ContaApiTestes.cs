@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Rebrota.Api.Tests;
 
@@ -50,6 +51,83 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.PostAsJsonAsync("/api/v1/auth/renovar", new { tokenRenovacao = renovacao })).StatusCode);
     }
 
+    /// <summary>O Set-Cookie de um nome (o cookie de teste não vai sozinho: é Secure e o servidor de teste é http).</summary>
+    private static string? SetCookie(HttpResponseMessage resposta, string nome) =>
+        resposta.Headers.TryGetValues("Set-Cookie", out var valores) ? valores.FirstOrDefault(v => v.StartsWith(nome + "=", StringComparison.Ordinal)) : null;
+
+    private static string ValorDoCookie(string setCookie) => setCookie[(setCookie.IndexOf('=', StringComparison.Ordinal) + 1)..setCookie.IndexOf(';', StringComparison.Ordinal)];
+
+    private static HttpRequestMessage PedidoComCookie(string caminho, string nome, string valor) =>
+        new(HttpMethod.Post, caminho) { Content = JsonContent.Create(new { }), Headers = { { "Cookie", $"{nome}={valor}" } } };
+
+    [FatoComApi]
+    public async Task CookieDeRenovacao_EntrarRenovarESair_SemOTokenNoCorpo()
+    {
+        var (_, login) = await api.PessoaAsync();
+        var cliente = api.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        var entrada = await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha });
+        var cookie = SetCookie(entrada, "rebrota_renovacao");
+        Assert.NotNull(cookie);
+        foreach (var parte in new[] { "httponly", "secure", "samesite=none", "path=/api/v1/auth", "expires=", "partitioned" })
+            Assert.Contains(parte, cookie, StringComparison.OrdinalIgnoreCase);
+        var token = ValorDoCookie(cookie);
+        Assert.Equal((await CorpoAsync(entrada)).GetProperty("data").GetProperty("tokenRenovacao").GetString(), Uri.UnescapeDataString(token));
+
+        // Renovar só com o cookie: sessão nova e cookie trocado
+        var renovada = await cliente.SendAsync(PedidoComCookie("/api/v1/auth/renovar", "rebrota_renovacao", token));
+        Assert.Equal(HttpStatusCode.OK, renovada.StatusCode);
+        var novo = SetCookie(renovada, "rebrota_renovacao");
+        Assert.NotNull(novo);
+        Assert.NotEqual(token, ValorDoCookie(novo));
+
+        // O cookie antigo de novo: recusa, e o cookie sai
+        var reusada = await cliente.SendAsync(PedidoComCookie("/api/v1/auth/renovar", "rebrota_renovacao", token));
+        Assert.Equal(HttpStatusCode.Unauthorized, reusada.StatusCode);
+        Assert.Contains("expires=Thu, 01 Jan 1970", SetCookie(reusada, "rebrota_renovacao"), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [FatoComApi]
+    public async Task CookieDeRenovacao_SemLembrar_CookieDeSessao_ESairEncerra()
+    {
+        var (_, login) = await api.PessoaAsync();
+        var cliente = api.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        var entrada = await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha, lembrar = false });
+        var cookie = SetCookie(entrada, "rebrota_renovacao_sessao");
+        Assert.NotNull(cookie);
+        Assert.DoesNotContain("expires=", cookie, StringComparison.OrdinalIgnoreCase);
+
+        // A renovação segue sem "lembrar"
+        var renovada = await cliente.SendAsync(PedidoComCookie("/api/v1/auth/renovar", "rebrota_renovacao_sessao", ValorDoCookie(cookie)));
+        Assert.Equal(HttpStatusCode.OK, renovada.StatusCode);
+        var novo = SetCookie(renovada, "rebrota_renovacao_sessao");
+        Assert.NotNull(novo);
+        Assert.DoesNotContain("expires=", novo, StringComparison.OrdinalIgnoreCase);
+
+        var saida = await cliente.SendAsync(PedidoComCookie("/api/v1/auth/sair", "rebrota_renovacao_sessao", ValorDoCookie(novo)));
+        Assert.Equal(HttpStatusCode.OK, saida.StatusCode);
+        Assert.Contains("expires=Thu, 01 Jan 1970", SetCookie(saida, "rebrota_renovacao_sessao"), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await cliente.SendAsync(PedidoComCookie("/api/v1/auth/renovar", "rebrota_renovacao_sessao", ValorDoCookie(novo)))).StatusCode);
+    }
+
+    [FatoComApi]
+    public async Task Cors_ComCredenciais_SoParaAsOrigensDoFront()
+    {
+        await using var comOrigem = api.WithWebHostBuilder(b => b.UseSetting("Cors:Origens", "https://front.exemplo.org"));
+        var cliente = comOrigem.CreateClient();
+        HttpRequestMessage Licenca(string origem) => new(HttpMethod.Options, "/api/v1/auth/renovar")
+        {
+            Headers = { { "Origin", origem }, { "Access-Control-Request-Method", "POST" }, { "Access-Control-Request-Headers", "content-type" } },
+        };
+
+        var doFront = await cliente.SendAsync(Licenca("https://front.exemplo.org"));
+        Assert.Equal("https://front.exemplo.org", Assert.Single(doFront.Headers.GetValues("Access-Control-Allow-Origin")));
+        Assert.Equal("true", Assert.Single(doFront.Headers.GetValues("Access-Control-Allow-Credentials")));
+        Assert.False((await cliente.SendAsync(Licenca("https://outro.exemplo.org"))).Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
     [FatoComApi]
     public async Task SenhaErrada_ELoginQueNaoExiste_MesmaResposta()
     {
@@ -74,6 +152,8 @@ public sealed class ContaApiTestes(ApiDeTeste api)
 
         var trocada = await cliente.PutAsJsonAsync("/api/v1/auth/senha", new { atual = ApiDeTeste.Senha, nova = "Senha-nova-2", confirmacao = "Senha-nova-2" });
         Assert.Equal(HttpStatusCode.OK, trocada.StatusCode);
+        // A sessão nova também vai para o cookie do front web
+        Assert.NotNull(SetCookie(trocada, "rebrota_renovacao"));
         // O token de antes caiu (carimbo trocado); o novo abre tudo
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/v1/auth/eu")).StatusCode);
         var token = (await CorpoAsync(trocada)).GetProperty("data").GetProperty("tokenAcesso").GetString();
