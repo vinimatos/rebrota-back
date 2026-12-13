@@ -27,6 +27,13 @@ public sealed class ConfiguracaoConsultaCar
     public string CamadasSicar { get; init; } = "consulta_publica:mv_iru,consulta_publica:mv_ast,consulta_publica:mv_pct";
     /// <summary>O campo do desenho nas camadas dos imóveis (usado no filtro pelo retângulo).</summary>
     public string CampoDesenhoSicar { get; init; } = "geom";
+    /// <summary>
+    /// Endereço público da cópia dos perímetros do CAR por município (o bucket onde o <c>pipeline/gerar_copia_car.py</c> envia
+    /// os arquivos), usada só quando o serviço de mapas não responde. Vazio: sem cópia, a falha do serviço vale como antes.
+    /// </summary>
+    public string? UrlCopiaCar { get; init; }
+    /// <summary>Um arquivo de município tem de poucos KB a alguns MB.</summary>
+    public int SegundosCopiaCar { get; init; } = 20;
     public string UrlInpe { get; init; } = "https://terrabrasilis.dpi.inpe.br/geoserver/ows";
     /// <summary>O SICAR responde em menos de 1 s; mais que isso é serviço com problema.</summary>
     public int SegundosSicar { get; init; } = 10;

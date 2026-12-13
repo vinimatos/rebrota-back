@@ -1,0 +1,2 @@
+# Só para a cópia dos perímetros do CAR por município (gerar_copia_car.py); o envio usa o AWS CLI, instalado à parte
+shapely>=2.0

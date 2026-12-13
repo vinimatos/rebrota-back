@@ -196,7 +196,21 @@ usava para as camadas temáticas). O cliente do SICAR passou a usá-lo:
   e `geo_area_imovel`).
 - Conferido com pedidos de verdade (13/12/2026): pelo número, 1,2 s; pelo GPS, 0,4 s; CAR inexistente, "não achado".
 
-Com isso, a cópia do CAR (no banco ou em arquivos) continua desnecessária.
+### Plano B: cópia dos perímetros em arquivos (13/12/2026)
+
+Para a busca do imóvel não depender só do serviço de mapas, há uma cópia dos perímetros do CAR **fora do banco**: um
+arquivo compactado por município num bucket público (Lightsail, São Paulo), gerado pelo `pipeline/gerar_copia_car.py` a
+partir dos GeoPackage oficiais de "Perímetros dos Imóveis" (`consulta.car.gov.br/geoservices`, baixados à mão uma vez
+por mês: o site pede captcha, e não se automatiza isso). Começa pelos 9 estados do Nordeste (a Bahia: 1.336.734 imóveis,
+649 MB no GeoPackage).
+
+- `SicarComCopia` (o `IClienteSicar` registrado) pergunta ao serviço de mapas e só vai à cópia (`CopiaCar`) quando ele
+  não responde. Pelo número: o arquivo do município que o código diz. Pelo GPS: o `municipios.json` da UF escolhe os
+  municípios cujo retângulo toca o da busca, e o retângulo de cada imóvel filtra antes do PostGIS.
+- Se a cópia não tem a UF, o município ou o imóvel, vale a falha do serviço de mapas (a frase de sempre): a cópia pode
+  ser mais velha que um CAR novo, então não diz "não achado".
+- Os arquivos baixados ficam na memória da API por 6 horas (até 40, compactados).
+- Configuração: `ConsultaCar__UrlCopiaCar` (o endereço público do bucket). Vazio: sem plano B, como antes.
 
 ## Rotinas em segundo plano (todas em `Jobs/`, ligadas em produção pelo `render.yaml`)
 
