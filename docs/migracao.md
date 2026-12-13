@@ -178,6 +178,26 @@ já tem 441 MB). Com o SICAR fora, vale o que já existe: a frase diz que o prob
 guarda a busca (o número ou a localização) e busca de novo quando a tela abre, e a API tenta 3 vezes antes de desistir.
 Se um dia for preciso, a opção mais barata é carregar só os municípios atendidos (~1,7 MB por município da Bahia).
 
+### Troca para o GeoServer da consulta pública (13/12/2026)
+
+O `geoserver.car.gov.br` não voltou: falha também no navegador (a conexão segura nem abre). O governo pôs no ar a consulta
+nova (`consulta.car.gov.br`), cuja busca passa por captcha, mas o GeoServer dela é público e sem captcha (o Rebrota já o
+usava para as camadas temáticas). O cliente do SICAR passou a usá-lo:
+
+- Endereço `https://consulta.car.gov.br/geoserver/consulta_publica/wfs`, camadas `mv_iru`, `mv_ast` e `mv_pct` (imóvel
+  rural, assentamento, povos e comunidades tradicionais; o Brasil inteiro em cada uma), pedidas juntas com o mesmo filtro.
+  As `mv_` trazem a área declarada, os módulos fiscais com as casas, o código do município e a data de inscrição (as `iru`,
+  `ast` e `pct` sem `mv_` não têm a área e arredondam os módulos).
+- A busca pelo GPS filtra o retângulo (`BBOX(geom, …)`, latitude primeiro, como antes) e a UF (`uf='BA'`).
+- O leitor aceita os nomes de campo dos dois serviços (`nu_area_imovel`/`area`, `situacao_analise`/`condicao`,
+  `modulos_rurais`/`m_fiscal`, `idt_municipio`/`cod_municipio_ibge`, `dat_atualizacao`/`data_atualizacao`).
+- Configurável, para voltar ao antigo sem mexer no código: `ConsultaCar__UrlSicar`, `ConsultaCar__CamadasSicar`
+  (`{uf}` vira a sigla) e `ConsultaCar__CampoDesenhoSicar` (o antigo: `…/geoserver/sicar/wfs`, `sicar:sicar_imoveis_{uf}`
+  e `geo_area_imovel`).
+- Conferido com pedidos de verdade (13/12/2026): pelo número, 1,2 s; pelo GPS, 0,4 s; CAR inexistente, "não achado".
+
+Com isso, a cópia do CAR (no banco ou em arquivos) continua desnecessária.
+
 ## Rotinas em segundo plano (todas em `Jobs/`, ligadas em produção pelo `render.yaml`)
 
 Estas rodavam dentro do protótipo (`BackgroundService`). Estão aqui, em `Jobs/` (como no ClinicCloud), iguais às

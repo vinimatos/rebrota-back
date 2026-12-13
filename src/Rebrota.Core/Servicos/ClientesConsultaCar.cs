@@ -13,7 +13,20 @@ namespace Rebrota.Core.Servicos;
 /// <summary>Números da consulta por CAR: seção "ConsultaCar" do appsettings, com estes padrões.</summary>
 public sealed class ConfiguracaoConsultaCar
 {
-    public string UrlSicar { get; init; } = "https://geoserver.car.gov.br/geoserver/sicar/wfs";
+    /// <summary>
+    /// WFS público do CAR com os imóveis. Desde dez/2026 é o GeoServer da consulta pública (consulta.car.gov.br): o antigo
+    /// (geoserver.car.gov.br/geoserver/sicar/wfs, camadas <c>sicar:sicar_imoveis_{uf}</c> e desenho em <c>geo_area_imovel</c>)
+    /// parou de responder. Para voltar a ele, basta trocar as três configurações.
+    /// </summary>
+    public string UrlSicar { get; init; } = "https://consulta.car.gov.br/geoserver/consulta_publica/wfs";
+    /// <summary>
+    /// Camadas dos imóveis, separadas por vírgula; <c>{uf}</c> vira a sigla em minúsculas. Na consulta pública, uma camada por
+    /// tipo de imóvel (rural, assentamento, povos e comunidades tradicionais), o Brasil inteiro em cada uma; as <c>mv_</c> trazem
+    /// a área declarada, os módulos fiscais com as casas decimais, o código do município e a data de inscrição.
+    /// </summary>
+    public string CamadasSicar { get; init; } = "consulta_publica:mv_iru,consulta_publica:mv_ast,consulta_publica:mv_pct";
+    /// <summary>O campo do desenho nas camadas dos imóveis (usado no filtro pelo retângulo).</summary>
+    public string CampoDesenhoSicar { get; init; } = "geom";
     public string UrlInpe { get; init; } = "https://terrabrasilis.dpi.inpe.br/geoserver/ows";
     /// <summary>O SICAR responde em menos de 1 s; mais que isso é serviço com problema.</summary>
     public int SegundosSicar { get; init; } = 10;
@@ -87,7 +100,10 @@ public sealed class ConfiguracaoConsultaCar
     public int SegundosRecortes { get; init; } = 30;
 }
 
-/// <summary>Busca o imóvel no SICAR pelo código já normalizado ou os imóveis em volta de um ponto (consulta pela localização).</summary>
+/// <summary>
+/// Busca o imóvel no SICAR (o WFS público do CAR) pelo código já normalizado ou os imóveis em volta de um ponto (consulta pela
+/// localização).
+/// </summary>
 public interface IClienteSicar
 {
     Task<ResultadoFonte<ImovelSicar>> BuscarAsync(string codigo, CancellationToken cancelamento = default);
@@ -309,12 +325,8 @@ public sealed class ClienteSicar(HttpClient http, ConfiguracaoConsultaCar config
 
     public async Task<ResultadoFonte<ImovelSicar>> BuscarAsync(string codigo, CancellationToken cancelamento = default)
     {
-        var url = Montar(configuracao.UrlSicar,
-            ("service", "WFS"), ("version", "1.1.0"), ("request", "GetFeature"),
-            ("typeName", $"sicar:sicar_imoveis_{codigo[..2].ToLowerInvariant()}"),
-            ("outputFormat", "application/json"), ("srsName", "EPSG:4674"),
-            ("CQL_FILTER", $"cod_imovel='{codigo}'"));
-        var (corpo, falha) = await BaixarAsync(url, configuracao.SegundosSicar, cancelamento, configuracao.TentativasCar, configuracao.SegundosEntreTentativas);
+        var (corpo, falha) = await BaixarAsync(Url(codigo[..2], $"cod_imovel='{codigo}'"),
+            configuracao.SegundosSicar, cancelamento, configuracao.TentativasCar, configuracao.SegundosEntreTentativas);
         return corpo is null ? Fonte.ForaDoAr<ImovelSicar>(falha!) : LeitorSicar.Ler(corpo, codigo);
     }
 
@@ -322,20 +334,33 @@ public sealed class ClienteSicar(HttpClient http, ConfiguracaoConsultaCar config
     public const int MaximoNoRetangulo = 50;
 
     /// <summary>
-    /// Pelo retângulo em volta do ponto. No WFS 1.1.0 com EPSG:4674 o BBOX vai com a latitude primeiro (com a longitude
-    /// primeiro o serviço volta vazio); o filtro INTERSECTS com o ponto também volta vazio. O ponto dentro do desenho é
-    /// conferido no PostGIS.
+    /// Pelo retângulo em volta do ponto, só os imóveis da UF (a camada da consulta pública é do Brasil inteiro). No WFS 1.1.0
+    /// com EPSG:4674 o BBOX vai com a latitude primeiro (com a longitude primeiro o serviço volta vazio). O ponto dentro do
+    /// desenho é conferido no PostGIS.
     /// </summary>
     public async Task<ResultadoFonte<IReadOnlyList<ImovelSicar>>> BuscarNoRetanguloAsync(string uf, Retangulo retangulo, CancellationToken cancelamento = default)
     {
         var r = retangulo;
-        var url = Montar(configuracao.UrlSicar,
-            ("service", "WFS"), ("version", "1.1.0"), ("request", "GetFeature"),
-            ("typeName", $"sicar:sicar_imoveis_{uf.ToLowerInvariant()}"),
-            ("outputFormat", "application/json"), ("srsName", "EPSG:4674"), ("maxFeatures", MaximoNoRetangulo.ToString(CultureInfo.InvariantCulture)),
-            ("CQL_FILTER", $"BBOX(geo_area_imovel,{Numero(r.MinLat)},{Numero(r.MinLon)},{Numero(r.MaxLat)},{Numero(r.MaxLon)})"));
-        var (corpo, falha) = await BaixarAsync(url, configuracao.SegundosSicar, cancelamento, configuracao.TentativasCar, configuracao.SegundosEntreTentativas);
+        var filtro = $"BBOX({configuracao.CampoDesenhoSicar},{Numero(r.MinLat)},{Numero(r.MinLon)},{Numero(r.MaxLat)},{Numero(r.MaxLon)})"
+            + $" AND uf='{uf.ToUpperInvariant()}'";
+        var (corpo, falha) = await BaixarAsync(Url(uf, filtro, MaximoNoRetangulo),
+            configuracao.SegundosSicar, cancelamento, configuracao.TentativasCar, configuracao.SegundosEntreTentativas);
         return corpo is null ? Fonte.ForaDoAr<IReadOnlyList<ImovelSicar>>(falha!) : LeitorSicar.LerVarios(corpo);
+    }
+
+    /// <summary>O mesmo filtro em cada camada (no WFS, os filtros de várias camadas vão separados por ponto e vírgula).</summary>
+    private string Url(string uf, string filtro, int? maximo = null)
+    {
+        var camadas = configuracao.CamadasSicar.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(c => c.Replace("{uf}", uf.ToLowerInvariant(), StringComparison.Ordinal)).ToList();
+        var parametros = new List<(string, string)>
+        {
+            ("service", "WFS"), ("version", "1.1.0"), ("request", "GetFeature"), ("typeName", string.Join(",", camadas)),
+            ("outputFormat", "application/json"), ("srsName", "EPSG:4674"),
+        };
+        if (maximo is { } m) parametros.Add(("maxFeatures", m.ToString(CultureInfo.InvariantCulture)));
+        parametros.Add(("CQL_FILTER", string.Join(";", camadas.Select(_ => filtro))));
+        return Montar(configuracao.UrlSicar, [.. parametros]);
     }
 }
 

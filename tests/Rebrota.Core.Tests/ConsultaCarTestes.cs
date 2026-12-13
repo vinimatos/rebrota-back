@@ -72,6 +72,26 @@ public sealed class ConsultaCarTestes(BancoDeTeste banco) : IClassFixture<BancoD
     }
 
     [Fact]
+    public void Sicar_ConsultaPublica_RespostaReal_MesmosCamposComOutrosNomes()
+    {
+        var resultado = LeitorSicar.Ler(Amostra("car_sicar_consulta_publica_camamu.json"), Codigo);
+        Assert.Equal(SituacaoFonte.Ok, resultado.Situacao);
+        var i = resultado.Valor!;
+        Assert.Equal("AT", i.Status);
+        Assert.Equal("Aguardando análise", i.Condicao);
+        Assert.Equal(128.7496m, i.AreaHa);
+        Assert.Equal("Camamu", i.Municipio);
+        Assert.Equal(2905800, i.CodMunicipioIbge);
+        Assert.Equal(6.7m, i.ModulosFiscais);
+        Assert.Equal("IRU", i.Tipo);
+        Assert.Equal(new DateOnly(2017, 10, 20), DateOnly.FromDateTime(i.CriadoEm!.Value.UtcDateTime));
+        Assert.Null(i.AtualizadoEm);
+        Assert.Contains("MultiPolygon", i.GeometriaGeoJson, StringComparison.Ordinal);
+        Assert.Contains("situacao_analise", i.CamposJson, StringComparison.Ordinal);
+        Assert.Single(LeitorSicar.LerVarios(Amostra("car_sicar_consulta_publica_camamu.json")).Valor!);
+    }
+
+    [Fact]
     public void Sicar_SemImovelOuFormatoDiferente()
     {
         Assert.Equal(SituacaoFonte.SemDado, LeitorSicar.Ler("""{"type":"FeatureCollection","features":[]}""", Codigo).Situacao);
@@ -329,15 +349,28 @@ public sealed class ConsultaCarTestes(BancoDeTeste banco) : IClassFixture<BancoD
         new(status) { Content = new StringContent(corpo) };
 
     [Fact]
-    public async Task ClienteSicar_PedeACamadaDaUf_ETrataQuedaEDemora()
+    public async Task ClienteSicar_PedeAsCamadasDaConsultaPublica_ETrataQuedaEDemora()
     {
-        var handler = new Resposta((_, _) => Task.FromResult(Json(Amostra("car_sicar_camamu.json"))));
+        var handler = new Resposta((_, _) => Task.FromResult(Json(Amostra("car_sicar_consulta_publica_camamu.json"))));
         var certo = await new ClienteSicar(new HttpClient(handler), new ConfiguracaoConsultaCar()).BuscarAsync(Codigo);
         Assert.Equal(SituacaoFonte.Ok, certo.Situacao);
-        var pedido = Uri.UnescapeDataString(handler.Pedidos.Single().Query);
-        Assert.Contains("typeName=sicar:sicar_imoveis_ba", pedido, StringComparison.Ordinal);
-        Assert.Contains($"CQL_FILTER=cod_imovel='{Codigo}'", pedido, StringComparison.Ordinal);
+        var enderecado = handler.Pedidos.Single();
+        Assert.Equal("consulta.car.gov.br", enderecado.Host);
+        var pedido = Uri.UnescapeDataString(enderecado.Query);
+        Assert.Contains("typeName=consulta_publica:mv_iru,consulta_publica:mv_ast,consulta_publica:mv_pct", pedido, StringComparison.Ordinal);
+        Assert.Contains($"CQL_FILTER=cod_imovel='{Codigo}';cod_imovel='{Codigo}';cod_imovel='{Codigo}'", pedido, StringComparison.Ordinal);
         Assert.Contains("srsName=EPSG:4674", pedido, StringComparison.Ordinal);
+
+        // O WFS antigo continua possível pela configuração ({uf} vira a sigla)
+        var antigo = new Resposta((_, _) => Task.FromResult(Json(Amostra("car_sicar_camamu.json"))));
+        var configAntiga = new ConfiguracaoConsultaCar
+        {
+            UrlSicar = "https://geoserver.car.gov.br/geoserver/sicar/wfs", CamadasSicar = "sicar:sicar_imoveis_{uf}", CampoDesenhoSicar = "geo_area_imovel",
+        };
+        Assert.Equal(SituacaoFonte.Ok, (await new ClienteSicar(new HttpClient(antigo), configAntiga).BuscarAsync(Codigo)).Situacao);
+        var pedidoAntigo = Uri.UnescapeDataString(antigo.Pedidos.Single().Query);
+        Assert.Contains("typeName=sicar:sicar_imoveis_ba&", pedidoAntigo, StringComparison.Ordinal);
+        Assert.EndsWith($"CQL_FILTER=cod_imovel='{Codigo}'", pedidoAntigo, StringComparison.Ordinal);
 
         var erro = await new ClienteSicar(new HttpClient(new Resposta((_, _) => Task.FromResult(Json("", HttpStatusCode.ServiceUnavailable)))),
             new ConfiguracaoConsultaCar()).BuscarAsync(Codigo);
@@ -363,7 +396,7 @@ public sealed class ConsultaCarTestes(BancoDeTeste banco) : IClassFixture<BancoD
         Assert.Equal(SituacaoFonte.Ok, certo.Situacao);
         Assert.Equal(3, voltou.Pedidos.Count);
         Assert.Equal(2, log.Linhas.Count);
-        Assert.Contains("geoserver.car.gov.br/geoserver/sicar/wfs", log.Linhas[0], StringComparison.Ordinal);
+        Assert.Contains("consulta.car.gov.br/geoserver/consulta_publica/wfs", log.Linhas[0], StringComparison.Ordinal);
         Assert.Contains("SSL connection", log.Linhas[0], StringComparison.Ordinal);
 
         var foraDoAr = new Resposta((_, _) => throw new HttpRequestException("Connection reset by peer"));

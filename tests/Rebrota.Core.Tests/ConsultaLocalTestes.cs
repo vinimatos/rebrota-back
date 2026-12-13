@@ -130,13 +130,14 @@ public sealed class ConsultaLocalTestes(BancoDeTeste banco) : IClassFixture<Banc
     [Fact]
     public async Task ClienteSicar_NoRetangulo_LatitudePrimeiro()
     {
-        var handler = new Resposta(HttpStatusCode.OK, Amostra("car_sicar_camamu.json"));
+        var handler = new Resposta(HttpStatusCode.OK, Amostra("car_sicar_consulta_publica_camamu.json"));
         var achados = await new ClienteSicar(new HttpClient(handler), new ConfiguracaoConsultaCar())
             .BuscarNoRetanguloAsync("BA", new Retangulo(-39.348, -14.022, -39.346, -14.020));
         Assert.Single(achados.Valor!);
         var pedido = Uri.UnescapeDataString(handler.Pedidos.Single().Query);
-        Assert.Contains("typeName=sicar:sicar_imoveis_ba", pedido, StringComparison.Ordinal);
-        Assert.Contains("CQL_FILTER=BBOX(geo_area_imovel,-14.022,-39.348,-14.02,-39.346)", pedido, StringComparison.Ordinal);
+        Assert.Contains("typeName=consulta_publica:mv_iru,consulta_publica:mv_ast,consulta_publica:mv_pct", pedido, StringComparison.Ordinal);
+        const string filtro = "BBOX(geom,-14.022,-39.348,-14.02,-39.346) AND uf='BA'";
+        Assert.Contains($"CQL_FILTER={filtro};{filtro};{filtro}", pedido, StringComparison.Ordinal);
         Assert.Contains("maxFeatures=50", pedido, StringComparison.Ordinal);
         Assert.Contains("srsName=EPSG:4674", pedido, StringComparison.Ordinal);
 
