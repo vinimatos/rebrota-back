@@ -823,6 +823,12 @@ public sealed class FrasesEstoque
     public string SaldoEmSacos { get; init; } = "";
     public string ErroSacos { get; init; } = "";
     public string ErroKgSaco { get; init; } = "";
+    public string ValidadeVencida { get; init; } = "";
+    public string ValidadeVaiSobrar { get; init; } = "";
+    public string ValidadeSemConsumo { get; init; } = "";
+    public string ValidadeAcabaAntes { get; init; } = "";
+    public string ErroVenceEm { get; init; } = "";
+    public string ErroVenceEmLonge { get; init; } = "";
     public string AtencaoRotulo { get; init; } = "";
     public string AtencaoPorQue { get; init; } = "";
     public string AtencaoConferir { get; init; } = "";

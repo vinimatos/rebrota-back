@@ -150,4 +150,91 @@ public class EstoqueTestes
         Assert.Equal(30m, s.KgSaco);
         Assert.StartsWith("Deve ter cerca de 1.080 kg (36 sacos de 30 kg) de Boi Forte.", s.Frase);
     }
+
+    [Fact]
+    public void Validade_SemValidadeNaCompra_NaoHaOQueMostrar()
+    {
+        var s = Assert.Single(Servico.Calcular([Compra(10, 1, 30000, 15000)], [], [Comendo()], Hoje));
+
+        Assert.Empty(s.Validades);
+    }
+
+    [Fact]
+    public void Validade_VaiVencerAntesDeAcabar_DizQuantoSobra()
+    {
+        // 52 sacos de 30 kg em 1/11, vencem em 1/12; 30 kg por dia: 480 comidos, ficam 1.080; até 1/12 comem 420, sobram 660
+        var compra = new CompraRacao(1, BoiForte, 1560, 4368, new DateOnly(2026, 11, 1), KgSaco: 30, VenceEm: new DateOnly(2026, 12, 1));
+        var consumo = new ConsumoRacao(BoiForte, 30m / 64, 64, new DateOnly(2026, 11, 1), null);
+        var v = Assert.Single(Assert.Single(Servico.Calcular([compra], [], [consumo], Hoje)).Validades);
+
+        Assert.Equal(NivelValidade.VaiSobrar, v.Nivel);
+        Assert.True(v.Alerta);
+        Assert.Equal(1080m, v.KgNoEstoque);
+        Assert.Equal(660m, v.KgQueVence);
+        Assert.Equal("No ritmo de hoje, cerca de 660 kg (22 sacos de 30 kg) da compra de 1 de novembro vão vencer em 1 de dezembro sem ser usados. "
+            + "Dá para dar mais, passar para outro lote ou segurar a próxima compra.", v.Frase);
+    }
+
+    [Fact]
+    public void Validade_OQueVencePrimeiroEComidoPrimeiro()
+    {
+        // 3.000 kg em 1/10 (vence em 1/3/2027) e 1.000 kg em 1/11 (vence em 25/11); 20 kg por dia desde 1/10: 940 comidos, ficam 3.060.
+        // A de novembro vence primeiro: foi a comida primeiro e restam 60 kg dela, que acabam em 3 dias. Da de outubro restam 3.000:
+        // até 1/3 (104 dias) comem 2.080, 60 deles da de novembro; sobram 980
+        var outubro = new CompraRacao(1, BoiForte, 3000, 3000, new DateOnly(2026, 10, 1), VenceEm: new DateOnly(2027, 3, 1));
+        var novembro = new CompraRacao(2, BoiForte, 1000, 1000, new DateOnly(2026, 11, 1), VenceEm: new DateOnly(2026, 11, 25));
+        var consumo = new ConsumoRacao(BoiForte, 0.2m, 100, new DateOnly(2026, 10, 1), null);
+        var s = Assert.Single(Servico.Calcular([outubro, novembro], [], [consumo], Hoje));
+
+        Assert.Equal(3060m, s.SaldoKg);
+        Assert.Collection(s.Validades,
+            v =>
+            {
+                Assert.Equal(2, v.CompraId);
+                Assert.Equal(NivelValidade.AcabaAntes, v.Nivel);
+                Assert.False(v.Alerta);
+                Assert.Equal(60m, v.KgNoEstoque);
+                Assert.Equal("A compra de 1 de novembro vence em 25 de novembro: no ritmo de hoje, acaba antes.", v.Frase);
+            },
+            v =>
+            {
+                Assert.Equal(1, v.CompraId);
+                Assert.Equal(NivelValidade.VaiSobrar, v.Nivel);
+                Assert.Equal(980m, v.KgQueVence);
+            });
+    }
+
+    [Fact]
+    public void Validade_CompraJaComida_NaoAparece()
+    {
+        // A compra de outubro (vence em 1/11) já foi toda comida: o que há hoje é da compra de novembro, sem validade
+        var outubro = new CompraRacao(1, BoiForte, 1000, 1000, new DateOnly(2026, 10, 1), VenceEm: new DateOnly(2026, 11, 1));
+        var novembro = Compra(11, 1, 5000, 2500);
+        var s = Assert.Single(Servico.Calcular([outubro, novembro], [], [new ConsumoRacao(BoiForte, 1m, 100, new DateOnly(2026, 10, 1), null)], Hoje));
+
+        Assert.Empty(s.Validades);
+    }
+
+    [Fact]
+    public void Validade_VencidaESemConsumo()
+    {
+        var vencida = new CompraRacao(1, BoiForte, 600, 600, new DateOnly(2026, 9, 1), VenceEm: new DateOnly(2026, 11, 10));
+        var v = Assert.Single(Assert.Single(Servico.Calcular([vencida], [], [], Hoje)).Validades);
+        Assert.Equal(NivelValidade.Vencida, v.Nivel);
+        Assert.Equal("600 kg da compra de 1 de setembro venceram em 10 de novembro. Confira antes de dar ao gado.", v.Frase);
+
+        var parada = vencida with { VenceEm = new DateOnly(2027, 1, 10) };
+        v = Assert.Single(Assert.Single(Servico.Calcular([parada], [], [], Hoje)).Validades);
+        Assert.Equal(NivelValidade.SemConsumo, v.Nivel);
+        Assert.Equal("600 kg da compra de 1 de setembro vencem em 10 de janeiro de 2027, e nenhum lote está comendo agora.", v.Frase);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("2026-11-17", null)]
+    [InlineData("2026-11-16", "A validade não pode ser antes do dia da compra.")]
+    [InlineData("2031-11-23", "Confira a validade: até 5 anos depois da compra.")]
+    public void Validade_DaCompraAteCincoAnos(string? venceEm, string? erro) =>
+        Assert.Equal(erro, ServicoEstoque.ErroDaValidade(venceEm is null ? null : DateOnly.Parse(venceEm, System.Globalization.CultureInfo.InvariantCulture),
+            Hoje, Frases.Padrao.Estoque));
 }

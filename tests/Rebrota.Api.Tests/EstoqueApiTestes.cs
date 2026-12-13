@@ -151,6 +151,48 @@ public sealed class EstoqueApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task Validade_DaCompra_AvisaOQueVaiVencer_CorrecaoMudaEFicaNoHistorico()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var estoque = $"/api/v1/fazendas/{c.Fazenda}/estoque";
+
+        var antes = await CorpoAsync(await cliente.PostAsJsonAsync($"{estoque}/movimentos/compra",
+            new { tipoProduto = "Racao", nome = "Milho moído", kg = "600", valor = "900", data = c.Hoje.AddDays(-5), venceEm = c.Hoje.AddDays(-6) }));
+        Assert.Equal("A validade não pode ser antes do dia da compra.", antes.GetProperty("campos").GetProperty("venceEm").GetString());
+
+        // Ninguém come o milho: os 600 kg vencem com tudo
+        var comprou = await CorpoAsync(await cliente.PostAsJsonAsync($"{estoque}/movimentos/compra", new
+        {
+            tipoProduto = "Racao", nome = "Milho moído", kg = "600", valor = "900", data = c.Hoje.AddDays(-5), venceEm = c.Hoje.AddDays(20),
+            envio = Guid.NewGuid(),
+        }));
+        Assert.True(comprou.GetProperty("success").GetBoolean(), comprou.ToString());
+        var tela = (await CorpoAsync(await cliente.GetAsync(estoque))).GetProperty("data");
+        var milho = tela.GetProperty("situacao").EnumerateArray().Single(s => s.GetProperty("valor").GetString() == "racao|Milho moído")
+            .GetProperty("situacao");
+        var validade = Assert.Single(milho.GetProperty("validades").EnumerateArray());
+        Assert.Equal(("SemConsumo", 600m, true), (validade.GetProperty("nivel").GetString(), validade.GetProperty("kgQueVence").GetDecimal(),
+            validade.GetProperty("alerta").GetBoolean()));
+        Assert.Contains("nenhum lote está comendo agora", validade.GetProperty("frase").GetString());
+
+        // A correção abre com a validade; mudar fica no histórico
+        var linha = tela.GetProperty("lancamentos").EnumerateArray().First(l => l.GetProperty("produto").GetString() == "Milho moído");
+        var rota = linha.GetProperty("link").GetString()!.Replace("/fazenda/", "/api/v1/fazendas/").Replace("/estoque/compra/", "/estoque/movimentos/compra/");
+        var aberta = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
+        Assert.Equal(c.Hoje.AddDays(20), DateOnly.FromDateTime(aberta.GetProperty("venceEm").GetDateTime()));
+        var corrigiu = await CorpoAsync(await cliente.PutAsJsonAsync(rota, new
+        {
+            tipoProduto = "Racao", nome = "Milho moído", kg = "600", valor = "900", data = c.Hoje.AddDays(-5), venceEm = c.Hoje.AddDays(30),
+            versao = aberta.GetProperty("versao").GetDateTimeOffset(),
+        }));
+        Assert.True(corrigiu.GetProperty("success").GetBoolean(), corrigiu.ToString());
+        aberta = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
+        Assert.Equal(c.Hoje.AddDays(30), DateOnly.FromDateTime(aberta.GetProperty("venceEm").GetDateTime()));
+        Assert.Contains(aberta.GetProperty("historico").EnumerateArray(), h => h.ToString().Contains("Validade", StringComparison.Ordinal));
+    }
+
+    [FatoComApi]
     public async Task Minimo_DefineTiraEProdutoDeForaE404()
     {
         var c = await Cenario.MontarAsync(api);

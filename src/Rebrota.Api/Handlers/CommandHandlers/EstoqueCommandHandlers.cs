@@ -46,6 +46,7 @@ public sealed class MovimentoEstoqueCommandHandlers(ContextoDaFazenda contexto, 
             // Em sacos, o total é conta: o erro de quantidade vai para o campo dos sacos (e some se o saco já tem erro)
             if (emSacos && errosDaCompra.Remove("Kg", out var erroKg) && kgSaco is not null) erros.Add("sacos", erroKg);
             erros.Juntar(errosDaCompra);
+            if (ServicoEstoque.ErroDaValidade(q.VenceEm, q.Data, T) is { } erroValidade) erros.Add("venceEm", erroValidade);
         }
         else
         {
@@ -63,7 +64,7 @@ public sealed class MovimentoEstoqueCommandHandlers(ContextoDaFazenda contexto, 
         {
             var ultima = await alteracoes.UltimaAsync(id, atual.Registro, atual.Id, cancelamento);
             switch (await estoque.CorrigirAsync(id, q.Tipo, atual.Id, produto!, kg!.Value, valor, q.Motivo, q.Descricao, q.Data!.Value, usuario.Id, q.Versao,
-                        new DetalhesDaCompra(kgSaco), cancelamento))
+                        new DetalhesDaCompra(kgSaco, q.VenceEm), cancelamento))
             {
                 case ResultadoCorrecao.NaoEncontrado: return BaseResult<AvisoDto>.NaoEncontrado("Lançamento não encontrado.");
                 case ResultadoCorrecao.AlteradoPorOutro: return BaseResult<AvisoDto>.CreateFailure(frases.Custos.AlteradoPorOutro, TipoErro.Conflito);
@@ -74,7 +75,7 @@ public sealed class MovimentoEstoqueCommandHandlers(ContextoDaFazenda contexto, 
         var gravou = q.Tipo switch
         {
             TipoMovimento.Compra => await estoque.RegistrarCompraAsync(id, produto!, kg!.Value, valor!.Value, q.Data!.Value, usuario.Id, q.Envio,
-                new DetalhesDaCompra(kgSaco), cancelamento),
+                new DetalhesDaCompra(kgSaco, q.VenceEm), cancelamento),
             TipoMovimento.Saida => await estoque.RegistrarSaidaAsync(id, produto!, kg!.Value, q.Motivo!.Value, q.Descricao, q.Data!.Value, usuario.Id, q.Envio,
                 cancelamento),
             _ => await estoque.RegistrarContagemAsync(id, produto!, kg!.Value, q.Data!.Value, usuario.Id, q.Envio, cancelamento),
