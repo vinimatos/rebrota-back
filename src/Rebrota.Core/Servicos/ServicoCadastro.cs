@@ -40,6 +40,24 @@ public sealed class ServicoCadastro(Frases frases, ServicoConsultaCar consulta)
         return (erros, normalizado);
     }
 
+    /// <summary>O código de convite digitado, normalizado (12 letras e números, sem os tracinhos), e o erro de formato.</summary>
+    public (string? Codigo, string? Erro) LerConvite(string? digitado) =>
+        RegrasConvite.Normalizar(digitado) is { } codigo ? (codigo, null) : (null, Textos.ConviteErro);
+
+    /// <summary>Por que o convite não serve, em palavras.</summary>
+    public string RecusaDoConvite(RecusaConvite recusa) => recusa switch
+    {
+        RecusaConvite.Usado => Textos.ConviteUsado,
+        RecusaConvite.Vencido => Textos.ConviteVencido,
+        RecusaConvite.Revogado => Textos.ConviteRevogado,
+        RecusaConvite.OutroEmail => Textos.ConviteOutroEmail,
+        _ => Textos.ConviteNaoExiste,
+    };
+
+    /// <summary>"Convite aceito" (com o e-mail, quando o convite é só para ele).</summary>
+    public string ConviteAceito(string? email) =>
+        email is null ? Textos.ConviteAceito : Frases.Preencher(Textos.ConviteAceitoEmail, ("email", email));
+
     /// <summary>O nome da fazenda: de 2 a 80 letras. Erro em palavras ou nulo.</summary>
     public string? ValidarNomeFazenda(string? nome) =>
         string.IsNullOrWhiteSpace(nome) || nome.Trim().Length < 2 || nome.Trim().Length > 80 ? Textos.NomeFazendaErro : null;

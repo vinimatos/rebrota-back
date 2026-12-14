@@ -10,6 +10,9 @@ public sealed record PainelDoSuporteQuery : IRequest<BaseResult<PainelDoSuporteD
 /// <summary>Um acesso visto pelo suporte.</summary>
 public sealed record AcessoDoSuporteQuery(Guid Id) : IRequest<BaseResult<AcessoDoSuporteDto>>;
 
+/// <summary>Os convites do "Criar meu acesso", os mais novos primeiro.</summary>
+public sealed record ConvitesDoSuporteQuery : IRequest<BaseResult<ConvitesDoSuporteDto>>;
+
 /// <summary>A trilha das ações do suporte.</summary>
 public sealed record TrilhaDoSuporteQuery(int Pagina) : IRequest<BaseResult<TrilhaDoSuporteDto>>;
 
