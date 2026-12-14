@@ -5,8 +5,9 @@ namespace Rebrota.Core.Servicos;
 /// <summary>Um tipo do formulário "O que ele come", como veio da tela (texto ainda não lido).</summary>
 /// <param name="Kg">Quanto cada animal come por dia (quando não é <paramref name="PeloLote"/>).</param>
 /// <param name="PeloLote">Informado pelo lote todo: <paramref name="Quantidade"/> por dia, em kg ou, com <paramref name="KgSaco"/>, em sacos.</param>
+/// <param name="ProtocoloId">O protocolo de adaptação escolhido no item (quem chama confere se é da fazenda).</param>
 public sealed record ItemRacaoDigitado(TipoSuplemento Tipo, bool Marcado, string? Nome, string? Kg, string? Preco, bool PeloLote = false,
-    string? Quantidade = null, string? KgSaco = null);
+    string? Quantidade = null, string? KgSaco = null, long? ProtocoloId = null);
 
 /// <summary>Um suplemento pronto para gravar.</summary>
 /// <param name="ProtocoloId">Protocolo de adaptação que o lote segue com esta ração (opcional).</param>
@@ -17,8 +18,10 @@ public sealed record NovoSuplemento(TipoSuplemento Tipo, string? Nome, decimal K
 
 /// <summary>
 /// Validação do "O que ele come" com vários itens de uma vez (sal mineral, proteinado, silagem…): cada
-/// item marcado precisa de quanto cada animal come; preço e nome são opcionais. Um tipo que o lote já
-/// come não entra de novo (para mudar, é "Trocar"). Os erros vêm por campo, com o índice do item.
+/// item marcado precisa de quanto cada animal come; preço é opcional, e o nome também, menos no "Outro" (milho, caroço,
+/// ureia...), em que é o nome que diz o que é. O que o lote já come não entra de novo (para mudar, é "Trocar"): nos
+/// tipos, um de cada; no "Outro", um de cada insumo (<see cref="Insumos.MesmoItem"/>). Os erros vêm por campo, com o
+/// índice do item.
 /// </summary>
 public static class FormularioRacao
 {
@@ -27,13 +30,17 @@ public static class FormularioRacao
     /// <summary>O mais que um animal come por dia, em kg, de qualquer coisa (palma e silagem chegam perto disso).</summary>
     public const decimal MaximoPorAnimal = 200;
 
+    /// <summary>"Outro" sem nome: o mesmo erro na compra do estoque e no que o lote come.</summary>
+    public const string ErroOutroSemNome = "Diga qual é o insumo, ex.: milho moído ou caroço de algodão.";
+
     /// <param name="animaisDoLote">Os animais do lote, para passar o que o lote todo come para o que cada animal come.</param>
     public static (IReadOnlyList<NovoSuplemento> Itens, IReadOnlyDictionary<string, string> Erros) Validar(
-        IReadOnlyList<ItemRacaoDigitado> digitados, IEnumerable<TipoSuplemento> jaEmUso, int animaisDoLote = 0)
+        IReadOnlyList<ItemRacaoDigitado> digitados, IEnumerable<ProdutoRacao> jaEmUso, int animaisDoLote = 0)
     {
         var erros = new Dictionary<string, string>();
         var itens = new List<NovoSuplemento>();
-        var emUso = jaEmUso.ToHashSet();
+        var emUso = jaEmUso.ToList();
+        var naLista = new List<ProdutoRacao>();
         if (!digitados.Any(d => d.Marcado))
         {
             erros[CampoItens] = "Marque pelo menos uma coisa que ele come.";
@@ -47,12 +54,19 @@ public static class FormularioRacao
             string Campo(string nome) => $"{CampoItens}[{i}].{nome}";
             var nomeTipo = d.Tipo.Nome().ToLowerInvariant();
 
-            if (emUso.Contains(d.Tipo))
+            var produto = new ProdutoRacao(d.Tipo, d.Nome);
+            var semNome = d.Tipo == TipoSuplemento.Outro && string.IsNullOrWhiteSpace(d.Nome);
+            if (!semNome && emUso.Any(e => Insumos.MesmoItem(e, produto)))
             {
-                erros[Campo("Marcado")] = $"Ele já come {nomeTipo}. Para mudar a quantidade ou o preço, use \"Trocar\" no lote.";
+                var nome = d.Tipo == TipoSuplemento.Outro ? produto.NomeNaTela.ToLowerInvariant() : nomeTipo;
+                erros[Campo(d.Tipo == TipoSuplemento.Outro ? "Nome" : "Marcado")] =
+                    $"Ele já come {nome}. Para mudar a quantidade ou o preço, use \"Trocar\" no lote.";
                 continue;
             }
             var errosAntes = erros.Count;
+            if (semNome) erros[Campo("Nome")] = ErroOutroSemNome;
+            else if (naLista.Any(e => Insumos.MesmoItem(e, produto))) erros[Campo("Nome")] = "Esse insumo já está na lista.";
+            naLista.Add(produto);
             if (d.Nome is { Length: > 60 }) erros[Campo("Nome")] = "Use um nome mais curto (até 60 letras).";
             var quantidade = d.PeloLote ? PeloLote(d, animaisDoLote, Campo, erros) : PorAnimal(d, nomeTipo, Campo, erros);
             decimal? preco = null;
@@ -63,7 +77,7 @@ public static class FormularioRacao
             }
             if (erros.Count == errosAntes && quantidade is { } q)
                 itens.Add(new NovoSuplemento(d.Tipo, string.IsNullOrWhiteSpace(d.Nome) ? null : d.Nome.Trim(), q.PorAnimal,
-                    preco is null ? null : Math.Round(preco.Value, 2), KgDiaDoLote: q.DoLote, KgSaco: q.KgSaco));
+                    preco is null ? null : Math.Round(preco.Value, 2), d.ProtocoloId, q.DoLote, q.KgSaco));
         }
         return (erros.Count == 0 ? itens : [], erros);
     }

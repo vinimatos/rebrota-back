@@ -13,9 +13,11 @@ public sealed record ProdutoDoEstoqueNaRacaoDto(string? Nome, string NomeNaTela,
 
 /// <summary>
 /// Um tipo de "O que ele come" (sal mineral, proteinado, silagem...): se o lote já come (não entra de novo; para mudar,
-/// é trocar), a referência de campo (não é recomendação do app) e os produtos do estoque.
+/// é trocar), a referência de campo (não é recomendação do app) e os produtos do estoque. No "Outro", cada insumo é um
+/// item: <c>JaEmUso</c> é sempre falso e <c>EmUso</c> traz os nomes que o lote já come (esses não entram de novo).
 /// </summary>
-public sealed record TipoDeRacaoDto(TipoSuplemento Tipo, string Nome, bool JaEmUso, string? Referencia, IReadOnlyList<ProdutoDoEstoqueNaRacaoDto> DoEstoque);
+public sealed record TipoDeRacaoDto(TipoSuplemento Tipo, string Nome, bool JaEmUso, string? Referencia, IReadOnlyList<ProdutoDoEstoqueNaRacaoDto> DoEstoque,
+    IReadOnlyList<string> EmUso);
 
 /// <summary>
 /// Um item como vem preenchido na correção (os números como o produtor digita: "1,5"), do jeito que foi informado: por
@@ -30,10 +32,12 @@ public sealed record ProtocoloNaEscolhaDto(long Id, string Nome);
 /// <summary>
 /// "O que ele come": os tipos (um por tipo, na ordem de sempre; ao corrigir, só o do registro), desde quando (hoje, ou o
 /// início do registro corrigido), o registro em troca ou em correção e os protocolos. <c>Animais</c> e <c>Categoria</c>:
-/// o tamanho do lote, para a tela mostrar quanto dá por animal quando a pessoa informa pelo lote todo.
+/// o tamanho do lote, para a tela mostrar quanto dá por animal quando a pessoa informa pelo lote todo. <c>Insumos</c>: os
+/// nomes para sugerir no "Outro" (os da fazenda primeiro). <c>Ureia</c>: o cuidado e o limite, para quando o insumo é ureia.
 /// </summary>
 public sealed record RacaoDto(string Lote, DateOnly Hoje, DateOnly Desde, Suplemento? Trocando, Suplemento? Corrigindo, ItemDaRacaoDto? Preenchido,
-    IReadOnlyList<TipoDeRacaoDto> Tipos, IReadOnlyList<ProtocoloNaEscolhaDto> Protocolos, string NotaReferencia, int Animais, CategoriaLote Categoria);
+    IReadOnlyList<TipoDeRacaoDto> Tipos, IReadOnlyList<ProtocoloNaEscolhaDto> Protocolos, string NotaReferencia, int Animais, CategoriaLote Categoria,
+    IReadOnlyList<string> Insumos, CuidadoUreia Ureia);
 
 /// <summary>A nota do corpo: as notas (1 a 5, de meia em meia, com o que cada uma quer dizer), quantos o lote tem e hoje.</summary>
 public sealed record EscoreDto(string Lote, int Quantidade, DateOnly Hoje, IReadOnlyList<OpcaoEscore> Opcoes);

@@ -36,14 +36,11 @@ public sealed class RacaoCommandHandler(ItensDaFazenda itens, CuidadosDoLote cui
             ? [(request.Itens.FirstOrDefault(i => i.Tipo == c.Tipo) ?? new ItemRacao(c.Tipo, true, null, null, null, null)) with { Marcado = true }]
             : request.Itens;
         var (validos, errosItens) = FormularioRacao.Validar(
-            [.. enviados.Select(i => new ItemRacaoDigitado(i.Tipo, i.Marcado, i.Nome, i.Kg, i.Preco, i.PeloLote, i.Quantidade, i.KgSaco))], racao.JaEmUso,
-            lote.Quantidade);
+            [.. enviados.Select(i => new ItemRacaoDigitado(i.Tipo, i.Marcado, i.Nome, i.Kg, i.Preco, i.PeloLote, i.Quantidade, i.KgSaco, i.ProtocoloId))],
+            racao.JaEmUso, lote.Quantidade);
         var erros = new Erros().Juntar(errosItens);
-        // O protocolo escolhido em cada item (só os desta fazenda)
-        var novos = validos.Select(i => i with
-        {
-            ProtocoloId = enviados.FirstOrDefault(f => f.Tipo == i.Tipo)?.ProtocoloId is { } p && racao.Protocolos.Any(x => x.Id == p) ? p : null,
-        }).ToList();
+        // O protocolo escolhido em cada item vale só se for desta fazenda
+        var novos = validos.Select(i => i.ProtocoloId is { } p && !racao.Protocolos.Any(x => x.Id == p) ? i with { ProtocoloId = null } : i).ToList();
         var desde = racao.Corrigindo is { } emCorrecao ? request.Desde ?? emCorrecao.Desde : request.Desde;
         if (FormularioRacao.ErroDoInicio(desde, hoje, racao.Trocando, racao.Corrigindo, racao.DoLote) is { } erroDoInicio) erros.Add("desde", erroDoInicio);
         if (erros.Algum) return erros.Falha<AvisoDto>();

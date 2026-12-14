@@ -92,6 +92,56 @@ public sealed class CuidadosDoLoteApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task Racao_Outro_PedeONome_VariosInsumosNoMesmoLote_ComSugestoesEOCuidadoDaUreia()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}/racao";
+
+        var tela = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
+        var insumos = tela.GetProperty("insumos").EnumerateArray().Select(i => i.GetString()).ToList();
+        Assert.Contains("DDG", insumos);
+        Assert.Contains("Caroço de algodão", insumos);
+        Assert.False(string.IsNullOrWhiteSpace(tela.GetProperty("ureia").GetProperty("adaptacao").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(tela.GetProperty("ureia").GetProperty("limite").GetString()));
+
+        var semNome = await CorpoAsync(await cliente.PostAsJsonAsync(rota,
+            new { itens = new[] { new { tipo = "Outro", marcado = true, kg = "2" } }, desde = c.Hoje }));
+        Assert.True(semNome.GetProperty("campos").TryGetProperty("itens[0].nome", out _), semNome.ToString());
+
+        var dois = await CorpoAsync(await cliente.PostAsJsonAsync(rota, new
+        {
+            itens = new[] { new { tipo = "Outro", marcado = true, nome = "Milho grão moído", kg = "2" }, new { tipo = "Outro", marcado = true, nome = "Ureia pecuária", kg = "0,05" } },
+            desde = c.Hoje,
+            envio = Guid.NewGuid(),
+        }));
+        Assert.True(dois.GetProperty("success").GetBoolean(), dois.ToString());
+
+        // Mais um insumo depois: o caroço entra; o milho, que ele já come, não
+        var caroco = await CorpoAsync(await cliente.PostAsJsonAsync(rota,
+            new { itens = new[] { new { tipo = "Outro", marcado = true, nome = "Caroço de algodão", kg = "1" } }, desde = c.Hoje, envio = Guid.NewGuid() }));
+        Assert.True(caroco.GetProperty("success").GetBoolean(), caroco.ToString());
+        var milhoDeNovo = await CorpoAsync(await cliente.PostAsJsonAsync(rota,
+            new { itens = new[] { new { tipo = "Outro", marcado = true, nome = "milho grão moído", kg = "1" } }, desde = c.Hoje, envio = Guid.NewGuid() }));
+        Assert.True(milhoDeNovo.GetProperty("campos").TryGetProperty("itens[0].nome", out _), milhoDeNovo.ToString());
+
+        var emUso = (await new RepositorioGado(api.Fabrica).SuplementosAsync(c.Lote)).Where(s => s.EmUso && s.Tipo == TipoSuplemento.Outro)
+            .Select(s => s.Nome).Order().ToList();
+        Assert.Equal(["Caroço de algodão", "Milho grão moído", "Ureia pecuária"], emUso);
+        var outro = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("tipos").EnumerateArray()
+            .First(t => t.GetProperty("tipo").GetString() == "Outro");
+        Assert.False(outro.GetProperty("jaEmUso").GetBoolean());
+        Assert.Equal(3, outro.GetProperty("emUso").GetArrayLength());
+
+        // Na compra do estoque, o "Outro" também pede o nome e sugere
+        var compra = $"/api/v1/fazendas/{c.Fazenda}/estoque/movimentos/compra";
+        Assert.Contains("DDG", (await CorpoAsync(await cliente.GetAsync(compra))).GetProperty("data").GetProperty("insumos").EnumerateArray().Select(i => i.GetString()));
+        var compraSemNome = await CorpoAsync(await cliente.PostAsJsonAsync(compra,
+            new { tipoProduto = "Outro", kg = "1560", valor = "4368", data = c.Hoje, envio = Guid.NewGuid() }));
+        Assert.True(compraSemNome.GetProperty("campos").TryGetProperty("nome", out _), compraSemNome.ToString());
+    }
+
+    [FatoComApi]
     public async Task EscoreEAgua_GravamEAvisam()
     {
         var c = await Cenario.MontarAsync(api);

@@ -105,6 +105,11 @@ public sealed class MovimentoEstoqueQueryHandler(ContextoDaFazenda contexto, Rep
         };
         var escolhas = produtos.Select(p => new ProdutoDoEstoqueDto(ProdutosDoEstoque.Valor(p), p.NomeNaTela, p.Tipo)).ToList();
         var tipos = q.Tipo == TipoMovimento.Compra ? Enum.GetValues<TipoSuplemento>().Select(x => new TipoProdutoDto(x, x.Nome())).ToList() : [];
+        // Na compra, o "Outro" pede o nome: os que a fazenda já tem no estoque e os mais comuns, para tocar em vez de digitar
+        IReadOnlyList<string> insumos = q.Tipo == TipoMovimento.Compra
+            ? Insumos.Sugestoes((await estoqueDaFazenda.SituacaoAsync(id, hoje, cancelamento))
+                .Where(s => s.Produto.Tipo == TipoSuplemento.Outro).Select(s => s.Produto.Nome))
+            : [];
         var motivos = q.Tipo == TipoMovimento.Saida ? Enum.GetValues<MotivoSaida>().Select(x => new MotivoSaidaDto(x, x.Nome())).ToList() : [];
         if (atual is { } m)
         {
@@ -114,7 +119,7 @@ public sealed class MovimentoEstoqueQueryHandler(ContextoDaFazenda contexto, Rep
                 EstoqueQueryHandler.Linha(id, m), soConsulta, escolhas, tipos, motivos, HistoricoDeAlteracoes.Montar(historico, false, relogio.Fuso, hoje),
                 $"/fazenda/{id}/estoque", null,
                 m.KgSaco is { } saco ? ProdutosDoEstoque.Numero(Math.Round(m.Kg / saco, 3)) : null,
-                m.KgSaco is { } peso ? ProdutosDoEstoque.Numero(peso) : null, m.VenceEm), titulo);
+                m.KgSaco is { } peso ? ProdutosDoEstoque.Numero(peso) : null, m.VenceEm, insumos), titulo);
         }
         // Compra vinda do simulador ("Fiz isso"): os números chegam com ponto (o do endereço), não como o produtor digita
         static decimal? Ler(string? texto) =>
@@ -130,7 +135,7 @@ public sealed class MovimentoEstoqueQueryHandler(ContextoDaFazenda contexto, Rep
             doSimulador && !string.IsNullOrWhiteSpace(q.Nome) ? q.Nome : null,
             ProdutosDoEstoque.Escolher(produtos, q.Produto) is { } escolhido ? ProdutosDoEstoque.Valor(escolhido) : null,
             doSimulador && Ler(q.Kg) is { } k ? ProdutosDoEstoque.Numero(k) : null, doSimulador && Ler(q.Valor) is { } val ? ProdutosDoEstoque.Numero(val) : null,
-            null, null, hoje, null, null, soConsulta, escolhas, tipos, motivos, [], $"/fazenda/{id}/estoque", semSinal), titulo);
+            null, null, hoje, null, null, soConsulta, escolhas, tipos, motivos, [], $"/fazenda/{id}/estoque", semSinal, Insumos: insumos), titulo);
     }
 }
 
