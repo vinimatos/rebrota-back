@@ -224,6 +224,8 @@ public sealed class FrasesConfianca
 
 public sealed class FrasesGado
 {
+    public string RacaoLote { get; init; } = "";
+    public string RacaoLoteAjuda { get; init; } = "";
     public string ContasTitulo { get; init; } = "";
     public string VendasTitulo { get; init; } = "";
     public string LeiteTitulo { get; init; } = "";

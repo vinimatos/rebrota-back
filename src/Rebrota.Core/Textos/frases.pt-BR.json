@@ -108,6 +108,8 @@
   "represa": "A água desta represa fica na tela Água.",
   "gado": {
     "_comentario": "Frases do gado. Marcas: {animais}, {ua}, {tarefas}, {limite}, {lotes}, {area}. Lotação nunca é chamada de alta ou baixa: só com limite configurado aparece o aviso. Sem a sigla UA na tela do produtor: {ua} e {limite} ficam para a área técnica.",
+    "racaoLote": "Lote",
+    "racaoLoteAjuda": "Abriu no lote errado? Escolha outro aqui.",
     "naArea": "Há {animais} animais nesta área, em {tarefas} tarefas.",
     "umAnimalNaArea": "Há 1 animal nesta área, em {tarefas} tarefas.",
     "vendaRegistrada": "Venda registrada",
