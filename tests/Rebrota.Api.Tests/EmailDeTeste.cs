@@ -19,9 +19,13 @@ public sealed partial class EmailDeTeste : IEnvioDeEmail
 
     public IReadOnlyList<MensagemDeEmail> Para(string email) => [.. _enviados.Where(m => string.Equals(m.Para, email, StringComparison.OrdinalIgnoreCase))];
 
-    /// <summary>O código do último e-mail de código mandado para o endereço (vai no assunto: "123456 é o seu código...").</summary>
+    /// <summary>
+    /// O código do último e-mail de código mandado para o endereço. Ele vai só no corpo ("Código de acesso: 123456"),
+    /// nunca no assunto.
+    /// </summary>
     public string UltimoCodigo(string email) =>
-        Para(email).Select(m => Codigo().Match(m.Assunto)).Last(m => m.Success).Value;
+        Para(email).Where(m => m.Assunto == Rebrota.Core.Servicos.Frases.Padrao.Emails.CodigoAssunto)
+            .Select(m => Codigo().Match(m.Texto)).Last(m => m.Success).Groups[1].Value;
 
     public Task<bool> EnviarAsync(MensagemDeEmail mensagem, CancellationToken cancelamento = default)
     {
@@ -30,6 +34,6 @@ public sealed partial class EmailDeTeste : IEnvioDeEmail
         return Task.FromResult(true);
     }
 
-    [GeneratedRegex(@"^\d{6}\b")]
+    [GeneratedRegex(@": (\d{6})\r?$", RegexOptions.Multiline)]
     private static partial Regex Codigo();
 }

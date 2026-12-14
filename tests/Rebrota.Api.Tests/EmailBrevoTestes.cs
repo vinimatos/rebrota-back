@@ -90,4 +90,94 @@ public sealed class EmailBrevoTestes
         Assert.Equal("Estoque da Fazenda Boa Vista: 2 avisos", juntos.Assunto);
         Assert.Contains("Vence em 20 de dezembro.", juntos.Html, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Codigo_SoNoCorpo_NuncaNoAssuntoNemNaPrevia()
+    {
+        var m = Modelos.Codigo("ana@teste.com", "Ana Souza", "483920", 5);
+
+        Assert.Equal(Frases.Padrao.Emails.CodigoAssunto, m.Assunto);
+        Assert.DoesNotContain("483920", m.Assunto, StringComparison.Ordinal);
+        Assert.DoesNotContain("483920", Previa(m.Html), StringComparison.Ordinal);
+        Assert.Contains("Use o código para entrar no Rebrota. Ele vale por 5 minutos.", Previa(m.Html), StringComparison.Ordinal);
+        Assert.Contains("<span>483920</span>", m.Html, StringComparison.Ordinal);
+        Assert.Contains("Código de acesso: 483920", m.Texto, StringComparison.Ordinal);
+        Assert.Contains("Vale por 5 minutos", m.Html, StringComparison.Ordinal);
+        Assert.Contains(Frases.Padrao.Emails.CodigoNaoPasse, m.Html, StringComparison.Ordinal);
+        // Código não leva botão: ninguém precisa sair do e-mail para usá-lo
+        Assert.DoesNotContain("href=", m.Html, StringComparison.Ordinal);
+    }
+
+    public static TheoryData<string> Todos => ["codigo", "pedido", "aprovado", "bloqueio", "trocado", "removido", "estoque"];
+
+    [Theory]
+    [MemberData(nameof(Todos))]
+    public void TodosOsEmails_SeguemOMesmoPadrao(string qual)
+    {
+        var m = Montar(Modelos, qual);
+
+        Assert.StartsWith("<!DOCTYPE html><html lang=\"pt-BR\"", m.Html, StringComparison.Ordinal);
+        // A marca: o ícone servido pelo app e o nome em texto (aparece mesmo com as imagens bloqueadas)
+        Assert.Contains("src=\"https://rebrota.app/img/marca/icone-192.png\"", m.Html, StringComparison.Ordinal);
+        Assert.Contains("<h1 ", m.Html, StringComparison.Ordinal);
+        Assert.False(string.IsNullOrWhiteSpace(Previa(m.Html)));
+        // iPhone: sem reformatar, sem transformar número em link, com modo escuro
+        Assert.Contains("x-apple-disable-message-reformatting", m.Html, StringComparison.Ordinal);
+        Assert.Contains("a[x-apple-data-detectors]", m.Html, StringComparison.Ordinal);
+        Assert.Contains("prefers-color-scheme:dark", m.Html, StringComparison.Ordinal);
+        Assert.Contains("Olá, Maria!", m.Html, StringComparison.Ordinal);
+        Assert.Contains(Frases.Padrao.Emails.Assinatura, m.Html, StringComparison.Ordinal);
+        Assert.Contains(Frases.Padrao.Emails.Rodape, m.Html, StringComparison.Ordinal);
+        Assert.Contains(Frases.Padrao.Emails.Assinatura, m.Texto, StringComparison.Ordinal);
+        Assert.Contains(Frases.Padrao.Emails.Rodape, m.Texto, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\{[a-z]+\}", m.Html + m.Assunto + m.Texto);
+    }
+
+    [Fact]
+    public void Aprovado_TemOsPassos_OBotao_EOEnderecoPorExtenso()
+    {
+        var m = Modelos.AcessoAprovado("maria@teste.com", "Maria");
+
+        Assert.Contains(Frases.Padrao.Emails.AprovadoPassoEntrar, m.Html, StringComparison.Ordinal);
+        Assert.Contains(Frases.Padrao.Emails.AprovadoPassoFazenda, m.Html, StringComparison.Ordinal);
+        Assert.Contains($">{Frases.Padrao.Emails.AprovadoBotao}</a>", m.Html, StringComparison.Ordinal);
+        Assert.Contains(Frases.Padrao.Emails.LinkAlternativo, m.Html, StringComparison.Ordinal);
+        Assert.Contains($"1. {Frases.Padrao.Emails.AprovadoPassoEntrar}", m.Texto, StringComparison.Ordinal);
+        Assert.Contains($"{Frases.Padrao.Emails.AprovadoBotao}: https://rebrota.app/", m.Texto, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SemEnderecoDoApp_VaiSemIconeESemBotao_MasComONome()
+    {
+        var semApp = new ModelosDeEmail(Frases.Padrao, Options.Create(new ConfiguracaoEmail { BrevoChave = "x" }));
+        var m = semApp.AcessoAprovado("maria@teste.com", "Maria");
+
+        Assert.DoesNotContain("<img", m.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=", m.Html, StringComparison.Ordinal);
+        Assert.Contains(">Rebrota</td>", m.Html, StringComparison.Ordinal);
+    }
+
+    private static MensagemDeEmail Montar(ModelosDeEmail modelos, string qual)
+    {
+        var aviso = new Rebrota.Core.Dominio.NovaNotificacao(Rebrota.Core.Dominio.TipoNotificacao.Estoque, "a", new DateOnly(2026, 12, 13),
+            "Boi Forte: o estoque acaba em cerca de 9 dias", "Deve ter cerca de 270 kg.", "/fazenda/7d0c3e1a-0000-4000-8000-000000000001/estoque");
+        return qual switch
+        {
+            "codigo" => modelos.Codigo("maria@teste.com", "Maria", "123456", 5),
+            "pedido" => modelos.PedidoRecebido("maria@teste.com", "Maria"),
+            "aprovado" => modelos.AcessoAprovado("maria@teste.com", "Maria"),
+            "bloqueio" => modelos.Bloqueio("maria@teste.com", "Maria", 5, 15),
+            "trocado" => modelos.EmailTrocado("maria@teste.com", "Maria", "jo***@gmail.com"),
+            "removido" => modelos.EmailTrocado("maria@teste.com", "Maria", null),
+            _ => modelos.AvisosDoEstoque("maria@teste.com", "Maria", "Fazenda Boa Vista", [aviso]),
+        };
+    }
+
+    /// <summary>A prévia escondida (a linha da caixa de entrada), sem o enchimento invisível.</summary>
+    private static string Previa(string html)
+    {
+        var inicio = html.IndexOf("<div style=\"display:none", StringComparison.Ordinal);
+        var corpo = html[(html.IndexOf('>', inicio) + 1)..html.IndexOf("</div>", inicio, StringComparison.Ordinal)];
+        return corpo[..corpo.IndexOf("&#847;", StringComparison.Ordinal)];
+    }
 }
