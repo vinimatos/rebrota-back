@@ -37,5 +37,5 @@ public sealed record ApagarEscoreCommand(Guid LoteId, long EscoreId) : IRequest<
 /// <summary>Apaga o que o lote come, lançado por engano.</summary>
 public sealed record ApagarComidaCommand(Guid LoteId, long SuplementoId) : IRequest<BaseResult<AvisoDto>>;
 
-/// <summary>"Parou de dar": encerra hoje o registro do que o lote come.</summary>
-public sealed record PararComidaCommand(Guid LoteId, long SuplementoId) : IRequest<BaseResult<AvisoDto>>;
+/// <summary>"Parou de dar": encerra o registro do que o lote come no dia em que parou (sem <c>Data</c>, hoje).</summary>
+public sealed record PararComidaCommand(Guid LoteId, long SuplementoId, DateOnly? Data) : IRequest<BaseResult<AvisoDto>>;

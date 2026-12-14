@@ -35,11 +35,18 @@ public sealed class MovimentoEstoqueCommandHandlers(ContextoDaFazenda contexto, 
         var kg = Numeros.Ler(q.Kg);
         var erros = new Erros();
         ProdutoRacao? produto;
+        decimal? kgSaco = null;
         if (q.Tipo == TipoMovimento.Compra)
         {
             erros.Se(q.TipoProduto is null, "tipoProduto", "Escolha o que foi comprado.");
             produto = q.TipoProduto is { } t ? new ProdutoRacao(t, q.Nome) : null;
-            erros.Juntar(ServicoEstoque.ValidarCompra(q.Nome, kg, Numeros.Ler(q.Valor), q.Data, hoje));
+            var emSacos = !string.IsNullOrWhiteSpace(q.Sacos);
+            if (emSacos) (kg, kgSaco) = Sacos(q.Sacos, q.KgSaco, erros);
+            var errosDaCompra = ServicoEstoque.ValidarCompra(q.Nome, kg, Numeros.Ler(q.Valor), q.Data, hoje);
+            // Em sacos, o total é conta: o erro de quantidade vai para o campo dos sacos (e some se o saco já tem erro)
+            if (emSacos && errosDaCompra.Remove("Kg", out var erroKg) && kgSaco is not null) erros.Add("sacos", erroKg);
+            erros.Juntar(errosDaCompra);
+            if (ServicoEstoque.ErroDaValidade(q.VenceEm, q.Data, T) is { } erroValidade) erros.Add("venceEm", erroValidade);
         }
         else
         {
@@ -57,7 +64,7 @@ public sealed class MovimentoEstoqueCommandHandlers(ContextoDaFazenda contexto, 
         {
             var ultima = await alteracoes.UltimaAsync(id, atual.Registro, atual.Id, cancelamento);
             switch (await estoque.CorrigirAsync(id, q.Tipo, atual.Id, produto!, kg!.Value, valor, q.Motivo, q.Descricao, q.Data!.Value, usuario.Id, q.Versao,
-                        cancelamento))
+                        new DetalhesDaCompra(kgSaco, q.VenceEm), cancelamento))
             {
                 case ResultadoCorrecao.NaoEncontrado: return BaseResult<AvisoDto>.NaoEncontrado("Lançamento não encontrado.");
                 case ResultadoCorrecao.AlteradoPorOutro: return BaseResult<AvisoDto>.CreateFailure(frases.Custos.AlteradoPorOutro, TipoErro.Conflito);
@@ -67,7 +74,8 @@ public sealed class MovimentoEstoqueCommandHandlers(ContextoDaFazenda contexto, 
         }
         var gravou = q.Tipo switch
         {
-            TipoMovimento.Compra => await estoque.RegistrarCompraAsync(id, produto!, kg!.Value, valor!.Value, q.Data!.Value, usuario.Id, q.Envio, cancelamento),
+            TipoMovimento.Compra => await estoque.RegistrarCompraAsync(id, produto!, kg!.Value, valor!.Value, q.Data!.Value, usuario.Id, q.Envio,
+                new DetalhesDaCompra(kgSaco, q.VenceEm), cancelamento),
             TipoMovimento.Saida => await estoque.RegistrarSaidaAsync(id, produto!, kg!.Value, q.Motivo!.Value, q.Descricao, q.Data!.Value, usuario.Id, q.Envio,
                 cancelamento),
             _ => await estoque.RegistrarContagemAsync(id, produto!, kg!.Value, q.Data!.Value, usuario.Id, q.Envio, cancelamento),
@@ -75,10 +83,20 @@ public sealed class MovimentoEstoqueCommandHandlers(ContextoDaFazenda contexto, 
         if (!gravou) return BaseResult<AvisoDto>.CreateSuccess(new(T.Duplicado, JaRegistrado: true), T.Duplicado);
         if (q.Tipo == TipoMovimento.Compra)
             return BaseResult<AvisoDto>.CreateSuccess(new(T.CompraSalva,
-                $"{Numeros.Kg(kg!.Value)} por {Numeros.Reais(valor!.Value)}: {Numeros.Reais(kg.Value > 0 ? valor.Value / kg.Value : 0)} por kg.",
+                (kgSaco is { } saco ? $"{QuantidadeDaComida.Sacos(kg!.Value / saco, saco, frases.Gado)} ({Numeros.Kg(kg.Value)})" : Numeros.Kg(kg!.Value))
+                + $" por {Numeros.Reais(valor!.Value)}: {Numeros.Reais(kg.Value > 0 ? valor.Value / kg.Value : 0)} por kg.",
                 Destaque: T.CompraSalva.TrimEnd('.')), T.CompraSalva);
         var salvo = q.Tipo == TipoMovimento.Saida ? T.SaidaSalva : T.ContagemSalva;
         return BaseResult<AvisoDto>.CreateSuccess(new(salvo, Destaque: salvo.Split('.')[0]), salvo);
+    }
+
+    /// <summary>A compra em sacos: os sacos vezes o peso de cada um. Os erros vão nos dois campos.</summary>
+    private (decimal? Kg, decimal? KgSaco) Sacos(string? sacos, string? kgSaco, Erros erros)
+    {
+        var quantos = Numeros.Ler(sacos);
+        var peso = Numeros.Ler(kgSaco);
+        erros.Se(quantos is not (> 0 and <= 100_000), "sacos", T.ErroSacos).Se(peso is not (> 0 and <= 2000), "kgSaco", T.ErroKgSaco);
+        return quantos is > 0 and <= 100_000 && peso is > 0 and <= 2000 ? (Math.Round(quantos.Value * peso.Value, 3), Math.Round(peso.Value, 2)) : (null, null);
     }
 
     public async Task<BaseResult<AvisoDto>> Handle(ExcluirMovimentoEstoqueCommand q, CancellationToken cancelamento)
@@ -179,5 +197,35 @@ public sealed class CampoCommandHandlers(ContextoDaFazenda contexto, Repositorio
         if (await ReservaAsync(q.Reserva, cancelamento) is null) return BaseResult<AvisoDto>.NaoEncontrado("Reserva não encontrada.");
         await campo.TirarReservaAsync(contexto.Id, q.Reserva, usuario.Id, cancelamento);
         return BaseResult<AvisoDto>.CreateSuccess(new("Reserva tirada da lista.", "O que já foi cortado continua no estoque."), "Reserva tirada da lista.");
+    }
+}
+
+/// <summary>
+/// Os avisos do estoque por e-mail: cada pessoa da fazenda pede para si (o suporte não pede em nome de ninguém: 404).
+/// Sem e-mail na conta, não há para onde mandar.
+/// </summary>
+public sealed class AvisosDoEstoqueCommandHandlers(ContextoDaFazenda contexto, RepositorioAvisosDoEstoque avisos, RepositorioUsuarios usuarios,
+    IUsuarioAtual usuario, Frases frases) :
+    IRequestHandler<PedirAvisosDoEstoqueCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<PararAvisosDoEstoqueCommand, BaseResult<AvisoDto>>
+{
+    private const string NaoEncontrada = "Fazenda não encontrada.";
+    private FrasesEstoque T => frases.Estoque;
+
+    public async Task<BaseResult<AvisoDto>> Handle(PedirAvisosDoEstoqueCommand request, CancellationToken cancelamento)
+    {
+        if (!contexto.Fazenda.EhDaFazenda(usuario.Id)) return BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+        if (string.IsNullOrWhiteSpace((await usuarios.ObterAsync(usuario.Id, cancelamento))?.Email))
+            return BaseResult<AvisoDto>.CreateFailure(T.AvisosEmailSemEmail);
+        return await avisos.PedirAsync(contexto.Id, usuario.Id, cancelamento)
+            ? BaseResult<AvisoDto>.CreateSuccess(new(T.AvisosEmailPedido), T.AvisosEmailPedido)
+            : BaseResult<AvisoDto>.CreateSuccess(new(T.AvisosEmailJaPedido, JaRegistrado: true), T.AvisosEmailJaPedido);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(PararAvisosDoEstoqueCommand request, CancellationToken cancelamento)
+    {
+        if (!contexto.Fazenda.EhDaFazenda(usuario.Id)) return BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+        await avisos.PararAsync(contexto.Id, usuario.Id, cancelamento);
+        return BaseResult<AvisoDto>.CreateSuccess(new(T.AvisosEmailParado), T.AvisosEmailParado);
     }
 }

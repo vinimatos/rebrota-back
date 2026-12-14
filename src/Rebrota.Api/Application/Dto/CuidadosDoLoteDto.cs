@@ -3,27 +3,37 @@ using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Application.Dto;
 
-/// <summary>Um produto do estoque daquele tipo, com o preço da compra mais recente ("Usar preço do estoque").</summary>
-public sealed record PrecoDoEstoqueDto(string? Nome, decimal Preco);
+/// <summary>
+/// Um produto do estoque daquele tipo, para ligar o que o lote come à compra (o mesmo tipo e o mesmo nome): o nome (nulo:
+/// o produto sem nome, que vale o tipo), o nome na tela, o preço do kg da compra mais recente (nulo: sem compra com valor)
+/// e o que deve ter hoje ("1.200 kg").
+/// </summary>
+/// <param name="KgSaco">O peso do saco da compra mais recente em sacos (nulo: comprado em kg), para já preencher.</param>
+public sealed record ProdutoDoEstoqueNaRacaoDto(string? Nome, string NomeNaTela, decimal? Preco, string Saldo, decimal? KgSaco);
 
 /// <summary>
 /// Um tipo de "O que ele come" (sal mineral, proteinado, silagem...): se o lote já come (não entra de novo; para mudar,
 /// é trocar), a referência de campo (não é recomendação do app) e os produtos do estoque.
 /// </summary>
-public sealed record TipoDeRacaoDto(TipoSuplemento Tipo, string Nome, bool JaEmUso, string? Referencia, IReadOnlyList<PrecoDoEstoqueDto> DoEstoque);
+public sealed record TipoDeRacaoDto(TipoSuplemento Tipo, string Nome, bool JaEmUso, string? Referencia, IReadOnlyList<ProdutoDoEstoqueNaRacaoDto> DoEstoque);
 
-/// <summary>Um item como vem preenchido na correção (os números como o produtor digita: "1,5").</summary>
-public sealed record ItemDaRacaoDto(TipoSuplemento Tipo, string? Nome, string Kg, string? Preco, long? ProtocoloId);
+/// <summary>
+/// Um item como vem preenchido na correção (os números como o produtor digita: "1,5"), do jeito que foi informado: por
+/// animal (<c>Kg</c>) ou pelo lote todo (<c>Quantidade</c>, em sacos quando há <c>KgSaco</c>).
+/// </summary>
+public sealed record ItemDaRacaoDto(TipoSuplemento Tipo, string? Nome, string Kg, string? Preco, long? ProtocoloId, bool PeloLote, string? Quantidade,
+    string? KgSaco);
 
 /// <summary>Um protocolo de adaptação da fazenda, para escolher em cada item (opcional).</summary>
 public sealed record ProtocoloNaEscolhaDto(long Id, string Nome);
 
 /// <summary>
 /// "O que ele come": os tipos (um por tipo, na ordem de sempre; ao corrigir, só o do registro), desde quando (hoje, ou o
-/// início do registro corrigido), o registro em troca ou em correção e os protocolos.
+/// início do registro corrigido), o registro em troca ou em correção e os protocolos. <c>Animais</c> e <c>Categoria</c>:
+/// o tamanho do lote, para a tela mostrar quanto dá por animal quando a pessoa informa pelo lote todo.
 /// </summary>
 public sealed record RacaoDto(string Lote, DateOnly Hoje, DateOnly Desde, Suplemento? Trocando, Suplemento? Corrigindo, ItemDaRacaoDto? Preenchido,
-    IReadOnlyList<TipoDeRacaoDto> Tipos, IReadOnlyList<ProtocoloNaEscolhaDto> Protocolos, string NotaReferencia);
+    IReadOnlyList<TipoDeRacaoDto> Tipos, IReadOnlyList<ProtocoloNaEscolhaDto> Protocolos, string NotaReferencia, int Animais, CategoriaLote Categoria);
 
 /// <summary>A nota do corpo: as notas (1 a 5, de meia em meia, com o que cada uma quer dizer), quantos o lote tem e hoje.</summary>
 public sealed record EscoreDto(string Lote, int Quantidade, DateOnly Hoje, IReadOnlyList<OpcaoEscore> Opcoes);

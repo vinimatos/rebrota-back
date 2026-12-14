@@ -69,4 +69,25 @@ public sealed class EmailBrevoTestes
     [InlineData("j@x.com", "j***@x.com")]
     [InlineData("sem-arroba", "***")]
     public void Mascarar(string email, string esperado) => Assert.Equal(esperado, ModelosDeEmail.Mascarar(email));
+
+    [Fact]
+    public void AvisosDoEstoque_UmParagrafoPorAviso_EOBotaoAbreOEstoque()
+    {
+        var fazenda = Guid.Parse("7d0c3e1a-0000-4000-8000-000000000001");
+        var link = $"/fazenda/{fazenda}/estoque";
+        var hoje = new DateOnly(2026, 12, 13);
+        var um = new Rebrota.Core.Dominio.NovaNotificacao(Rebrota.Core.Dominio.TipoNotificacao.Estoque, "a", hoje,
+            "Boi Forte: o estoque acaba em cerca de 9 dias", "Deve ter cerca de 270 kg.", link);
+        var dois = um with { Chave = "b", Titulo = "Boi Forte: confira a validade da compra", Texto = "Vence em 20 de dezembro." };
+
+        var sozinho = Modelos.AvisosDoEstoque("maria@teste.com", "Maria", "Fazenda <Boa> Vista", [um]);
+        Assert.Equal("Estoque da Fazenda <Boa> Vista: Boi Forte: o estoque acaba em cerca de 9 dias", sozinho.Assunto);
+        Assert.Contains($"href=\"https://rebrota.app{link}\"", sozinho.Html, StringComparison.Ordinal);
+        Assert.Contains("Boi Forte: o estoque acaba em cerca de 9 dias. Deve ter cerca de 270 kg.", sozinho.Texto, StringComparison.Ordinal);
+        Assert.Contains(Frases.Padrao.Estoque.AvisoEmailComoParar, sozinho.Texto, StringComparison.Ordinal);
+
+        var juntos = Modelos.AvisosDoEstoque("maria@teste.com", "Maria", "Fazenda Boa Vista", [um, dois]);
+        Assert.Equal("Estoque da Fazenda Boa Vista: 2 avisos", juntos.Assunto);
+        Assert.Contains("Vence em 20 de dezembro.", juntos.Html, StringComparison.Ordinal);
+    }
 }

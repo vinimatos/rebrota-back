@@ -3,7 +3,9 @@ using Rebrota.Api.Application.Authorization;
 using Rebrota.Api.Application.Dto;
 using Rebrota.Api.Application.Queries;
 using Rebrota.Api.Application.Servicos;
+using Rebrota.Api.Application;
 using Rebrota.Api.Infrastructure;
+using Rebrota.Api.Infrastructure.Email;
 using Rebrota.Api.Shared;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
@@ -16,7 +18,8 @@ namespace Rebrota.Api.Handlers.QueryHandlers;
 /// produto e por tipo, para achar rápido o que precisa corrigir. A mesma tela serve ao lote ("Ver no estoque").
 /// </summary>
 public sealed class EstoqueQueryHandler(ContextoDaFazenda contexto, RepositorioEstoque estoque, EstoqueDaFazenda estoqueDaFazenda,
-    RepositorioAlteracoes alteracoes, Relogio relogio) : IRequestHandler<EstoqueQuery, BaseResult<EstoqueDto>>
+    RepositorioAlteracoes alteracoes, RepositorioGado gado, RepositorioAvisosDoEstoque avisos, RepositorioUsuarios usuarios, IUsuarioAtual usuario,
+    IEnvioDeEmail email, Frases frases, Relogio relogio) : IRequestHandler<EstoqueQuery, BaseResult<EstoqueDto>>
 {
     public const int PorPagina = 20;
 
@@ -28,7 +31,9 @@ public sealed class EstoqueQueryHandler(ContextoDaFazenda contexto, RepositorioE
         var id = contexto.Id;
         var hoje = relogio.Hoje;
         var soLeitura = contexto.SoLeitura;
-        var situacao = await estoqueDaFazenda.SituacaoAsync(id, hoje, cancelamento);
+        var (situacao, semEstoque) = await estoqueDaFazenda.CalcularAsync(id, hoje, cancelamento);
+        var nomesDosLotes = semEstoque.Count == 0 ? []
+            : (await gado.ListarDaFazendaAsync(id, cancelamento)).ToDictionary(l => l.Id, l => l.Nome);
         var todos = await estoque.MovimentosAsync(id, cancelamento);
         var produtos = todos.Select(m => m.Produto).GroupBy(p => p.Chave).Select(g => g.First())
             .OrderBy(p => p.NomeNaTela, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -44,6 +49,9 @@ public sealed class EstoqueQueryHandler(ContextoDaFazenda contexto, RepositorioE
         var lista30 = await alteracoes.ListarAsync(id, [RegistroAlterado.RacaoCompra, RegistroAlterado.RacaoContagem, RegistroAlterado.RacaoSaida],
             limite: 30, cancelamento: cancelamento);
         var produtoFiltro = escolhido is null ? null : ProdutosDoEstoque.Valor(escolhido);
+        AvisosPorEmailDto? porEmail = email.Ligado && !soLeitura && contexto.Fazenda.EhDaFazenda(usuario.Id)
+            ? new(await avisos.PediuAsync(id, usuario.Id, cancelamento), (await usuarios.ObterAsync(usuario.Id, cancelamento))?.Email)
+            : null;
         return BaseResult<EstoqueDto>.CreateSuccess(new(hoje, soLeitura,
             [.. situacao.Select(s => new SituacaoDoProdutoDto(s, ProdutosDoEstoque.Valor(s.Produto), ProdutosDoEstoque.Link(id, s.Produto),
                 soLeitura ? null : $"/fazenda/{id}/estoque/minimo?produto={Uri.EscapeDataString(ProdutosDoEstoque.Valor(s.Produto))}"))],
@@ -54,7 +62,9 @@ public sealed class EstoqueQueryHandler(ContextoDaFazenda contexto, RepositorioE
             validos.Where(m => m.Tipo == TipoMovimento.Saida).Sum(m => m.Kg),
             filtrados.Count, pagina, totalPaginas, todos.Count > 0,
             [.. filtrados.Skip((pagina - 1) * PorPagina).Take(PorPagina).Select(m => Linha(id, m))],
-            HistoricoDeAlteracoes.Montar(lista30, true, relogio.Fuso, hoje)));
+            HistoricoDeAlteracoes.Montar(lista30, true, relogio.Fuso, hoje),
+            [.. semEstoque.Where(c => nomesDosLotes.ContainsKey(c.LoteId)).Select(c => new LoteSemEstoqueDto(nomesDosLotes[c.LoteId], $"/lote/{c.LoteId}#come",
+                ComidaForaDoEstoque.Aviso(c, id, soLeitura, frases.Estoque)))], porEmail));
     }
 }
 
@@ -102,7 +112,9 @@ public sealed class MovimentoEstoqueQueryHandler(ContextoDaFazenda contexto, Rep
             return BaseResult<MovimentoEstoqueDto>.CreateSuccess(new(q.Tipo, titulo, hoje, m.Produto.Tipo, m.Produto.Nome, ProdutosDoEstoque.Valor(m.Produto),
                 ProdutosDoEstoque.Numero(m.Kg), m.Valor is { } v ? ProdutosDoEstoque.Numero(v) : null, m.Motivo, m.Descricao, m.Data, m.Rastro.Versao,
                 EstoqueQueryHandler.Linha(id, m), soConsulta, escolhas, tipos, motivos, HistoricoDeAlteracoes.Montar(historico, false, relogio.Fuso, hoje),
-                $"/fazenda/{id}/estoque", null), titulo);
+                $"/fazenda/{id}/estoque", null,
+                m.KgSaco is { } saco ? ProdutosDoEstoque.Numero(Math.Round(m.Kg / saco, 3)) : null,
+                m.KgSaco is { } peso ? ProdutosDoEstoque.Numero(peso) : null, m.VenceEm), titulo);
         }
         // Compra vinda do simulador ("Fiz isso"): os números chegam com ponto (o do endereço), não como o produtor digita
         static decimal? Ler(string? texto) =>

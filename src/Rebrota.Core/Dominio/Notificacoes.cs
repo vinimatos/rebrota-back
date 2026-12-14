@@ -5,8 +5,9 @@ namespace Rebrota.Core.Dominio;
 /// pontos de atenção (problemas): são novidades, cada uma com o caminho para a tela que explica.
 /// <see cref="DoisSatelites"/>: uma vez por fazenda, quando chega a primeira foto boa do Landsat (mais fotos no tempo nublado).
 /// <see cref="Mercado"/>: aviso do mercado do boi, só para a pessoa que pediu (<see cref="NovaNotificacao.UsuarioId"/>).
+/// <see cref="Estoque"/>: o estoque de ração vai acabar (ou acabou, ou chegou ao mínimo) e a compra que vai vencer.
 /// </summary>
-public enum TipoNotificacao { FotoNova, DescansoRespondeu, NaoRespondeu, ChuvaForte, DoisSatelites, Mercado }
+public enum TipoNotificacao { FotoNova, DescansoRespondeu, NaoRespondeu, ChuvaForte, DoisSatelites, Mercado, Estoque }
 
 /// <summary>
 /// Uma notificação para gravar. A <see cref="Chave"/> é única por fazenda: gerar de novo não duplica. Com

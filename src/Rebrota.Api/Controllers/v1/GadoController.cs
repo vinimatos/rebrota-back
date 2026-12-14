@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Rebrota.Api.Application.Authorization;
 using Rebrota.Api.Application.Commands;
 using Rebrota.Api.Application.Dto;
@@ -117,9 +118,10 @@ public sealed class GadoController(IMediator mediator) : RebrotaControllerBase(m
     public Task<ActionResult<BaseResult<AvisoDto>>> ApagarComida(Guid fazendaId, Guid loteId, long suplementoId, CancellationToken cancelamento) =>
         Responder(new ApagarComidaCommand(loteId, suplementoId), cancelamento);
 
-    /// <summary>"Parou de dar": encerra hoje o registro do que o lote come.</summary>
+    /// <summary>"Parou de dar": encerra o registro do que o lote come no dia em que parou (sem corpo ou sem data, hoje).</summary>
     [HttpPost("lotes/{loteId:guid}/comida/{suplementoId:long}/parar")]
     [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "parou um suplemento")]
-    public Task<ActionResult<BaseResult<AvisoDto>>> PararComida(Guid fazendaId, Guid loteId, long suplementoId, CancellationToken cancelamento) =>
-        Responder(new PararComidaCommand(loteId, suplementoId), cancelamento);
+    public Task<ActionResult<BaseResult<AvisoDto>>> PararComida(Guid fazendaId, Guid loteId, long suplementoId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] PararComidaRequest? corpo, CancellationToken cancelamento) =>
+        Responder(new PararComidaCommand(loteId, suplementoId, corpo?.Data), cancelamento);
 }

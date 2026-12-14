@@ -5,8 +5,10 @@ using Rebrota.Core.Servicos;
 namespace Rebrota.Api.Application.Servicos;
 
 /// <summary>O que "O que ele come" precisa para abrir e para gravar (porta do <c>CarregarAsync</c> de <c>Gado/Racao</c>).</summary>
-public sealed record RacaoCarregada(Suplemento? Trocando, Suplemento? Corrigindo, IReadOnlySet<TipoSuplemento> JaEmUso, IReadOnlyList<CompraRacao> Compras,
-    IReadOnlyList<Protocolo> Protocolos, IReadOnlyDictionary<TipoSuplemento, string> Referencias);
+/// <param name="Estoque">Os produtos do estoque da fazenda (o que deve ter e o preço da compra mais recente), para escolher e para o preço.</param>
+/// <param name="DoLote">O que o lote come e já comeu (sem os lançados por engano), para conferir as datas.</param>
+public sealed record RacaoCarregada(Suplemento? Trocando, Suplemento? Corrigindo, IReadOnlySet<TipoSuplemento> JaEmUso, IReadOnlyList<SituacaoEstoque> Estoque,
+    IReadOnlyList<Protocolo> Protocolos, IReadOnlyDictionary<TipoSuplemento, string> Referencias, IReadOnlyList<Suplemento> DoLote);
 
 /// <summary>Uma água da fazenda que o lote pode beber.</summary>
 public sealed record AguaDaFazenda(FonteDoLote Fonte, string Nome, string Tipo);
@@ -16,11 +18,11 @@ public sealed record AguaDaFazenda(FonteDoLote Fonte, string Nome, string Tipo);
 /// que o lote já come, as compras do estoque e as referências de "O que ele come"; as águas da fazenda; as médias dos
 /// animais pesados.
 /// </summary>
-public sealed class CuidadosDoLote(RepositorioGado gado, ServicoGanho ganho, ServicoPalma palma, RepositorioEstoque estoque, RepositorioProtocolo protocolos,
+public sealed class CuidadosDoLote(RepositorioGado gado, ServicoGanho ganho, ServicoPalma palma, EstoqueDaFazenda estoque, RepositorioProtocolo protocolos,
     RepositorioAreas areas, RepositorioManutencao manutencao, RepositorioAnimais animais)
 {
     /// <summary>Nulo: o registro a trocar ou a corrigir não está em uso neste lote (404).</summary>
-    public async Task<RacaoCarregada?> RacaoAsync(Lote lote, long? trocar, long? corrigir, CancellationToken cancelamento)
+    public async Task<RacaoCarregada?> RacaoAsync(Lote lote, long? trocar, long? corrigir, DateOnly hoje, CancellationToken cancelamento)
     {
         var suplementos = await gado.SuplementosAsync(lote.Id, cancelamento);
         Suplemento? trocando = null, corrigindo = null;
@@ -32,14 +34,13 @@ public sealed class CuidadosDoLote(RepositorioGado gado, ServicoGanho ganho, Ser
         // Palma: a referência pública da espécie do lote e o lembrete de que ela não pode ser a única comida
         referencias[TipoSuplemento.Palma] = string.Join(" ", [.. palma.Sugestoes([lote.Categoria.Especie()]).Select(s => s.Texto), palma.SoPalma]);
         var jaEmUso = suplementos.Where(s => s.EmUso && s.Id != trocando?.Id && s.Id != corrigindo?.Id).Select(s => s.Tipo).ToHashSet();
-        return new(trocando, corrigindo, jaEmUso, await estoque.ComprasAsync(lote.FazendaId, cancelamento),
-            await protocolos.ListarAsync(lote.FazendaId, cancelamento), referencias);
+        return new(trocando, corrigindo, jaEmUso, await estoque.SituacaoAsync(lote.FazendaId, hoje, cancelamento),
+            await protocolos.ListarAsync(lote.FazendaId, cancelamento), referencias, suplementos);
     }
 
-    /// <summary>Os produtos do estoque deste tipo, com o preço da compra mais recente de cada um.</summary>
-    public static IEnumerable<(string? Nome, decimal Preco)> DoEstoque(IReadOnlyList<CompraRacao> compras, TipoSuplemento tipo) =>
-        compras.Where(c => c.Produto.Tipo == tipo).GroupBy(c => c.Produto.Chave)
-            .Select(g => (g.Last().Produto.Nome, ServicoEstoque.PrecoDoEstoque(compras, g.Last().Produto)!.Value));
+    /// <summary>O preço por kg da compra mais recente do produto no estoque (nulo: não está no estoque ou não tem compra com valor).</summary>
+    public static decimal? PrecoDoEstoque(IReadOnlyList<SituacaoEstoque> estoque, ProdutoRacao produto) =>
+        estoque.FirstOrDefault(s => s.Produto.Chave == produto.Chave)?.PrecoKg;
 
     /// <summary>
     /// As águas da fazenda: as represas do produtor (a aguada achada fora da cerca não aparece) e as fontes da manutenção.

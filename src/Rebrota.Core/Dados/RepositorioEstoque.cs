@@ -14,10 +14,12 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
     public async Task<IReadOnlyList<CompraRacao>> ComprasAsync(Guid fazendaId, CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
-        return [.. (await conexao.QueryAsync<(long Id, string Tipo, string? Nome, decimal Kg, decimal Valor, DateOnly Data)>(
-            "SELECT id, tipo, nome, kg, valor, data FROM racao_compra WHERE fazenda_id = @fazendaId AND cancelado_em IS NULL ORDER BY data, id",
-            new { fazendaId }))
-            .Select(c => new CompraRacao(c.Id, new ProdutoRacao(ValoresBanco.DoBanco<TipoSuplemento>(c.Tipo), c.Nome), c.Kg, c.Valor, c.Data))];
+        return [.. (await conexao.QueryAsync<(long Id, string Tipo, string? Nome, decimal Kg, decimal Valor, DateOnly Data, decimal? KgSaco, DateOnly? VenceEm)>("""
+            SELECT id, tipo, nome, kg, valor, data, kg_saco, vence_em FROM racao_compra
+            WHERE fazenda_id = @fazendaId AND cancelado_em IS NULL ORDER BY data, id
+            """, new { fazendaId }))
+            .Select(c => new CompraRacao(c.Id, new ProdutoRacao(ValoresBanco.DoBanco<TipoSuplemento>(c.Tipo), c.Nome), c.Kg, c.Valor, c.Data, c.KgSaco,
+                c.VenceEm))];
     }
 
     public async Task<IReadOnlyList<ContagemRacao>> ContagensAsync(Guid fazendaId, CancellationToken cancelamento = default)
@@ -77,17 +79,24 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
             """, new { fazendaId, tipo = produto.Tipo.Banco(), nome = produto.Nome, usuarioId }) > 0;
     }
 
-    /// <summary>Todo o "O que ele come" dos lotes da fazenda (os corrigidos ficam de fora), com o tamanho do lote.</summary>
+    /// <summary>
+    /// Todo o "O que ele come" dos lotes da fazenda (os corrigidos ficam de fora), com o tamanho do lote. O informado pelo
+    /// lote todo ("1 saco por dia") sai do estoque sempre igual, mesmo que o lote mude de tamanho: o kg por animal é o
+    /// total do lote dividido pelos animais de hoje.
+    /// </summary>
     public async Task<IReadOnlyList<ConsumoRacao>> ConsumosAsync(Guid fazendaId, CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
-        return [.. (await conexao.QueryAsync<(string Tipo, string? Nome, decimal Kg, int Animais, DateOnly Desde, DateOnly? Ate, Guid LoteId)>("""
-            SELECT s.tipo, s.nome, s.kg_dia_por_animal, l.quantidade, s.desde,
-                   coalesce(s.ate, CASE WHEN NOT l.ativo THEN l.encerrado_em::date END), s.lote_id
+        return [.. (await conexao.QueryAsync<(string Tipo, string? Nome, decimal Kg, int Animais, DateOnly Desde, DateOnly? Ate, Guid LoteId, long Id)>("""
+            SELECT s.tipo, s.nome,
+                   CASE WHEN s.kg_dia_lote IS NOT NULL AND l.quantidade > 0 THEN s.kg_dia_lote / l.quantidade ELSE s.kg_dia_por_animal END,
+                   l.quantidade, s.desde,
+                   coalesce(s.ate, CASE WHEN NOT l.ativo THEN l.encerrado_em::date END), s.lote_id, s.id
             FROM suplemento s JOIN lote l ON l.id = s.lote_id
             WHERE l.fazenda_id = @fazendaId AND (s.ate IS NULL OR s.ate > s.desde)
             """, new { fazendaId }))
-            .Select(c => new ConsumoRacao(new ProdutoRacao(ValoresBanco.DoBanco<TipoSuplemento>(c.Tipo), c.Nome), c.Kg, c.Animais, c.Desde, c.Ate, c.LoteId))];
+            .Select(c => new ConsumoRacao(new ProdutoRacao(ValoresBanco.DoBanco<TipoSuplemento>(c.Tipo), c.Nome), c.Kg, c.Animais, c.Desde, c.Ate, c.LoteId,
+                c.Id))];
     }
 
     /// <summary>
@@ -111,16 +120,20 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
         return linha?.ParaDominio();
     }
 
-    /// <summary>Grava a compra. Falso quando o mesmo formulário (<paramref name="envio"/>) já foi gravado: não duplica.</summary>
+    /// <summary>
+    /// Grava a compra. Falso quando o mesmo formulário (<paramref name="envio"/>) já foi gravado: não duplica.
+    /// <paramref name="detalhes"/>: o peso do saco, quando chegou em sacos (<paramref name="kg"/> é o total), e a validade.
+    /// </summary>
     public async Task<bool> RegistrarCompraAsync(Guid fazendaId, ProdutoRacao produto, decimal kg, decimal valor, DateOnly data, Guid usuarioId,
-        Guid? envio = null, CancellationToken cancelamento = default)
+        Guid? envio = null, DetalhesDaCompra? detalhes = null, CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
         return await conexao.ExecuteAsync("""
-            INSERT INTO racao_compra (fazenda_id, tipo, nome, kg, valor, data, usuario_id, envio)
-            VALUES (@fazendaId, @tipo, @nome, @kg, @valor, @data, @usuarioId, @envio)
+            INSERT INTO racao_compra (fazenda_id, tipo, nome, kg, valor, data, usuario_id, envio, kg_saco, vence_em)
+            VALUES (@fazendaId, @tipo, @nome, @kg, @valor, @data, @usuarioId, @envio, @kgSaco, @venceEm)
             ON CONFLICT (fazenda_id, envio) WHERE envio IS NOT NULL DO NOTHING
-            """, new { fazendaId, tipo = produto.Tipo.Banco(), nome = Nome(produto), kg, valor, data, usuarioId, envio }) == 1;
+            """, new { fazendaId, tipo = produto.Tipo.Banco(), nome = Nome(produto), kg, valor, data, usuarioId, envio, detalhes?.KgSaco,
+                detalhes?.VenceEm }) == 1;
     }
 
     public async Task<bool> RegistrarContagemAsync(Guid fazendaId, ProdutoRacao produto, decimal kg, DateOnly data, Guid usuarioId,
@@ -149,15 +162,17 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
     /// <summary>
     /// Corrige um lançamento no lugar (sem criar outro): o saldo é conta, então a próxima leitura já sai certa. O
     /// banco guarda o antes e o depois. Com <paramref name="versao"/>, recusa se outra pessoa corrigiu depois que o
-    /// formulário abriu. <paramref name="valor"/> só
-    /// vale na compra; <paramref name="motivo"/> e <paramref name="descricao"/>, só na saída.
+    /// formulário abriu. <paramref name="valor"/> e <paramref name="detalhes"/> só
+    /// valem na compra; <paramref name="motivo"/> e <paramref name="descricao"/>, só na saída.
     /// </summary>
     public async Task<ResultadoCorrecao> CorrigirAsync(Guid fazendaId, TipoMovimento tipo, long id, ProdutoRacao produto, decimal kg, decimal? valor,
-        MotivoSaida? motivo, string? descricao, DateOnly data, Guid usuarioId, DateTimeOffset? versao = null, CancellationToken cancelamento = default)
+        MotivoSaida? motivo, string? descricao, DateOnly data, Guid usuarioId, DateTimeOffset? versao = null, DetalhesDaCompra? detalhes = null,
+        CancellationToken cancelamento = default)
     {
         var sql = tipo switch
         {
-            TipoMovimento.Compra => "UPDATE racao_compra SET tipo = @tipo, nome = @nome, kg = @kg, valor = @valor, data = @data",
+            TipoMovimento.Compra =>
+                "UPDATE racao_compra SET tipo = @tipo, nome = @nome, kg = @kg, valor = @valor, data = @data, kg_saco = @kgSaco, vence_em = @venceEm",
             TipoMovimento.Contagem => "UPDATE racao_contagem SET tipo = @tipo, nome = @nome, kg = @kg, data = @data",
             _ => "UPDATE racao_saida SET tipo = @tipo, nome = @nome, kg = @kg, motivo = @motivo, descricao = @descricao, data = @data",
         } + $" WHERE id = @id AND fazenda_id = @fazendaId AND cancelado_em IS NULL AND {Rastros.MesmaVersao}";
@@ -167,7 +182,7 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
         var feito = await conexao.ExecuteAsync(sql, new
         {
             id, fazendaId, tipo = produto.Tipo.Banco(), nome = Nome(produto), kg, valor = valor ?? 0, motivo = motivo?.Banco(),
-            descricao = Texto(descricao), data, versao,
+            descricao = Texto(descricao), data, versao, detalhes?.KgSaco, detalhes?.VenceEm,
         }, transacao) == 1;
         var resultado = feito ? ResultadoCorrecao.Corrigido : await Rastros.PorQueNaoCorrigiuAsync(conexao, transacao, Tabela(tipo), fazendaId, id);
         await transacao.CommitAsync(cancelamento);
@@ -196,15 +211,15 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
     /// <summary>As três tabelas numa lista só, com o rastro; <paramref name="so"/> lê uma tabela só.</summary>
     private static string SqlMovimentos(string filtro, TipoMovimento? so = null)
     {
-        string Parte(TipoMovimento tipo, string valor, string motivo, string descricao) => $"""
+        string Parte(TipoMovimento tipo, string valor, string motivo, string descricao, string kgSaco = "NULL::numeric", string venceEm = "NULL::date") => $"""
             SELECT '{tipo.Banco()}' AS "Movimento", x.id, x.tipo, x.nome, x.kg, {valor} AS valor, {motivo} AS motivo, {descricao} AS descricao, x.data,
-                   {Rastros.Colunas}
+                   {kgSaco} AS kg_saco, {venceEm} AS vence_em, {Rastros.Colunas}
             FROM {Tabela(tipo)} x {Rastros.Juncoes}
             WHERE {filtro}
             """;
         var partes = new[]
         {
-            (TipoMovimento.Compra, Parte(TipoMovimento.Compra, "x.valor", "NULL::text", "NULL::text")),
+            (TipoMovimento.Compra, Parte(TipoMovimento.Compra, "x.valor", "NULL::text", "NULL::text", "x.kg_saco", "x.vence_em")),
             (TipoMovimento.Contagem, Parte(TipoMovimento.Contagem, "NULL::numeric", "NULL::text", "NULL::text")),
             (TipoMovimento.Saida, Parte(TipoMovimento.Saida, "NULL::numeric", "x.motivo", "x.descricao")),
         };
@@ -222,9 +237,11 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
         public string? Motivo { get; set; }
         public string? Descricao { get; set; }
         public DateOnly Data { get; set; }
+        public decimal? KgSaco { get; set; }
+        public DateOnly? VenceEm { get; set; }
 
         public MovimentoEstoque ParaDominio() => new(ValoresBanco.DoBanco<TipoMovimento>(Movimento), Id,
             new ProdutoRacao(ValoresBanco.DoBanco<TipoSuplemento>(Tipo), Nome), Kg, Valor,
-            Motivo is null ? null : ValoresBanco.DoBanco<MotivoSaida>(Motivo), Descricao, Data, Rastro);
+            Motivo is null ? null : ValoresBanco.DoBanco<MotivoSaida>(Motivo), Descricao, Data, Rastro, KgSaco, VenceEm);
     }
 }

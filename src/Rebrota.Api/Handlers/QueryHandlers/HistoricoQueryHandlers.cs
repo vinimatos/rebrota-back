@@ -170,6 +170,7 @@ public sealed class NotificacoesQueryHandler(RepositorioNotificacoes notificacoe
         TipoNotificacao.DescansoRespondeu => "folha",
         TipoNotificacao.NaoRespondeu => "alerta",
         TipoNotificacao.Mercado => "mercado",
+        TipoNotificacao.Estoque => "saco",
         _ => "chuva",
     };
 
