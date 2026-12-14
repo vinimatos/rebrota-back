@@ -3093,6 +3093,8 @@ public sealed class FrasesCadastro
     public string ConviteRevogado { get; init; } = "";
     public string ConviteOutroEmail { get; init; } = "";
     public string ConviteMuitos { get; init; } = "";
+    /// <summary>A tela não conseguiu seguir por uma falha do sistema (fora do ar, resposta sem texto): só no aplicativo.</summary>
+    public string Falhou { get; init; } = "";
     public string CriadoTexto { get; init; } = "";
     public string CriadoSemLogin { get; init; } = "";
     public string CriadoEntrar { get; init; } = "";
