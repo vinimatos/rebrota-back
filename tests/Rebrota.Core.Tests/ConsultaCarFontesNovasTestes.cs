@@ -480,6 +480,42 @@ public sealed class ConsultaCarFontesNovasTestes(BancoDeTeste banco) : IClassFix
     }
 
     [Fact]
+    public async Task ClienteAlerta_Falha_VaiParaOLogComOMotivo_ESemCredencialTambem()
+    {
+        var log = new LogDoAlerta();
+        var sem = await new ClienteAlerta(new HttpClient(new Resposta((_, _) => throw new InvalidOperationException())), new ConfiguracaoConsultaCar(), log)
+            .AlertasAsync(Codigo);
+        Assert.Equal(SituacaoFonte.ForaDoAr, sem.Situacao);
+        Assert.Contains(log.Linhas, l => l.Contains(ClienteAlerta.SemCredencial, StringComparison.Ordinal));
+
+        // A busca recusa o token (o guardado de antes ou o novo) e a entrada recusa a senha: o motivo da plataforma vai junto
+        var recusa = new Resposta((_, corpo) => Task.FromResult(corpo.Contains("signIn", StringComparison.Ordinal)
+            ? Json("""{"errors":[{"message":"Invalid email or password"}],"data":{"signIn":null}}""")
+            : Json("""{"errors":[{"message":"Invalid token","extensions":{"code":"UNAUTHENTICATED"}}]}""")));
+        var config = new ConfiguracaoConsultaCar { AlertaEmail = "rebrota@exemplo.org", AlertaSenha = "senha-que-nao-vai-pro-log" };
+        log.Linhas.Clear();
+        var r = await new ClienteAlerta(new HttpClient(recusa), config, log).AlertasAsync(Codigo);
+        Assert.Equal(SituacaoFonte.ForaDoAr, r.Situacao);
+        Assert.Contains("Invalid email or password", r.Motivo, StringComparison.Ordinal);
+        var linha = Assert.Single(log.Linhas);
+        Assert.Contains("Invalid email or password", linha, StringComparison.Ordinal);
+        Assert.DoesNotContain(config.AlertaSenha, linha, StringComparison.Ordinal);
+        Assert.DoesNotContain(config.AlertaEmail, linha, StringComparison.Ordinal);
+    }
+
+    private sealed class LogDoAlerta : Microsoft.Extensions.Logging.ILogger<ClienteAlerta>
+    {
+        public List<string> Linhas { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state,
+            Exception? exception, Func<TState, Exception?, string> formatter) => Linhas.Add(formatter(state, exception));
+    }
+
+    [Fact]
     public async Task ClienteCarTemas_UmPedidoComTodasAsCamadas_EApiForaNaoDerruba()
     {
         var handler = new Resposta((pedido, _) => Task.FromResult(pedido.RequestUri!.AbsolutePath.Contains("totalizer", StringComparison.Ordinal)

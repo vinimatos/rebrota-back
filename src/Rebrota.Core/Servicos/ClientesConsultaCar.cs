@@ -516,9 +516,15 @@ public sealed class ClienteQueimadas(HttpClient http, ConfiguracaoConsultaCar co
 /// API GraphQL do MapBiomas Alerta. Entra com o e-mail e a senha do cadastro (variáveis de ambiente) e guarda o token
 /// enquanto ele vale; token recusado faz entrar de novo uma vez. Busca os alertas pelo código do CAR (a plataforma liga
 /// cada alerta aos imóveis do CAR que ele cruza), em páginas; a interseção exata com o contorno de agora é feita no PostGIS.
+/// Toda falha vai para o log com o motivo (sem acesso configurado, e-mail e senha recusados, erro da plataforma): a tela só
+/// diz "não foi possível consultar".
 /// </summary>
-public sealed class ClienteAlerta(HttpClient http, ConfiguracaoConsultaCar configuracao) : ClienteFonte(http), IClienteAlerta
+public sealed class ClienteAlerta(HttpClient http, ConfiguracaoConsultaCar configuracao, ILogger<ClienteAlerta>? logger = null)
+    : ClienteFonte(http, logger), IClienteAlerta
 {
+    private static readonly Action<ILogger, string, Exception?> LogFalha = LoggerMessage.Define<string>(
+        LogLevel.Warning, new EventId(4102, "MapBiomasAlertaFalhou"), "MapBiomas Alerta não respondeu: {Motivo}");
+
     public const string SemCredencial = "o acesso à plataforma não está configurado no Rebrota";
     public const int PorPagina = 50;
     public const int MaximoDePaginas = 10;
@@ -532,6 +538,13 @@ public sealed class ClienteAlerta(HttpClient http, ConfiguracaoConsultaCar confi
         + " metadata{currentPage totalPages totalCount}}}";
 
     public async Task<ResultadoFonte<IReadOnlyList<PoligonoFonte>>> AlertasAsync(string codigo, CancellationToken cancelamento = default)
+    {
+        var resultado = await BuscarAsync(codigo, cancelamento);
+        if (resultado.Situacao != SituacaoFonte.Ok && logger is not null) LogFalha(logger, resultado.Motivo ?? "sem motivo", null);
+        return resultado;
+    }
+
+    private async Task<ResultadoFonte<IReadOnlyList<PoligonoFonte>>> BuscarAsync(string codigo, CancellationToken cancelamento)
     {
         if (string.IsNullOrWhiteSpace(configuracao.AlertaEmail) || string.IsNullOrWhiteSpace(configuracao.AlertaSenha))
             return Fonte.ForaDoAr<IReadOnlyList<PoligonoFonte>>(SemCredencial);
@@ -576,7 +589,10 @@ public sealed class ClienteAlerta(HttpClient http, ConfiguracaoConsultaCar confi
                 ["email"] = configuracao.AlertaEmail, ["password"] = configuracao.AlertaSenha,
             }), configuracao.SegundosAlerta, cancelamento);
             if (corpo is null) return (null, falha);
-            if (LeitorAlerta.LerToken(corpo) is not { } token) return (null, "a plataforma não aceitou o e-mail e a senha configurados");
+            if (LeitorAlerta.LerToken(corpo) is not { } token)
+                return (null, LeitorAlerta.Erro(corpo) is { } erro
+                    ? $"a plataforma não aceitou o e-mail e a senha configurados ({erro})"
+                    : "a plataforma não aceitou o e-mail e a senha configurados");
             // A validade do token não vem na resposta: renova a cada 6 horas ou quando a plataforma recusar
             _sessao = (token, DateTimeOffset.UtcNow.AddHours(6));
             return (token, null);
