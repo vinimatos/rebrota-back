@@ -15,3 +15,6 @@ public sealed record AtividadesQuery(string? Periodo, string? Categoria, string?
 
 /// <summary>As notificações da pessoa (sino), com os relatórios do CAR e os pedidos de dados esperando a resposta.</summary>
 public sealed record NotificacoesQuery : IRequest<BaseResult<NotificacoesDto>>;
+
+/// <summary>O número do sino e a notificação mais nova que a pessoa vê, sem a lista (o app pergunta a cada poucos minutos).</summary>
+public sealed record SinoQuery : IRequest<BaseResult<SinoDto>>;

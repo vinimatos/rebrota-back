@@ -20,6 +20,14 @@ public sealed class NotificacoesController(IMediator mediator) : RebrotaControll
     public Task<ActionResult<BaseResult<NotificacoesDto>>> Lista(CancellationToken cancelamento) =>
         Responder(new NotificacoesQuery(), cancelamento);
 
+    /// <summary>
+    /// O número do sino (as não abertas e o que espera a resposta da pessoa) e o id da notificação mais nova que ela vê.
+    /// Leve, para o app perguntar a cada poucos minutos; a lista só quando a mais nova mudar.
+    /// </summary>
+    [HttpGet("nao-lidas")]
+    public Task<ActionResult<BaseResult<SinoDto>>> NaoLidas(CancellationToken cancelamento) =>
+        Responder(new SinoQuery(), cancelamento);
+
     /// <summary>Abre a notificação: marca como lida e devolve a tela para onde ir.</summary>
     [HttpPost("{notificacaoId:long}/abrir")]
     public Task<ActionResult<BaseResult<NotificacaoAbertaDto>>> Abrir(long notificacaoId, CancellationToken cancelamento) =>

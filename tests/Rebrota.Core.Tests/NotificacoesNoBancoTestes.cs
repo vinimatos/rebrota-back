@@ -53,6 +53,33 @@ public sealed class NotificacoesNoBancoTestes(BancoDeTeste banco) : IClassFixtur
     }
 
     [FatoComBanco]
+    public async Task Sino_ContaAsNaoLidasEDizAMaisNovaQueAPessoaVe()
+    {
+        await using var c = await banco.Fabrica.AbrirAsync();
+        var (dono, outro) = (await UsuarioAsync(c), await UsuarioAsync(c));
+        var fazenda = await c.ExecuteScalarAsync<Guid>("INSERT INTO fazenda (nome, municipio, uf, usuario_id) VALUES ('Campo', 'Capela', 'BA', @dono) RETURNING id", new { dono });
+        var repositorio = new RepositorioNotificacoes(banco.Fabrica);
+
+        // Sem nenhuma: zero e sem a mais nova
+        Assert.Equal(new SinoDaPessoa(0, null), await repositorio.SinoAsync(dono));
+
+        await repositorio.GravarAsync(fazenda, [Foto("foto:2026-11-20"), Foto("descanso:2026-11-20")]);
+        var maisNova = (await repositorio.DoUsuarioAsync(dono)).Max(n => n.Id);
+        Assert.Equal(new SinoDaPessoa(2, maisNova), await repositorio.SinoAsync(dono));
+        // Quem não é da fazenda não vê nem a mais nova
+        Assert.Equal(new SinoDaPessoa(0, null), await repositorio.SinoAsync(outro));
+
+        // Lida continua sendo a mais nova (o app só quer saber se chegou outra)
+        await repositorio.MarcarTodasAsync(dono);
+        Assert.Equal(new SinoDaPessoa(0, maisNova), await repositorio.SinoAsync(dono));
+
+        await repositorio.GravarAsync(fazenda, [Foto("foto:2026-11-25")]);
+        var sino = await repositorio.SinoAsync(dono);
+        Assert.Equal(1, sino.NaoLidas);
+        Assert.True(sino.Ultima > maisNova);
+    }
+
+    [FatoComBanco]
     public async Task Ocupacoes_TrazemOsLotesDosPastosComQuantidade()
     {
         await using var c = await banco.Fabrica.AbrirAsync();
