@@ -42,7 +42,7 @@ public sealed class MovimentoEstoqueCommandHandlers(ContextoDaFazenda contexto, 
             produto = q.TipoProduto is { } t ? new ProdutoRacao(t, q.Nome) : null;
             var emSacos = !string.IsNullOrWhiteSpace(q.Sacos);
             if (emSacos) (kg, kgSaco) = Sacos(q.Sacos, q.KgSaco, erros);
-            var errosDaCompra = ServicoEstoque.ValidarCompra(q.Nome, kg, Numeros.Ler(q.Valor), q.Data, hoje);
+            var errosDaCompra = ServicoEstoque.ValidarCompra(q.Nome, kg, Numeros.Ler(q.Valor), q.Data, hoje, q.TipoProduto);
             // Em sacos, o total é conta: o erro de quantidade vai para o campo dos sacos (e some se o saco já tem erro)
             if (emSacos && errosDaCompra.Remove("Kg", out var erroKg) && kgSaco is not null) erros.Add("sacos", erroKg);
             erros.Juntar(errosDaCompra);

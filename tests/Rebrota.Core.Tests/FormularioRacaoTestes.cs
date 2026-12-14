@@ -51,10 +51,52 @@ public class FormularioRacaoTestes
     [Fact]
     public void TipoQueJaEstaEmUsoNaoEntraDeNovo()
     {
-        var (itens, erros) = FormularioRacao.Validar([Item(TipoSuplemento.SalMineral), Item(TipoSuplemento.Proteinado)], [TipoSuplemento.SalMineral]);
+        var (itens, erros) = FormularioRacao.Validar([Item(TipoSuplemento.SalMineral), Item(TipoSuplemento.Proteinado)], [new ProdutoRacao(TipoSuplemento.SalMineral, "Fosbovi")]);
 
         Assert.Empty(itens);
         Assert.StartsWith("Ele já come sal mineral.", erros["Itens[0].Marcado"]);
+    }
+
+    [Fact]
+    public void Outro_SemNome_PedeQualInsumo_JuntoComOsOutrosErros()
+    {
+        var (itens, erros) = FormularioRacao.Validar([Item(TipoSuplemento.Outro, nome: "  ", kg: "")], []);
+
+        Assert.Empty(itens);
+        Assert.Equal(FormularioRacao.ErroOutroSemNome, erros["Itens[0].Nome"]);
+        Assert.True(erros.ContainsKey("Itens[0].Kg"));
+    }
+
+    [Fact]
+    public void Outro_VariosInsumosNoMesmoLote_CadaUmComONome()
+    {
+        var (itens, erros) = FormularioRacao.Validar(
+            [Item(TipoSuplemento.Outro, nome: "Milho grão moído", kg: "2"), Item(TipoSuplemento.Outro, nome: "Caroço de algodão", kg: "1"),
+             Item(TipoSuplemento.Outro, nome: "Ureia pecuária", kg: "0,05")],
+            [new ProdutoRacao(TipoSuplemento.Outro, "Farelo de soja")]);
+
+        Assert.Empty(erros);
+        Assert.Equal(["Milho grão moído", "Caroço de algodão", "Ureia pecuária"], itens.Select(i => i.Nome));
+    }
+
+    [Fact]
+    public void Outro_OMesmoInsumoNaoEntraDuasVezes_NemOQueOLoteJaCome()
+    {
+        var (itens, erros) = FormularioRacao.Validar(
+            [Item(TipoSuplemento.Outro, nome: "Uréia"), Item(TipoSuplemento.Outro, nome: "Milho"), Item(TipoSuplemento.Outro, nome: " milho ")],
+            [new ProdutoRacao(TipoSuplemento.Outro, "ureia")]);
+
+        Assert.Empty(itens);
+        Assert.StartsWith("Ele já come uréia.", erros["Itens[0].Nome"]);
+        Assert.False(erros.ContainsKey("Itens[1].Nome"));
+        Assert.Equal("Esse insumo já está na lista.", erros["Itens[2].Nome"]);
+    }
+
+    [Fact]
+    public void Protocolo_SegueComOItem()
+    {
+        var item = Assert.Single(FormularioRacao.Validar([Item(TipoSuplemento.Racao) with { ProtocoloId = 7 }], []).Itens);
+        Assert.Equal(7, item.ProtocoloId);
     }
 
     private static readonly DateOnly Hoje = new(2026, 12, 13);

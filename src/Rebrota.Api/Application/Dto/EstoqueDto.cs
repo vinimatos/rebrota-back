@@ -44,12 +44,13 @@ public sealed record TipoProdutoDto(TipoSuplemento Tipo, string Nome);
 /// Um lançamento do estoque: o título, o que vem preenchido (novo: hoje, o produto pedido e, na compra vinda do simulador,
 /// tipo, nome, kg e valor; correção: o lançamento e a versão), os produtos para a saída e a contagem, os tipos (compra),
 /// os motivos (saída), se só consulta (excluído ou sem gravar), o rastro, para onde voltar e a descrição da fila sem sinal.
+/// <c>Insumos</c> (compra): os nomes para sugerir no "Outro", os da fazenda primeiro e depois os mais comuns.
 /// </summary>
 public sealed record MovimentoEstoqueDto(TipoMovimento Tipo, string Titulo, DateOnly Hoje, TipoSuplemento? TipoProduto, string? Nome, string? Produto,
     string? Kg, string? Valor, MotivoSaida? Motivo, string? Descricao, DateOnly Data, DateTimeOffset? Versao, MovimentoNaListaDto? Atual, bool SoConsulta,
     IReadOnlyList<ProdutoDoEstoqueDto> Produtos, IReadOnlyList<TipoProdutoDto> Tipos, IReadOnlyList<MotivoSaidaDto> Motivos,
     IReadOnlyList<AlteracaoDto> Historico, string Voltar, string? DescricaoSemSinal, string? Sacos = null, string? KgSaco = null,
-    DateOnly? VenceEm = null);
+    DateOnly? VenceEm = null, IReadOnlyList<string>? Insumos = null);
 
 /// <summary>O mínimo de um produto: o valor, o nome, o mínimo que vale (como o produtor digita) e a situação.</summary>
 public sealed record MinimoDoProdutoDto(string Valor, string Nome, string? Kg, SituacaoEstoque Situacao);

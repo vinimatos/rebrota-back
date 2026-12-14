@@ -89,6 +89,14 @@ public class EstoqueTestes
         Assert.Empty(ServicoEstoque.ValidarContagem(null, 0, Hoje, Hoje));
     }
 
+    [Fact]
+    public void Validar_CompraDeOutro_PedeQualInsumo()
+    {
+        Assert.Equal(FormularioRacao.ErroOutroSemNome, ServicoEstoque.ValidarCompra(" ", 1560, 4368, Hoje, Hoje, TipoSuplemento.Outro)["Nome"]);
+        Assert.Empty(ServicoEstoque.ValidarCompra("DDG", 1560, 4368, Hoje, Hoje, TipoSuplemento.Outro));
+        Assert.Empty(ServicoEstoque.ValidarCompra(null, 1560, 4368, Hoje, Hoje, TipoSuplemento.ProteicoEnergetico));
+    }
+
     // ------------------------------------------------------------------ o que os lotes comem sem estar no estoque
     private static readonly Guid Bezerros = Guid.NewGuid();
 

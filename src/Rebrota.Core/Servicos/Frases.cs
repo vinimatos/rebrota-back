@@ -241,6 +241,9 @@ public sealed class FrasesGado
     public string ErroKgSaco { get; init; } = "";
     public string ErroLoteSemAnimais { get; init; } = "";
     public string ErroPorAnimalDemais { get; init; } = "";
+    public string UreiaCuidado { get; init; } = "";
+    public string UreiaLimite { get; init; } = "";
+    public string UreiaSemPeso { get; init; } = "";
     public string NaArea { get; init; } = "";
     public string UmAnimalNaArea { get; init; } = "";
     public string NaAreaSemPeso { get; init; } = "";

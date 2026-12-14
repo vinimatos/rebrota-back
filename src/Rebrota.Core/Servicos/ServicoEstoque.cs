@@ -181,10 +181,13 @@ public sealed class ServicoEstoque(Frases frases)
     public static decimal? PrecoDoEstoque(IReadOnlyList<CompraRacao> compras, ProdutoRacao produto) =>
         compras.Where(c => c.Produto.Chave == produto.Chave && c.Valor > 0).OrderBy(c => c.Data).ThenBy(c => c.Id).LastOrDefault()?.PrecoKg;
 
-    /// <summary>A compra: nome (opcional), kg, valor e dia. Erros por campo ("Nome", "Kg", "Valor", "Data").</summary>
-    public static Dictionary<string, string> ValidarCompra(string? nome, decimal? kg, decimal? valor, DateOnly? data, DateOnly hoje)
+    /// <summary>A compra: nome (opcional, menos no "Outro"), kg, valor e dia. Erros por campo ("Nome", "Kg", "Valor", "Data").</summary>
+    public static Dictionary<string, string> ValidarCompra(string? nome, decimal? kg, decimal? valor, DateOnly? data, DateOnly hoje,
+        TipoSuplemento? tipo = null)
     {
         var erros = ValidarComum(nome, kg, data, hoje, "Informe quantos kg chegaram, ex.: 30.000.");
+        // "Outro" sem nome não diz o que chegou: milho, caroço e ureia virariam um produto só
+        if (tipo == TipoSuplemento.Outro && string.IsNullOrWhiteSpace(nome)) erros["Nome"] = FormularioRacao.ErroOutroSemNome;
         if (valor is null or < 0) erros["Valor"] = "Informe quanto pagou, em reais, ex.: 15.000.";
         else if (valor > 100_000_000) erros["Valor"] = "Confira o valor.";
         return erros;
