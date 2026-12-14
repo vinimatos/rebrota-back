@@ -8,7 +8,7 @@ public sealed class RepositorioUsuarios(FabricaConexao fabrica)
     // O Dapper lê o enum pelo nome sem o sublinhado ('tecnico_credito' → TecnicoCredito, sem diferença de maiúsculas)
     private const string Colunas = """
         id, nome, login, senha_hash, replace(perfil, '_', '') AS perfil, ativo, carimbo, trocar_senha, falhas_seguidas, bloqueado_ate, ultimo_acesso, criado_em, suporte,
-        tema_escuro, notificacoes, replace(acesso, '_', '') AS acesso, acesso_decidido_em, cria, email, email_confirmado_em
+        notificacoes, replace(acesso, '_', '') AS acesso, acesso_decidido_em, cria, email, email_confirmado_em
         """;
 
     public async Task<Usuario?> ObterPorLoginAsync(string login, CancellationToken cancelamento = default)
@@ -203,11 +203,10 @@ public sealed class RepositorioUsuarios(FabricaConexao fabrica)
     }
 
     /// <summary>Preferências da tela "Minha conta". Não mexe no carimbo: as sessões abertas continuam.</summary>
-    public async Task SalvarPreferenciasAsync(Guid id, bool temaEscuro, bool notificacoes, CancellationToken cancelamento = default)
+    public async Task SalvarPreferenciasAsync(Guid id, bool notificacoes, CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
-        await conexao.ExecuteAsync("UPDATE usuario SET tema_escuro = @temaEscuro, notificacoes = @notificacoes WHERE id = @id",
-            new { id, temaEscuro, notificacoes });
+        await conexao.ExecuteAsync("UPDATE usuario SET notificacoes = @notificacoes WHERE id = @id", new { id, notificacoes });
     }
 
     public async Task AlterarAtivoAsync(Guid id, bool ativo, CancellationToken cancelamento = default)

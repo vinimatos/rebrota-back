@@ -179,20 +179,21 @@ public sealed class ContaApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
-    public async Task Preferencias_SalvarTemaAvisosECriacoes_ESemTermoConfigurado404()
+    public async Task Preferencias_SalvarAvisosECriacoes_ESemTermoConfigurado404()
     {
         var (_, login) = await api.PessoaAsync();
         var cliente = await api.EntrarAsync(login);
         var antes = (await CorpoAsync(await cliente.GetAsync("/api/v1/conta"))).GetProperty("data");
-        Assert.False(antes.GetProperty("temaEscuro").GetBoolean());
+        Assert.False(antes.GetProperty("notificacoes").GetBoolean());
+        Assert.False(antes.TryGetProperty("temaEscuro", out _));
         Assert.Contains(antes.GetProperty("criacoes").EnumerateArray(), c => c.GetProperty("codigo").GetString() == "corte");
 
-        var salvo = await cliente.PutAsJsonAsync("/api/v1/conta/preferencias", new { temaEscuro = true, notificacoes = true, cria = CriaRepetida });
+        var salvo = await cliente.PutAsJsonAsync("/api/v1/conta/preferencias", new { notificacoes = true, cria = CriaRepetida });
         Assert.Equal("Preferências salvas.", (await CorpoAsync(salvo)).GetProperty("data").GetProperty("titulo").GetString());
         var depois = (await CorpoAsync(await cliente.GetAsync("/api/v1/conta"))).GetProperty("data");
-        Assert.True(depois.GetProperty("temaEscuro").GetBoolean());
+        Assert.True(depois.GetProperty("notificacoes").GetBoolean());
         Assert.Equal("corte", Assert.Single(depois.GetProperty("cria").EnumerateArray()).GetString());
-        Assert.True((await CorpoAsync(await cliente.GetAsync("/api/v1/auth/eu"))).GetProperty("data").GetProperty("temaEscuro").GetBoolean());
+        Assert.True((await CorpoAsync(await cliente.GetAsync("/api/v1/auth/eu"))).GetProperty("data").GetProperty("notificacoes").GetBoolean());
 
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/api/v1/conta/termo")).StatusCode);
     }
