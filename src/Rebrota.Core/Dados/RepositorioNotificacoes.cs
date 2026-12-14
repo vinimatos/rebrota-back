@@ -25,19 +25,25 @@ public sealed class RepositorioNotificacoes(FabricaConexao fabrica)
         """;
 
     /// <summary>Grava as que ainda não existem (pela chave). Devolve quantas entraram.</summary>
-    public async Task<int> GravarAsync(Guid fazendaId, IEnumerable<NovaNotificacao> notificacoes, CancellationToken cancelamento = default)
+    public async Task<int> GravarAsync(Guid fazendaId, IEnumerable<NovaNotificacao> notificacoes, CancellationToken cancelamento = default) =>
+        (await GravarNovasAsync(fazendaId, notificacoes, cancelamento)).Count;
+
+    /// <summary>Grava as que ainda não existem (pela chave) e devolve as que entraram agora (para mandar só essas por e-mail).</summary>
+    public async Task<IReadOnlyList<NovaNotificacao>> GravarNovasAsync(Guid fazendaId, IEnumerable<NovaNotificacao> notificacoes,
+        CancellationToken cancelamento = default)
     {
         var lista = notificacoes.ToList();
-        if (lista.Count == 0) return 0;
+        if (lista.Count == 0) return [];
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
-        var gravadas = 0;
+        var gravadas = new List<NovaNotificacao>();
         foreach (var n in lista)
-            gravadas += await conexao.ExecuteAsync("""
+            if (await conexao.ExecuteAsync("""
                 INSERT INTO notificacao (fazenda_id, tipo, chave, data, titulo, texto, link, usuario_id)
                 VALUES (@fazendaId, @tipo, @chave, @data, @titulo, @texto, @link, @usuarioId)
                 ON CONFLICT (fazenda_id, chave) DO NOTHING
                 """, new { fazendaId, tipo = n.Tipo.Banco(), chave = n.Chave, data = n.Data, titulo = n.Titulo, texto = n.Texto, link = n.Link,
-                    usuarioId = n.UsuarioId });
+                    usuarioId = n.UsuarioId }) == 1)
+                gravadas.Add(n);
         return gravadas;
     }
 

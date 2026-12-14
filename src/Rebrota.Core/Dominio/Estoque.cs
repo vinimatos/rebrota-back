@@ -91,6 +91,7 @@ public enum NivelEstoque { Bom, Atencao, Acabando, Acabou, SemConsumo }
 /// <param name="FraseMinimo">"Abaixo do mínimo..." quando o saldo chegou ao mínimo (nula acima dele ou sem mínimo).</param>
 /// <param name="KgSaco">O peso do saco da compra mais recente em sacos (nulo: comprado em kg): o saldo também sai em sacos.</param>
 /// <param name="Validades">As compras com validade que ainda devem estar no depósito, da que vence primeiro para a última.</param>
+/// <param name="UltimaEntrada">O dia da última compra ou contagem (os avisos do estoque voltam a valer depois dela).</param>
 public sealed record SituacaoEstoque(
     ProdutoRacao Produto,
     decimal SaldoKg,
@@ -103,7 +104,8 @@ public sealed record SituacaoEstoque(
     decimal? MinimoKg = null,
     string? FraseMinimo = null,
     decimal? KgSaco = null,
-    IReadOnlyList<ValidadeNoEstoque>? Validades = null)
+    IReadOnlyList<ValidadeNoEstoque>? Validades = null,
+    DateOnly? UltimaEntrada = null)
 {
     public IReadOnlyList<ValidadeNoEstoque> Validades { get; init; } = Validades ?? [];
 

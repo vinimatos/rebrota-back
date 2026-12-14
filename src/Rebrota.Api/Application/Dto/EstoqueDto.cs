@@ -20,11 +20,16 @@ public sealed record FiltroEstoqueDto(string? Produto, TipoMovimento? Tipo, bool
 /// <summary>
 /// Alimentação e estoque: a situação de cada produto, os produtos dos lançamentos (para o filtro), o filtro aplicado,
 /// as somas dos filtrados que valem (comprado, quanto custou, saídas), a página dos lançamentos (20 por página), se há
-/// algum lançamento e as últimas 30 correções.
+/// algum lançamento, as últimas 30 correções, os lotes que comem algo que o estoque não desconta e os avisos por e-mail
+/// da pessoa (nulo: o e-mail está desligado no servidor, a pessoa só consulta ou não é da fazenda).
 /// </summary>
 public sealed record EstoqueDto(DateOnly Hoje, bool SoLeitura, IReadOnlyList<SituacaoDoProdutoDto> Situacao, IReadOnlyList<ProdutoDoEstoqueDto> Produtos,
     FiltroEstoqueDto Filtro, decimal KgComprados, decimal ValorComprado, decimal KgSaidas, int Total, int Pagina, int TotalPaginas, bool TemLancamento,
-    IReadOnlyList<MovimentoNaListaDto> Lancamentos, IReadOnlyList<AlteracaoDto> Alteracoes, IReadOnlyList<LoteSemEstoqueDto> SemEstoque);
+    IReadOnlyList<MovimentoNaListaDto> Lancamentos, IReadOnlyList<AlteracaoDto> Alteracoes, IReadOnlyList<LoteSemEstoqueDto> SemEstoque,
+    AvisosPorEmailDto? AvisosPorEmail);
+
+/// <summary>Os avisos do estoque por e-mail da pessoa: se recebe e o e-mail da conta (nulo: não tem, e precisa cadastrar).</summary>
+public sealed record AvisosPorEmailDto(bool Recebe, string? Email);
 
 /// <summary>Um lote que come um produto que o estoque não desconta: o nome do lote, o link para o "O que ele come" dele e o aviso.</summary>
 public sealed record LoteSemEstoqueDto(string Lote, string LinkDoLote, AvisoSemEstoqueDto Aviso);

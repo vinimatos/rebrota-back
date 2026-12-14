@@ -26,6 +26,18 @@ public sealed class EstoqueController(IMediator mediator) : RebrotaControllerBas
         [FromQuery] string? ordem, [FromQuery] int? pagina, CancellationToken cancelamento) =>
         Responder(new EstoqueQuery(produto, tipo, excluidos, ordem, pagina), cancelamento);
 
+    /// <summary>"Receber também por e-mail" os avisos do estoque (a pessoa, para si).</summary>
+    [HttpPost("avisos/email")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "pediu os avisos do estoque por e-mail")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PedirAvisosPorEmail(Guid fazendaId, CancellationToken cancelamento) =>
+        Responder(new PedirAvisosDoEstoqueCommand(), cancelamento);
+
+    /// <summary>"Parar os e-mails" (no sino, os avisos continuam).</summary>
+    [HttpDelete("avisos/email")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "parou os avisos do estoque por e-mail")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PararAvisosPorEmail(Guid fazendaId, CancellationToken cancelamento) =>
+        Responder(new PararAvisosDoEstoqueCommand(), cancelamento);
+
     /// <summary>Um lançamento novo (<c>produto</c>; compra do simulador: <c>tipoProduto</c>, <c>nome</c>, <c>kg</c>, <c>valor</c> com ponto).</summary>
     [HttpGet("movimentos/{tipo}")]
     [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true)]

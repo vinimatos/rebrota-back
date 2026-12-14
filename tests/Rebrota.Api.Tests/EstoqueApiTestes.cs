@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Dapper;
+using Microsoft.Extensions.DependencyInjection;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
 
@@ -190,6 +191,60 @@ public sealed class EstoqueApiTestes(ApiDeTeste api)
         aberta = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
         Assert.Equal(c.Hoje.AddDays(30), DateOnly.FromDateTime(aberta.GetProperty("venceEm").GetDateTime()));
         Assert.Contains(aberta.GetProperty("historico").EnumerateArray(), h => h.ToString().Contains("Validade", StringComparison.Ordinal));
+    }
+
+    [FatoComApi]
+    public async Task Avisos_AcabaEmDias_NoSinoEPorEmailParaQuemPediu_SemRepetir()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var estoque = $"/api/v1/fazendas/{c.Fazenda}/estoque";
+        var email = $"estoque-{Guid.NewGuid():N}@teste.rebrota.app";
+
+        // Sem e-mail na conta: não há para onde mandar
+        var semEmail = await CorpoAsync(await cliente.PostAsync($"{estoque}/avisos/email", null));
+        Assert.False(semEmail.GetProperty("success").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, (await CorpoAsync(await cliente.GetAsync(estoque))).GetProperty("data").GetProperty("avisosPorEmail")
+            .GetProperty("email").ValueKind);
+
+        await using (var conexao = await api.Fabrica.AbrirAsync())
+            await conexao.ExecuteAsync("UPDATE usuario SET email = @email WHERE id = @dono", new { email, dono = c.Dono });
+        Assert.True((await CorpoAsync(await cliente.PostAsync($"{estoque}/avisos/email", null))).GetProperty("success").GetBoolean());
+        Assert.True((await CorpoAsync(await cliente.PostAsync($"{estoque}/avisos/email", null))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+        var porEmail = (await CorpoAsync(await cliente.GetAsync(estoque))).GetProperty("data").GetProperty("avisosPorEmail");
+        Assert.Equal((true, email), (porEmail.GetProperty("recebe").GetBoolean(), porEmail.GetProperty("email").GetString()));
+
+        // 10 sacos de 30 kg; o lote come 1 saco por dia desde ontem: sobram 270 kg, 9 dias
+        Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync($"{estoque}/movimentos/compra", new
+        {
+            tipoProduto = "ProteicoEnergetico", nome = "Milho moído", sacos = "10", kgSaco = "30", valor = "900", data = c.Hoje.AddDays(-1),
+            envio = Guid.NewGuid(),
+        }))).GetProperty("success").GetBoolean());
+        Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync($"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}/racao", new
+        {
+            itens = new[] { new { tipo = "ProteicoEnergetico", marcado = true, nome = "Milho moído", peloLote = true, quantidade = "1", kgSaco = "30" } },
+            desde = c.Hoje.AddDays(-1), envio = Guid.NewGuid(),
+        }))).GetProperty("success").GetBoolean());
+
+        const string Titulo = "Milho moído: o estoque acaba em cerca de 9 dias";
+        for (var rodada = 0; rodada < 2; rodada++)
+        {
+            await using var escopo = api.Services.CreateAsyncScope();
+            var fazenda = (await escopo.ServiceProvider.GetRequiredService<RepositorioFazendas>().ObterAsync(c.Fazenda))!;
+            var novas = await escopo.ServiceProvider.GetRequiredService<Rebrota.Api.Application.Servicos.AvisosDoEstoque>()
+                .NotificarAsync(fazenda, CancellationToken.None);
+            Assert.Equal(rodada == 0 ? [Titulo] : [], novas.Select(n => n.Titulo));
+        }
+
+        var mensagem = Assert.Single(api.Email.Para(email));
+        Assert.Contains(Titulo, mensagem.Assunto, StringComparison.Ordinal);
+        Assert.Contains("Deve ter cerca de 270 kg (9 sacos de 30 kg) de Milho moído.", mensagem.Texto, StringComparison.Ordinal);
+        var sino = (await CorpoAsync(await cliente.GetAsync("/api/v1/notificacoes"))).GetProperty("data").GetProperty("novas").EnumerateArray()
+            .Single(n => n.GetProperty("titulo").GetString() == Titulo);
+        Assert.Equal(("Estoque", "saco"), (sino.GetProperty("tipo").GetString(), sino.GetProperty("icone").GetString()));
+
+        Assert.True((await CorpoAsync(await cliente.DeleteAsync($"{estoque}/avisos/email"))).GetProperty("success").GetBoolean());
+        Assert.False((await CorpoAsync(await cliente.GetAsync(estoque))).GetProperty("data").GetProperty("avisosPorEmail").GetProperty("recebe").GetBoolean());
     }
 
     [FatoComApi]

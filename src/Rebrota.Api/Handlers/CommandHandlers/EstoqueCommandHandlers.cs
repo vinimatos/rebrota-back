@@ -199,3 +199,33 @@ public sealed class CampoCommandHandlers(ContextoDaFazenda contexto, Repositorio
         return BaseResult<AvisoDto>.CreateSuccess(new("Reserva tirada da lista.", "O que já foi cortado continua no estoque."), "Reserva tirada da lista.");
     }
 }
+
+/// <summary>
+/// Os avisos do estoque por e-mail: cada pessoa da fazenda pede para si (o suporte não pede em nome de ninguém: 404).
+/// Sem e-mail na conta, não há para onde mandar.
+/// </summary>
+public sealed class AvisosDoEstoqueCommandHandlers(ContextoDaFazenda contexto, RepositorioAvisosDoEstoque avisos, RepositorioUsuarios usuarios,
+    IUsuarioAtual usuario, Frases frases) :
+    IRequestHandler<PedirAvisosDoEstoqueCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<PararAvisosDoEstoqueCommand, BaseResult<AvisoDto>>
+{
+    private const string NaoEncontrada = "Fazenda não encontrada.";
+    private FrasesEstoque T => frases.Estoque;
+
+    public async Task<BaseResult<AvisoDto>> Handle(PedirAvisosDoEstoqueCommand request, CancellationToken cancelamento)
+    {
+        if (!contexto.Fazenda.EhDaFazenda(usuario.Id)) return BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+        if (string.IsNullOrWhiteSpace((await usuarios.ObterAsync(usuario.Id, cancelamento))?.Email))
+            return BaseResult<AvisoDto>.CreateFailure(T.AvisosEmailSemEmail);
+        return await avisos.PedirAsync(contexto.Id, usuario.Id, cancelamento)
+            ? BaseResult<AvisoDto>.CreateSuccess(new(T.AvisosEmailPedido), T.AvisosEmailPedido)
+            : BaseResult<AvisoDto>.CreateSuccess(new(T.AvisosEmailJaPedido, JaRegistrado: true), T.AvisosEmailJaPedido);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(PararAvisosDoEstoqueCommand request, CancellationToken cancelamento)
+    {
+        if (!contexto.Fazenda.EhDaFazenda(usuario.Id)) return BaseResult<AvisoDto>.NaoEncontrado(NaoEncontrada);
+        await avisos.PararAsync(contexto.Id, usuario.Id, cancelamento);
+        return BaseResult<AvisoDto>.CreateSuccess(new(T.AvisosEmailParado), T.AvisosEmailParado);
+    }
+}

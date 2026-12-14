@@ -51,19 +51,21 @@ public sealed class ServicoEstoque(Frases frases)
             // O preço vem da compra mais recente com valor (o corte da palma ou da capineira entra sem custo)
             decimal? preco = suasCompras.LastOrDefault(c => c.Valor > 0)?.PrecoKg;
             var kgSaco = suasCompras.LastOrDefault(c => c.KgSaco is not null)?.KgSaco;
+            // A última compra ou contagem: o aviso do estoque volta a valer depois dela
+            var ultimaEntrada = new[] { contagem?.Data, suasCompras.LastOrDefault()?.Data }.Max();
             var nome = produto.NomeNaTela;
 
             if (conta <= 0)
             {
                 lista.Add(new(produto, 0, porDia, null, preco, NivelEstoque.Acabou, contagem?.Data, Preencher(Textos.Acabou, ("produto", nome)),
-                    KgSaco: kgSaco));
+                    KgSaco: kgSaco, UltimaEntrada: ultimaEntrada));
                 continue;
             }
             var validades = Validades(suasCompras, conta, porDia, hoje);
             if (porDia <= 0)
             {
                 lista.Add(new(produto, saldo, 0, null, preco, NivelEstoque.SemConsumo, contagem?.Data,
-                    Preencher(Textos.SemConsumo, ("produto", nome), ("saldo", Saldo(saldo, kgSaco))), KgSaco: kgSaco, Validades: validades));
+                    Preencher(Textos.SemConsumo, ("produto", nome), ("saldo", Saldo(saldo, kgSaco))), KgSaco: kgSaco, Validades: validades, UltimaEntrada: ultimaEntrada));
                 continue;
             }
             var dias = (int)Math.Floor(conta / porDia);
@@ -71,7 +73,7 @@ public sealed class ServicoEstoque(Frases frases)
             var nivel = dias < DiasAcabando ? NivelEstoque.Acabando : dias < DiasAtencao ? NivelEstoque.Atencao : NivelEstoque.Bom;
             lista.Add(new(produto, saldo, porDia, fim, preco, nivel, contagem?.Data,
                 Preencher(Textos.DaAte, ("produto", nome), ("saldo", Saldo(saldo, kgSaco)), ("consumo", Numeros.Kg(Math.Round(porDia, 1))),
-                    ("data", Datas.PorExtenso(fim, hoje))), KgSaco: kgSaco, Validades: validades));
+                    ("data", Datas.PorExtenso(fim, hoje))), KgSaco: kgSaco, Validades: validades, UltimaEntrada: ultimaEntrada));
         }
         // Estoque mínimo do produtor: o saldo chegou nele (ou acabou) e a frase diz quanto ele pediu
         lista = [.. lista.Select(s => minimos.FirstOrDefault(m => m.Produto.Chave == s.Produto.Chave) is { } m

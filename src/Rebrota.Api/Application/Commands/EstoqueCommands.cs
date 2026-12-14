@@ -34,3 +34,9 @@ public sealed record EstimarReservaCommand(long Reserva, string? Toneladas) : IR
 
 /// <summary>Tira a reserva da lista (o que já foi cortado continua no estoque).</summary>
 public sealed record TirarReservaCommand(long Reserva) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>"Receber também por e-mail" os avisos do estoque: o pedido é da pessoa, para esta fazenda.</summary>
+public sealed record PedirAvisosDoEstoqueCommand : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>"Parar os e-mails" dos avisos do estoque (no sino, continuam).</summary>
+public sealed record PararAvisosDoEstoqueCommand : IRequest<BaseResult<AvisoDto>>;

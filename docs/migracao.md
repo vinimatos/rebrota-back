@@ -190,7 +190,7 @@ registradas só com `Rotinas:Ligadas = true`. O padrão é `false` (no `appsetti
   6 horas, só com `Previsao:Contato`). Continua valendo `Previsao:Ligada` (padrão `true`), como no protótipo, e as
   chaves `Previsao:Url`, `Previsao:UrlSazonal`, `Previsao:UrlMet` e `Previsao:MetLigada`. Os dois clientes nomeados
   (`open-meteo` e `met-norway`) ficam sempre registrados.
-- `GeradorDeNotificacoes` (sino, de hora em hora: o que mudou na fazenda e os avisos do mercado de quem pediu).
+- `GeradorDeNotificacoes` (sino, de hora em hora: o que mudou na fazenda, os avisos do estoque de ração — acaba em 30, 15 e 7 dias, acabou, mínimo e validade das compras, também por e-mail para quem pediu em `POST/DELETE ./estoque/avisos/email` — e os avisos do mercado de quem pediu).
 - `LimpezaDeAcessos` (uma vez por dia: o histórico de acessos com mais de 6 meses e, aqui, também a `sessao_api`
   vencida há mais de 6 meses, com `RepositorioSessoesApi.ApagarVencidasAsync`).
 - `RecalculoDaFaixaNormal` (a cada 15 minutos, depois do job do satélite, e na virada do ano).

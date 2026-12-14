@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.Options;
+using Rebrota.Core.Dominio;
 using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Infrastructure.Email;
@@ -36,6 +37,21 @@ public sealed class ModelosDeEmail(Frases frases, IOptions<ConfiguracaoEmail> op
             [novoMascarado is null ? Textos.EmailRemovidoTexto : Frases.Preencher(Textos.EmailTrocadoTexto, ("email", novoMascarado))],
             destaque: null, aviso: Textos.EmailTrocadoAviso, botao: false);
 
+    /// <summary>
+    /// Os avisos do estoque de uma fazenda que acabaram de chegar ao sino: um parágrafo por aviso (o título e a conta),
+    /// como parar e o botão que abre a tela do estoque.
+    /// </summary>
+    public MensagemDeEmail AvisosDoEstoque(string para, string nome, string fazenda, IReadOnlyList<NovaNotificacao> avisos)
+    {
+        ArgumentNullException.ThrowIfNull(avisos);
+        var t = frases.Estoque;
+        var assunto = avisos.Count == 1
+            ? Frases.Preencher(t.AvisoEmailAssunto, ("fazenda", fazenda), ("titulo", avisos[0].Titulo))
+            : Frases.Preencher(t.AvisoEmailAssuntoVarios, ("fazenda", fazenda), ("n", avisos.Count));
+        return Montar(para, nome, assunto, [.. avisos.Select(a => $"{a.Titulo}. {a.Texto}")], destaque: null, aviso: t.AvisoEmailComoParar,
+            botao: true, caminho: avisos[0].Link);
+    }
+
     /// <summary>"jo***@gmail.com": o bastante para a pessoa reconhecer (e para achar no log), sem expor o endereço.</summary>
     public static string Mascarar(string email)
     {
@@ -54,12 +70,15 @@ public sealed class ModelosDeEmail(Frases frases, IOptions<ConfiguracaoEmail> op
         return espaco > 0 ? limpo[..espaco] : limpo;
     }
 
+    /// <param name="caminho">Com o botão: a tela que ele abre, dentro do app ("/fazenda/.../estoque"; nulo: o início).</param>
     private MensagemDeEmail Montar(string para, string nome, string assunto, IReadOnlyList<string> paragrafos, string? destaque, string? aviso,
-        bool botao)
+        bool botao, string? caminho = null)
     {
         var ola = Frases.Preencher(Textos.Ola, ("nome", PrimeiroNome(nome)));
         var link = botao && Uri.TryCreate(opcoes.Value.EnderecoDoApp, UriKind.Absolute, out var endereco)
-                   && endereco.Scheme == Uri.UriSchemeHttps ? endereco.ToString() : null;
+                   && endereco.Scheme == Uri.UriSchemeHttps
+            ? caminho is ['/', not '/', ..] && Uri.TryCreate(endereco, caminho, out var tela) ? tela.ToString() : endereco.ToString()
+            : null;
 
         var texto = new StringBuilder().AppendLine(ola).AppendLine();
         foreach (var p in paragrafos) texto.AppendLine(p).AppendLine();
