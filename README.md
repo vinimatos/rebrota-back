@@ -65,7 +65,7 @@ Sem `REBROTA_TESTE_BANCO`, os testes que usam o banco aparecem como pulados. Cad
 | `Cors__Origens` | Endereços do front e do app, separados por vírgula |
 | `Email__BrevoChave` | Chave da API da Brevo (e-mails e código de acesso); sem ela, nada sai e a verificação em duas etapas fica desligada |
 | `Email__Remetente` / `__NomeRemetente` | Padrão `nao-responda@rebrota.app` e `Rebrota` (domínio autenticado na Brevo) |
-| `Email__EnderecoDoApp` | Endereço do front, para o botão "Abrir o Rebrota" do e-mail de aprovação |
+| `Email__EnderecoDoApp` | Endereço do front (https): o botão dos e-mails e a marca no topo (`/img/marca/icone-192.png`, servida pelo front). Vazio: o e-mail vai sem botão e sem o ícone |
 | `Seguranca__DoisFatores` | `false` desliga a verificação em duas etapas (liga sozinha com o e-mail) |
 | `Seguranca__AparelhoConfiavelDias` | Dias sem pedir o código no aparelho lembrado (padrão 10) |
 | `MediatR__LicenseKey` | Licença do MediatR (`docs/adr/0004-licenca-do-mediatr.md`) |

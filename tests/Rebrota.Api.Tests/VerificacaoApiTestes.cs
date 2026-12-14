@@ -90,6 +90,7 @@ public sealed class VerificacaoApiTestes(ApiDeTeste api)
         var codigo = api.Email.UltimoCodigo(email);
         var mensagem = api.Email.Para(email)[^1];
         Assert.Contains(codigo, mensagem.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain(codigo, mensagem.Assunto, StringComparison.Ordinal);
         Assert.Contains("#3f772d", mensagem.Html, StringComparison.Ordinal);
 
         // Sem o código, o token da etapa não abre nada
