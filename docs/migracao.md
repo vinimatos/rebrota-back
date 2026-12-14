@@ -201,8 +201,12 @@ usava para as camadas temáticas). O cliente do SICAR passou a usá-lo:
 Para a busca do imóvel não depender só do serviço de mapas, há uma cópia dos perímetros do CAR **fora do banco**: um
 arquivo compactado por município num bucket público (Lightsail, São Paulo), gerado pelo `pipeline/gerar_copia_car.py` a
 partir dos GeoPackage oficiais de "Perímetros dos Imóveis" (`consulta.car.gov.br/geoservices`, baixados à mão uma vez
-por mês: o site pede captcha, e não se automatiza isso). Começa pelos 9 estados do Nordeste (a Bahia: 1.336.734 imóveis,
-649 MB no GeoPackage).
+por mês: o site pede captcha, e não se automatiza isso). Começa pelos 9 estados do Nordeste.
+
+Primeira carga (base de 13/12/2026, 8 UFs; falta o MA): 3.117.910 imóveis, 471,6 MB no bucket (BA 1.336.733 imóveis e
+200,6 MB; PE 67,5 MB; CE 61,2 MB; PI 41,0 MB; PB 40,3 MB; AL 22,8 MB; SE 21,5 MB; RN 16,8 MB), a partir de 1,5 GB de
+GeoPackage. Conferido com o serviço de mapas simulado fora do ar: pelo número, 1,9 s; pelo GPS, 1,4 s; UF sem cópia,
+a frase de sempre.
 
 - `SicarComCopia` (o `IClienteSicar` registrado) pergunta ao serviço de mapas e só vai à cópia (`CopiaCar`) quando ele
   não responde. Pelo número: o arquivo do município que o código diz. Pelo GPS: o `municipios.json` da UF escolhe os
