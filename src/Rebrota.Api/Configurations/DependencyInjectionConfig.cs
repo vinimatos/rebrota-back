@@ -35,6 +35,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<RepositorioAutonomia>();
         services.AddScoped<RepositorioAutorizacaoDados>();
         services.AddScoped<RepositorioAvisosDoMercado>();
+        services.AddScoped<RepositorioAvisosDoEstoque>();
         services.AddScoped<RepositorioCapim>();
         services.AddScoped<RepositorioCenarios>();
         services.AddScoped<RepositorioChuva>();
@@ -82,6 +83,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<RepositorioSessoesApi>();
         services.AddScoped<RepositorioVerificacao>();
         services.AddScoped<RepositorioSuporte>();
+        services.AddScoped<RepositorioConvites>();
         services.AddScoped<RepositorioUsuarios>();
         services.AddScoped<RepositorioVedacao>();
         services.AddScoped<RepositorioVendaEComida>();

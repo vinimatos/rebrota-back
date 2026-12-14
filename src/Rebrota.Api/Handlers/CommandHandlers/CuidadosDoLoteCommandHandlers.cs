@@ -27,38 +27,33 @@ public sealed class RacaoCommandHandler(ItensDaFazenda itens, CuidadosDoLote cui
         // Antes de conferir: o envio já gravado deixaria o item "em uso" (ou a troca encerrada) e a conferência o recusaria
         if (request.Corrigir is null && request.Envio is { } envio && await gado.SuplementoJaGravadoAsync(lote.Id, envio, cancelamento))
             return BaseResult<AvisoDto>.CreateSuccess(new(frases.SemSinal.JaRegistrado, JaRegistrado: true), frases.SemSinal.JaRegistrado);
-        if (await cuidados.RacaoAsync(lote, request.Trocar, request.Corrigir, cancelamento) is not { } racao)
-            return BaseResult<AvisoDto>.NaoEncontrado("Registro não encontrado.");
         var hoje = relogio.Hoje;
+        if (await cuidados.RacaoAsync(lote, request.Trocar, request.Corrigir, hoje, cancelamento) is not { } racao)
+            return BaseResult<AvisoDto>.NaoEncontrado("Registro não encontrado.");
 
         // Ao corrigir, só o tipo do registro, sempre marcado
         IReadOnlyList<ItemRacao> enviados = racao.Corrigindo is { } c
             ? [(request.Itens.FirstOrDefault(i => i.Tipo == c.Tipo) ?? new ItemRacao(c.Tipo, true, null, null, null, null)) with { Marcado = true }]
             : request.Itens;
         var (validos, errosItens) = FormularioRacao.Validar(
-            [.. enviados.Select(i => new ItemRacaoDigitado(i.Tipo, i.Marcado, i.Nome, i.Kg, i.Preco))], racao.JaEmUso);
+            [.. enviados.Select(i => new ItemRacaoDigitado(i.Tipo, i.Marcado, i.Nome, i.Kg, i.Preco, i.PeloLote, i.Quantidade, i.KgSaco, i.ProtocoloId))],
+            racao.JaEmUso, lote.Quantidade);
         var erros = new Erros().Juntar(errosItens);
-        // O protocolo escolhido em cada item (só os desta fazenda)
-        var novos = validos.Select(i => i with
-        {
-            ProtocoloId = enviados.FirstOrDefault(f => f.Tipo == i.Tipo)?.ProtocoloId is { } p && racao.Protocolos.Any(x => x.Id == p) ? p : null,
-        }).ToList();
-        if (racao.Corrigindo is { } corrigindo)
-        {
-            if (erros.Algum) return erros.Falha<AvisoDto>();
-            return await gado.CorrigirSuplementoAsync(lote.Id, corrigindo.Id, novos[0], cancelamento)
-                ? BaseResult<AvisoDto>.CreateSuccess(new("Corrigido.", "O registro errado sai das contas; o certo vale desde a mesma data."), "Corrigido.")
-                : BaseResult<AvisoDto>.CreateFailure("Não foi possível corrigir. Esse registro já tinha sido encerrado.", TipoErro.Conflito);
-        }
-        if (request.Desde is null) erros.Add("desde", "Informe desde quando.");
-        else if (request.Desde > hoje) erros.Add("desde", "A data não pode ser depois de hoje.");
-        else if (racao.Trocando is { } trocando && request.Desde < trocando.Desde)
-            erros.Add("desde", $"A troca não pode ser antes de {Formatos.Data(trocando.Desde, hoje)}, quando começou o que ele come agora.");
+        // O protocolo escolhido em cada item vale só se for desta fazenda
+        var novos = validos.Select(i => i.ProtocoloId is { } p && !racao.Protocolos.Any(x => x.Id == p) ? i with { ProtocoloId = null } : i).ToList();
+        var desde = racao.Corrigindo is { } emCorrecao ? request.Desde ?? emCorrecao.Desde : request.Desde;
+        if (FormularioRacao.ErroDoInicio(desde, hoje, racao.Trocando, racao.Corrigindo, racao.DoLote) is { } erroDoInicio) erros.Add("desde", erroDoInicio);
         if (erros.Algum) return erros.Falha<AvisoDto>();
+        if (racao.Corrigindo is { } corrigindo)
+            return await gado.CorrigirSuplementoAsync(lote.Id, corrigindo.Id, novos[0], desde!.Value, cancelamento)
+                ? BaseResult<AvisoDto>.CreateSuccess(new("Corrigido.", desde == corrigindo.Desde
+                    ? "O registro errado sai das contas; o certo vale desde a mesma data."
+                    : $"O registro errado sai das contas; o certo vale desde {Formatos.Data(desde!.Value, hoje)}, e o estoque já foi refeito."), "Corrigido.")
+                : BaseResult<AvisoDto>.CreateFailure("Não foi possível corrigir. Esse registro já tinha sido encerrado.", TipoErro.Conflito);
 
-        novos = [.. novos.Select(i => i.PrecoKg is null && ServicoEstoque.PrecoDoEstoque(racao.Compras, new ProdutoRacao(i.Tipo, i.Nome)) is { } preco
+        novos = [.. novos.Select(i => i.PrecoKg is null && CuidadosDoLote.PrecoDoEstoque(racao.Estoque, new ProdutoRacao(i.Tipo, i.Nome)) is { } preco
             ? i with { PrecoKg = preco } : i)];
-        if (!await gado.ComecarSuplementosAsync(lote.Id, novos, request.Desde!.Value, racao.Trocando?.Id, request.Envio, cancelamento))
+        if (!await gado.ComecarSuplementosAsync(lote.Id, novos, desde!.Value, racao.Trocando?.Id, request.Envio, cancelamento))
             return BaseResult<AvisoDto>.CreateFailure("Não foi possível registrar a troca. O registro que seria trocado já tinha sido encerrado.", TipoErro.Conflito);
         var nomes = string.Join(", ", novos.Select(i => i.Nome ?? i.Tipo.Nome().ToLowerInvariant()));
         var titulo = racao.Trocando is null ? "Registrado." : "Troca registrada.";

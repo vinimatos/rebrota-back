@@ -8,7 +8,8 @@ namespace Rebrota.Api.Jobs;
 
 /// <summary>
 /// De hora em hora, olha cada fazenda e grava as notificações novas (foto nova do satélite com o que mudou, pasto
-/// descansado que ficou mais verde, pasto que não respondeu à chuva, chuva forte). Só lê o que o job Python e a busca
+/// descansado que ficou mais verde, pasto que não respondeu à chuva, chuva forte) e os avisos do estoque de ração
+/// (<see cref="AvisosDoEstoque"/>: vai acabar, acabou, mínimo, validade; por e-mail para quem pediu). Só lê o que o job Python e a busca
 /// da chuva já gravaram; a chave de cada notificação impede repetir. Nas fazendas em que alguém pediu, também os avisos
 /// do mercado do boi (<see cref="AvisosDoMercado"/>). A importação do resultado do script (área técnica) também chama
 /// <see cref="ComparacaoDaFazenda.NotificarAsync"/>, para a notificação não esperar a próxima hora. Igual à do protótipo;
@@ -36,6 +37,7 @@ public sealed class GeradorDeNotificacoes(IServiceScopeFactory escopos, Relogio 
         var comparacao = escopo.ServiceProvider.GetRequiredService<ComparacaoDaFazenda>();
         var notificacoes = escopo.ServiceProvider.GetRequiredService<RepositorioNotificacoes>();
         var mercado = escopo.ServiceProvider.GetRequiredService<AvisosDoMercado>();
+        var estoque = escopo.ServiceProvider.GetRequiredService<AvisosDoEstoque>();
         IReadOnlyList<Fazenda> lista;
         HashSet<Guid> comAvisoDoMercado;
         try
@@ -51,6 +53,8 @@ public sealed class GeradorDeNotificacoes(IServiceScopeFactory escopos, Relogio 
         foreach (var fazenda in lista)
         {
             try { await comparacao.NotificarAsync(fazenda.Id, notificacoes, relogio.Hoje, parar); }
+            catch (Exception erro) when (erro is not OperationCanceledException) { logger.NotificacoesFalharam(fazenda.Id, erro); }
+            try { await estoque.NotificarAsync(fazenda, parar); }
             catch (Exception erro) when (erro is not OperationCanceledException) { logger.NotificacoesFalharam(fazenda.Id, erro); }
             if (!comAvisoDoMercado.Contains(fazenda.Id)) continue;
             try { await mercado.NotificarAsync(fazenda, parar); }

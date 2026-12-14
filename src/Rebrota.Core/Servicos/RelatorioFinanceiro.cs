@@ -77,6 +77,51 @@ public static class RelatorioFinanceiro
     }
 
     /// <summary>
+    /// O mesmo período do ano anterior, para comparar: o ano passado inteiro quando <paramref name="ano"/> já fechou; no
+    /// ano em curso, de janeiro até o mesmo dia de hoje no ano passado. Nulo se o ano anterior não tem nada lançado.
+    /// </summary>
+    public static RelatorioAnual? MesmoPeriodoDoAnoAnterior(int ano, IReadOnlyList<CustoFixo> custos, IReadOnlyList<Despesa> despesas,
+        IReadOnlyList<CompraRacao> compras, DateOnly hoje)
+    {
+        if (ano > hoje.Year || ano <= 1) return null;
+        var limite = ano < hoje.Year ? new DateOnly(ano - 1, 12, 31) : hoje.AddYears(-1);
+        var anterior = Montar(ano - 1, custos, despesas, compras, limite);
+        return anterior.Total > 0 ? anterior : null;
+    }
+
+    /// <summary>
+    /// O que se destaca no ano, em frases curtas para quem não lê tabela: a comparação com o mesmo período do ano
+    /// anterior, o mês de maior gasto, a parte que mais pesou (custos fixos, despesas, ração, idas), o tipo de gasto
+    /// que mais pesou e a média por mês. Cada frase só aparece quando diz algo (uma parte só não tem "maior parte").
+    /// </summary>
+    public static IReadOnlyList<string> Destaques(RelatorioAnual r, RelatorioAnual? anterior, FrasesRelatorioGastos t)
+    {
+        if (r.Total <= 0) return [t.SemGastos];
+        var frases = new List<string>();
+        if (anterior is { Total: > 0 })
+        {
+            var diferenca = (r.Total - anterior.Total) / anterior.Total;
+            var modelo = Math.Abs(diferenca) < 0.03m ? t.ComparaIgual : diferenca > 0 ? t.ComparaMais : t.ComparaMenos;
+            frases.Add(Frases.Preencher(modelo, ("pct", Porcento(Math.Abs(diferenca), t)), ("ano", anterior.Ano), ("valor", Numeros.Reais(anterior.Total))));
+        }
+        var maior = r.Meses.OrderByDescending(m => m.Total).ThenBy(m => m.Mes).First();
+        frases.Add(Frases.Preencher(t.MaiorMes, ("mes", Datas.NomeDoMes(maior.Mes)), ("valor", Numeros.Reais(maior.Total))));
+        var partes = new (string Nome, decimal Valor)[] { (t.ParteFixos, r.Fixos), (t.ParteDespesas, r.Despesas), (t.ParteRacao, r.Racao), (t.ParteIdas, r.Deslocamento) }
+            .Where(p => p.Valor > 0).OrderByDescending(p => p.Valor).ToList();
+        if (partes.Count > 1)
+            frases.Add(Frases.Preencher(t.MaiorParte, ("parte", partes[0].Nome), ("pct", Porcento(partes[0].Valor / r.Total, t))));
+        if (r.PorTipo.Count > 1 && r.PorTipo.MaxBy(x => x.Valor) is { } tipo)
+            frases.Add(Frases.Preencher(t.MaiorTipo, ("tipo", tipo.Tipo), ("valor", Numeros.Reais(tipo.Valor))));
+        if (r.Meses.Count > 1)
+            frases.Add(Frases.Preencher(t.Media, ("valor", Numeros.Reais(r.Total / r.Meses.Count))));
+        return frases;
+    }
+
+    /// <summary>"23%" (inteiro); acima de zero e abaixo de 1%, "menos de 1%".</summary>
+    public static string Porcento(decimal fracao, FrasesRelatorioGastos t) =>
+        fracao is > 0 and < 0.005m ? t.MenosDeUm : Math.Round(fracao * 100, 0, MidpointRounding.AwayFromZero).ToString("0", Numeros.PtBr) + "%";
+
+    /// <summary>
     /// Até quantos dias de diferença dois gastos de mesmo valor parecem o mesmo gasto lançado em duas telas (o conserto na
     /// manutenção e nas despesas, a compra nas despesas e no cadastro da estrutura).
     /// </summary>

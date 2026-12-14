@@ -53,6 +53,7 @@ public sealed class Frases
     public FrasesVerminose Verminose { get; init; } = new();
     public FrasesPrevisaoPasto PrevisaoPasto { get; init; } = new();
     public FrasesRelatorioSeca RelatorioSeca { get; init; } = new();
+    public FrasesRelatorioGastos RelatorioGastos { get; init; } = new();
     public FrasesChanceDeFaltar ChanceDeFaltar { get; init; } = new();
     public FrasesSecaLonga SecaLonga { get; init; } = new();
     public FrasesMudou Mudou { get; init; } = new();
@@ -223,6 +224,8 @@ public sealed class FrasesConfianca
 
 public sealed class FrasesGado
 {
+    public string RacaoLote { get; init; } = "";
+    public string RacaoLoteAjuda { get; init; } = "";
     public string ContasTitulo { get; init; } = "";
     public string VendasTitulo { get; init; } = "";
     public string LeiteTitulo { get; init; } = "";
@@ -232,6 +235,17 @@ public sealed class FrasesGado
     public string PesagemRegistrada { get; init; } = "";
     public string ComidaRegistrada { get; init; } = "";
     public string SalvarComida { get; init; } = "";
+    public string QuantidadePorAnimal { get; init; } = "";
+    public string QuantidadePeloLote { get; init; } = "";
+    public string UmSaco { get; init; } = "";
+    public string Sacos { get; init; } = "";
+    public string ErroQuantidadeLote { get; init; } = "";
+    public string ErroKgSaco { get; init; } = "";
+    public string ErroLoteSemAnimais { get; init; } = "";
+    public string ErroPorAnimalDemais { get; init; } = "";
+    public string UreiaCuidado { get; init; } = "";
+    public string UreiaLimite { get; init; } = "";
+    public string UreiaSemPeso { get; init; } = "";
     public string NaArea { get; init; } = "";
     public string UmAnimalNaArea { get; init; } = "";
     public string NaAreaSemPeso { get; init; } = "";
@@ -804,6 +818,35 @@ public sealed class FrasesEstoque
     public string CadastrarReserva { get; init; } = "";
     public string ContagemSalva { get; init; } = "";
     public string UsarPreco { get; init; } = "";
+    public string SemEstoqueTitulo { get; init; } = "";
+    public string SemEstoqueExplica { get; init; } = "";
+    public string SemEstoque { get; init; } = "";
+    public string SemEstoqueOutroNome { get; init; } = "";
+    public string SemEstoqueOutroTipo { get; init; } = "";
+    public string SemEstoqueRegistrar { get; init; } = "";
+    public string SemEstoqueLigar { get; init; } = "";
+    public string SemEstoqueVerCompra { get; init; } = "";
+    public string SaldoEmSacos { get; init; } = "";
+    public string ErroSacos { get; init; } = "";
+    public string ErroKgSaco { get; init; } = "";
+    public string ValidadeVencida { get; init; } = "";
+    public string ValidadeVaiSobrar { get; init; } = "";
+    public string ValidadeSemConsumo { get; init; } = "";
+    public string ValidadeAcabaAntes { get; init; } = "";
+    public string ErroVenceEm { get; init; } = "";
+    public string ErroVenceEmLonge { get; init; } = "";
+    public string AvisoAcabaEm { get; init; } = "";
+    public string AvisoAcabaAmanha { get; init; } = "";
+    public string AvisoAcabou { get; init; } = "";
+    public string AvisoMinimo { get; init; } = "";
+    public string AvisoValidade { get; init; } = "";
+    public string AvisoEmailAssunto { get; init; } = "";
+    public string AvisoEmailAssuntoVarios { get; init; } = "";
+    public string AvisoEmailComoParar { get; init; } = "";
+    public string AvisosEmailPedido { get; init; } = "";
+    public string AvisosEmailJaPedido { get; init; } = "";
+    public string AvisosEmailParado { get; init; } = "";
+    public string AvisosEmailSemEmail { get; init; } = "";
     public string AtencaoRotulo { get; init; } = "";
     public string AtencaoPorQue { get; init; } = "";
     public string AtencaoConferir { get; init; } = "";
@@ -1597,6 +1640,53 @@ public sealed class FrasesPrevisaoPasto
     public string PertoDoNormal { get; init; } = "";
     public string TendeMaisVerde { get; init; } = "";
     public string MaisVerde { get; init; } = "";
+}
+
+/// <summary>O relatório de gastos do ano em PDF e os destaques da tela do relatório.</summary>
+public sealed class FrasesRelatorioGastos
+{
+    public string Titulo { get; init; } = "";
+    public string TituloAno { get; init; } = "";
+    public string PeriodoAnoTodo { get; init; } = "";
+    public string PeriodoAteHoje { get; init; } = "";
+    public string FeitoEm { get; init; } = "";
+    public string Pagina { get; init; } = "";
+    public string Rodape { get; init; } = "";
+    public string TotalAteAgora { get; init; } = "";
+    public string TotalDoAno { get; init; } = "";
+    public string Fixos { get; init; } = "";
+    public string Despesas { get; init; } = "";
+    public string Racao { get; init; } = "";
+    public string RacaoCurto { get; init; } = "";
+    public string Destaques { get; init; } = "";
+    public string PorMes { get; init; } = "";
+    public string MesAMes { get; init; } = "";
+    public string Mes { get; init; } = "";
+    public string Total { get; init; } = "";
+    public string PorTipo { get; init; } = "";
+    public string ParteDoTotal { get; init; } = "";
+    public string PorLote { get; init; } = "";
+    public string ComoFunciona { get; init; } = "";
+    public string SemGastos { get; init; } = "";
+    public string NadaNoMes { get; init; } = "";
+    public string MaiorMes { get; init; } = "";
+    public string Media { get; init; } = "";
+    public string MaiorParte { get; init; } = "";
+    public string MaiorTipo { get; init; } = "";
+    public string ComparaMais { get; init; } = "";
+    public string ComparaMenos { get; init; } = "";
+    public string ComparaIgual { get; init; } = "";
+    public string MenosDeUm { get; init; } = "";
+    public string ParteFixos { get; init; } = "";
+    public string ParteDespesas { get; init; } = "";
+    public string ParteRacao { get; init; } = "";
+    public string ParteIdas { get; init; } = "";
+    public string BaixarPdf { get; init; } = "";
+    public string BaixarPdfAjuda { get; init; } = "";
+    public string ErroPdf { get; init; } = "";
+    public string Planilha { get; init; } = "";
+    public string ErroPlanilha { get; init; } = "";
+    public string ConfiraInternet { get; init; } = "";
 }
 
 /// <summary>Relatório de seca para crédito e seguro (tela para imprimir). Ver <see cref="ServicoRelatorioSeca"/>.</summary>
@@ -3079,6 +3169,25 @@ public sealed class FrasesCadastro
     public string Criado { get; init; } = "";
     public string CriadoDetalhe { get; init; } = "";
     public string Convite { get; init; } = "";
+    public string ConviteRotulo { get; init; } = "";
+    public string ConviteAjuda { get; init; } = "";
+    public string ConviteConferir { get; init; } = "";
+    public string ConviteConferindo { get; init; } = "";
+    public string ConviteAceito { get; init; } = "";
+    public string ConviteAceitoEmail { get; init; } = "";
+    public string ConviteTrocar { get; init; } = "";
+    public string ConviteErro { get; init; } = "";
+    public string ConviteNaoExiste { get; init; } = "";
+    public string ConviteUsado { get; init; } = "";
+    public string ConviteVencido { get; init; } = "";
+    public string ConviteRevogado { get; init; } = "";
+    public string ConviteOutroEmail { get; init; } = "";
+    public string ConviteMuitos { get; init; } = "";
+    /// <summary>A tela não conseguiu seguir por uma falha do sistema (fora do ar, resposta sem texto): só no aplicativo.</summary>
+    public string Falhou { get; init; } = "";
+    public string CriadoTexto { get; init; } = "";
+    public string CriadoSemLogin { get; init; } = "";
+    public string CriadoEntrar { get; init; } = "";
     public string CriaRotulo { get; init; } = "";
     public string CriaAjuda { get; init; } = "";
     public string CriaErro { get; init; } = "";

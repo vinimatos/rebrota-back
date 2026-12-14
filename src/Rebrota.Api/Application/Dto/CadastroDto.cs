@@ -4,6 +4,12 @@ using Rebrota.Core.Servicos;
 namespace Rebrota.Api.Application.Dto;
 
 /// <summary>
+/// O convite conferido: o código no formato de mostrar ("K7QM-4XTR-9PNC"), o e-mail a que ele está preso (a tela
+/// preenche e trava o campo; nulo quando vale para qualquer e-mail) e a frase de "Convite aceito".
+/// </summary>
+public sealed record ConviteDoCadastroDto(string Codigo, string? Email, string Mensagem);
+
+/// <summary>
 /// A tela de cadastrar a fazenda pelo CAR: quantas fazendas do produtor esperam a conferência, se chegou ao limite (aí
 /// a busca nem aparece, com a frase <see cref="Limite"/>), se já tem fazenda e a conversa com o suporte para quem tem o
 /// desenho em arquivo (nula sem o número configurado em <c>Sistema:WhatsApp</c>).

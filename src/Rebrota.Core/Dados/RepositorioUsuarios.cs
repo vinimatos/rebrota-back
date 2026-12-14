@@ -96,8 +96,9 @@ public sealed class RepositorioUsuarios(FabricaConexao fabrica)
         InserirAsync(nome, login, null, perfil, senhaHash, trocarSenha, AcessoConta.Aprovado, [], cancelamento);
 
     /// <summary>
-    /// A conta do "Criar meu acesso": produtor, em análise até a área técnica decidir, com o que a pessoa cria. Nulo se
-    /// o login já é de outra pessoa (ou o e-mail, por uma corrida com outro cadastro).
+    /// Uma conta de produtor em análise até a área técnica decidir, com o que a pessoa cria (como nascia o "Criar meu
+    /// acesso" antes do código de convite, que agora usa <see cref="RepositorioConvites.CriarContaAsync"/>). Nulo se o
+    /// login já é de outra pessoa (ou o e-mail, por uma corrida com outro cadastro).
     /// </summary>
     public Task<Guid?> CriarPedidoAsync(string nome, string login, string? email, string senhaHash, IReadOnlyCollection<Criacao> cria,
         CancellationToken cancelamento = default) =>

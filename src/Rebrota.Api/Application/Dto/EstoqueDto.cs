@@ -1,3 +1,4 @@
+using Rebrota.Api.Application.Servicos;
 using Rebrota.Core.Dominio;
 using Rebrota.Core.Servicos;
 
@@ -19,11 +20,19 @@ public sealed record FiltroEstoqueDto(string? Produto, TipoMovimento? Tipo, bool
 /// <summary>
 /// Alimentação e estoque: a situação de cada produto, os produtos dos lançamentos (para o filtro), o filtro aplicado,
 /// as somas dos filtrados que valem (comprado, quanto custou, saídas), a página dos lançamentos (20 por página), se há
-/// algum lançamento e as últimas 30 correções.
+/// algum lançamento, as últimas 30 correções, os lotes que comem algo que o estoque não desconta e os avisos por e-mail
+/// da pessoa (nulo: o e-mail está desligado no servidor, a pessoa só consulta ou não é da fazenda).
 /// </summary>
 public sealed record EstoqueDto(DateOnly Hoje, bool SoLeitura, IReadOnlyList<SituacaoDoProdutoDto> Situacao, IReadOnlyList<ProdutoDoEstoqueDto> Produtos,
     FiltroEstoqueDto Filtro, decimal KgComprados, decimal ValorComprado, decimal KgSaidas, int Total, int Pagina, int TotalPaginas, bool TemLancamento,
-    IReadOnlyList<MovimentoNaListaDto> Lancamentos, IReadOnlyList<AlteracaoDto> Alteracoes);
+    IReadOnlyList<MovimentoNaListaDto> Lancamentos, IReadOnlyList<AlteracaoDto> Alteracoes, IReadOnlyList<LoteSemEstoqueDto> SemEstoque,
+    AvisosPorEmailDto? AvisosPorEmail);
+
+/// <summary>Os avisos do estoque por e-mail da pessoa: se recebe e o e-mail da conta (nulo: não tem, e precisa cadastrar).</summary>
+public sealed record AvisosPorEmailDto(bool Recebe, string? Email);
+
+/// <summary>Um lote que come um produto que o estoque não desconta: o nome do lote, o link para o "O que ele come" dele e o aviso.</summary>
+public sealed record LoteSemEstoqueDto(string Lote, string LinkDoLote, AvisoSemEstoqueDto Aviso);
 
 /// <summary>Um motivo de saída com o texto.</summary>
 public sealed record MotivoSaidaDto(MotivoSaida Motivo, string Nome);
@@ -35,11 +44,13 @@ public sealed record TipoProdutoDto(TipoSuplemento Tipo, string Nome);
 /// Um lançamento do estoque: o título, o que vem preenchido (novo: hoje, o produto pedido e, na compra vinda do simulador,
 /// tipo, nome, kg e valor; correção: o lançamento e a versão), os produtos para a saída e a contagem, os tipos (compra),
 /// os motivos (saída), se só consulta (excluído ou sem gravar), o rastro, para onde voltar e a descrição da fila sem sinal.
+/// <c>Insumos</c> (compra): os nomes para sugerir no "Outro", os da fazenda primeiro e depois os mais comuns.
 /// </summary>
 public sealed record MovimentoEstoqueDto(TipoMovimento Tipo, string Titulo, DateOnly Hoje, TipoSuplemento? TipoProduto, string? Nome, string? Produto,
     string? Kg, string? Valor, MotivoSaida? Motivo, string? Descricao, DateOnly Data, DateTimeOffset? Versao, MovimentoNaListaDto? Atual, bool SoConsulta,
     IReadOnlyList<ProdutoDoEstoqueDto> Produtos, IReadOnlyList<TipoProdutoDto> Tipos, IReadOnlyList<MotivoSaidaDto> Motivos,
-    IReadOnlyList<AlteracaoDto> Historico, string Voltar, string? DescricaoSemSinal);
+    IReadOnlyList<AlteracaoDto> Historico, string Voltar, string? DescricaoSemSinal, string? Sacos = null, string? KgSaco = null,
+    DateOnly? VenceEm = null, IReadOnlyList<string>? Insumos = null);
 
 /// <summary>O mínimo de um produto: o valor, o nome, o mínimo que vale (como o produtor digita) e a situação.</summary>
 public sealed record MinimoDoProdutoDto(string Valor, string Nome, string? Kg, SituacaoEstoque Situacao);

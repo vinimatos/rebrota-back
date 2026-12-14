@@ -2,8 +2,13 @@ using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Controllers.v1.Requests;
 
-/// <summary>Um tipo de "O que ele come": marcado ou não, nome, kg por animal por dia e preço por kg (como digitados) e o protocolo.</summary>
-public sealed record ItemRacaoRequest(TipoSuplemento Tipo, bool Marcado, string? Nome, string? Kg, string? Preco, long? ProtocoloId);
+/// <summary>
+/// Um tipo de "O que ele come": marcado ou não, nome, quanto come e preço por kg (como digitados) e o protocolo. A
+/// quantidade vem por animal (<c>kg</c>) ou, com <c>peloLote</c>, pelo lote todo por dia (<c>quantidade</c>, em kg ou, com
+/// <c>kgSaco</c>, em sacos).
+/// </summary>
+public sealed record ItemRacaoRequest(TipoSuplemento Tipo, bool Marcado, string? Nome, string? Kg, string? Preco, long? ProtocoloId, bool PeloLote = false,
+    string? Quantidade = null, string? KgSaco = null);
 
 /// <summary>
 /// "O que ele come": os itens, desde quando e o código do formulário (<c>envio</c>). <c>trocar</c>: o registro em uso que

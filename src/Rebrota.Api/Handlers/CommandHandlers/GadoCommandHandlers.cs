@@ -4,6 +4,7 @@ using Rebrota.Api.Application;
 using Rebrota.Api.Application.Authorization;
 using Rebrota.Api.Application.Commands;
 using Rebrota.Api.Application.Dto;
+using Rebrota.Api.Application.Servicos;
 using Rebrota.Api.Handlers.QueryHandlers;
 using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Shared;
@@ -243,8 +244,20 @@ public sealed class PesagemCommandHandlers(ItensDaFazenda itens, RepositorioGado
     public async Task<BaseResult<AvisoDto>> Handle(PararComidaCommand request, CancellationToken cancelamento)
     {
         if (await itens.LoteAsync(request.LoteId, cancelamento) is not { } lote) return BaseResult<AvisoDto>.NaoEncontrado("Lote não encontrado.");
-        return await gado.PararSuplementoAsync(lote.Id, request.SuplementoId, relogio.Hoje, cancelamento)
-            ? BaseResult<AvisoDto>.CreateSuccess(new("Registrado: o lote parou de comer isso hoje."), "Registrado.")
-            : BaseResult<AvisoDto>.NaoEncontrado("Esse registro já tinha sido encerrado.");
+        const string JaEncerrado = "Esse registro já tinha sido encerrado.";
+        if ((await gado.SuplementosAsync(lote.Id, cancelamento)).FirstOrDefault(s => s.Id == request.SuplementoId && s.EmUso) is not { } suplemento)
+            return BaseResult<AvisoDto>.NaoEncontrado(JaEncerrado);
+        var hoje = relogio.Hoje;
+        var data = request.Data ?? hoje;
+        var erros = new Erros()
+            .Se(data > hoje, "data", "A data não pode ser depois de hoje.")
+            .Se(data < suplemento.Desde, "data",
+                $"O lote começou a comer isso em {Formatos.Data(suplemento.Desde, hoje)}: o fim não pode ser antes disso.");
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        return await gado.PararSuplementoAsync(lote.Id, suplemento.Id, data, cancelamento)
+            ? BaseResult<AvisoDto>.CreateSuccess(new(data == hoje
+                ? "Registrado: o lote parou de comer isso hoje."
+                : $"Registrado: o lote parou de comer isso em {Formatos.Data(data, hoje)}.", "O estoque já foi refeito."), "Registrado.")
+            : BaseResult<AvisoDto>.NaoEncontrado(JaEncerrado);
     }
 }

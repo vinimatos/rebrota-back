@@ -26,6 +26,18 @@ public sealed class EstoqueController(IMediator mediator) : RebrotaControllerBas
         [FromQuery] string? ordem, [FromQuery] int? pagina, CancellationToken cancelamento) =>
         Responder(new EstoqueQuery(produto, tipo, excluidos, ordem, pagina), cancelamento);
 
+    /// <summary>"Receber também por e-mail" os avisos do estoque (a pessoa, para si).</summary>
+    [HttpPost("avisos/email")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "pediu os avisos do estoque por e-mail")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PedirAvisosPorEmail(Guid fazendaId, CancellationToken cancelamento) =>
+        Responder(new PedirAvisosDoEstoqueCommand(), cancelamento);
+
+    /// <summary>"Parar os e-mails" (no sino, os avisos continuam).</summary>
+    [HttpDelete("avisos/email")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "parou os avisos do estoque por e-mail")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> PararAvisosPorEmail(Guid fazendaId, CancellationToken cancelamento) =>
+        Responder(new PararAvisosDoEstoqueCommand(), cancelamento);
+
     /// <summary>Um lançamento novo (<c>produto</c>; compra do simulador: <c>tipoProduto</c>, <c>nome</c>, <c>kg</c>, <c>valor</c> com ponto).</summary>
     [HttpGet("movimentos/{tipo}")]
     [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true)]
@@ -45,7 +57,7 @@ public sealed class EstoqueController(IMediator mediator) : RebrotaControllerBas
     public Task<ActionResult<BaseResult<AvisoDto>>> Lancar(Guid fazendaId, TipoMovimento tipo, [FromBody] MovimentoEstoqueRequest corpo,
         CancellationToken cancelamento) =>
         Responder(new MovimentoEstoqueCommand(tipo, null, corpo.TipoProduto, corpo.Nome, corpo.Produto, corpo.Kg, corpo.Valor, corpo.Motivo, corpo.Descricao,
-            corpo.Data, corpo.Envio, null), cancelamento);
+            corpo.Data, corpo.Envio, null, corpo.Sacos, corpo.KgSaco, corpo.VenceEm), cancelamento);
 
     /// <summary>Corrige o lançamento no lugar (409 se outra pessoa corrigiu antes).</summary>
     [HttpPut("movimentos/{tipo}/{movimentoId:long}")]
@@ -53,7 +65,7 @@ public sealed class EstoqueController(IMediator mediator) : RebrotaControllerBas
     public Task<ActionResult<BaseResult<AvisoDto>>> Corrigir(Guid fazendaId, TipoMovimento tipo, long movimentoId, [FromBody] MovimentoEstoqueRequest corpo,
         CancellationToken cancelamento) =>
         Responder(new MovimentoEstoqueCommand(tipo, movimentoId, corpo.TipoProduto, corpo.Nome, corpo.Produto, corpo.Kg, corpo.Valor, corpo.Motivo,
-            corpo.Descricao, corpo.Data, null, corpo.Versao), cancelamento);
+            corpo.Descricao, corpo.Data, null, corpo.Versao, corpo.Sacos, corpo.KgSaco, corpo.VenceEm), cancelamento);
 
     /// <summary>Exclui o lançamento (sai da conta, fica guardado).</summary>
     [HttpDelete("movimentos/{tipo}/{movimentoId:long}")]

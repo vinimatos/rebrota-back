@@ -30,7 +30,8 @@ public sealed class CuidadosDoLoteController(IMediator mediator) : RebrotaContro
     [HttpPost("racao")]
     [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "mudou o que um lote come")]
     public Task<ActionResult<BaseResult<AvisoDto>>> Racao(Guid fazendaId, Guid loteId, [FromBody] RacaoRequest corpo, CancellationToken cancelamento) =>
-        Responder(new RacaoCommand(loteId, [.. (corpo.Itens ?? []).Select(i => new ItemRacao(i.Tipo, i.Marcado, i.Nome, i.Kg, i.Preco, i.ProtocoloId))],
+        Responder(new RacaoCommand(loteId, [.. (corpo.Itens ?? []).Select(i => new ItemRacao(i.Tipo, i.Marcado, i.Nome, i.Kg, i.Preco, i.ProtocoloId, i.PeloLote,
+            i.Quantidade, i.KgSaco))],
             corpo.Desde, corpo.Envio, corpo.Trocar, corpo.Corrigir), cancelamento);
 
     /// <summary>A nota do corpo: as notas para escolher.</summary>

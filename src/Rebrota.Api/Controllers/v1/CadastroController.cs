@@ -12,21 +12,33 @@ using Rebrota.Api.Shared;
 namespace Rebrota.Api.Controllers.v1;
 
 /// <summary>
-/// O cadastro (porta de <c>Pages/Cadastro</c>): criar o acesso (sem login; a conta nasce em análise) e o produtor cadastrar
+/// O cadastro (porta de <c>Pages/Cadastro</c>): criar o acesso (sem login, só com código de convite) e o produtor cadastrar
 /// a própria fazenda pelo número do CAR ou pela localização do celular.
 /// </summary>
 [Route("api/v1/cadastro")]
 public sealed class CadastroController(IMediator mediator) : RebrotaControllerBase(mediator)
 {
     /// <summary>
-    /// Criar meu acesso: nome, login (celular ou e-mail), senha e o que cria. A resposta é o aviso de "em análise" com o
-    /// login; 409 quando o mesmo aparelho pediu contas demais na última hora.
+    /// Criar meu acesso, só com convite: o código, nome, e-mail, senha e o que cria. A conta nasce aprovada e a resposta
+    /// é o aviso de "Acesso criado" com o login. 400 com <c>campos.convite</c>: código que não existe, já usado, vencido ou
+    /// revogado (<c>campos.login</c> se o convite é para outro e-mail); 409 quando o mesmo aparelho tentou códigos ou
+    /// criou contas demais na última hora.
     /// </summary>
     [HttpPost]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitConfig.PoliticaPublica)]
     public Task<ActionResult<BaseResult<AvisoDto>>> PedirAcesso([FromBody] PedirAcessoRequest corpo, CancellationToken cancelamento) =>
-        Responder(new PedirAcessoCommand(corpo.Nome, corpo.Login, corpo.Senha, corpo.Confirmar, corpo.Cria), cancelamento);
+        Responder(new PedirAcessoCommand(corpo.Nome, corpo.Login, corpo.Senha, corpo.Confirmar, corpo.Cria, corpo.Convite), cancelamento);
+
+    /// <summary>
+    /// Conferir o código do convite antes de preencher o resto (não gasta o uso: o convite só é gasto ao criar a conta,
+    /// que confere de novo). 400 com <c>campos.codigo</c> quando não serve; 409 com tentativas demais deste aparelho.
+    /// </summary>
+    [HttpPost("convite")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitConfig.PoliticaPublica)]
+    public Task<ActionResult<BaseResult<ConviteDoCadastroDto>>> ConferirConvite([FromBody] ConferirConviteRequest corpo, CancellationToken cancelamento) =>
+        Responder(new ConferirConviteCommand(corpo.Codigo), cancelamento);
 
     /// <summary>A tela de cadastrar a fazenda: quantas esperam a conferência e se chegou ao limite. Só o produtor.</summary>
     [HttpGet("fazenda")]

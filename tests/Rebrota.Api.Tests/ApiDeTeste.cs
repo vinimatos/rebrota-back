@@ -108,6 +108,40 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
         return (id, login);
     }
 
+    /// <summary>
+    /// Um código de convite do "Criar meu acesso", gerado por um suporte de teste (como o painel faz), já no formato de
+    /// mostrar. <paramref name="vence"/>: quanto tempo vale a partir de agora (padrão, 30 dias).
+    /// </summary>
+    public async Task<string> ConviteAsync(string? email = null, int usos = 1, TimeSpan? vence = null)
+    {
+        var (suporte, _) = await PessoaAsync(Perfil.Admin, suporte: true);
+        var codigo = RegrasConvite.Gerar();
+        var normalizado = RegrasConvite.Normalizar(codigo)!;
+        var agora = DateTimeOffset.UtcNow;
+        await using var conexao = await Fabrica.AbrirAsync();
+        // Gravado direto para poder nascer já vencido (o criado_em fica antes do vencimento)
+        await conexao.ExecuteAsync("""
+            INSERT INTO convite (codigo_hash, final, email, usos_maximos, expira_em, criado_em, criado_por)
+            VALUES (@hash, @final, @email, @usos, @expira, @criado, @suporte)
+            """, new
+        {
+            hash = RegrasConvite.Hash(normalizado), final = RegrasConvite.Final(normalizado), email, usos,
+            expira = agora + (vence ?? TimeSpan.FromDays(30)), criado = agora.AddDays(-60), suporte,
+        });
+        return codigo;
+    }
+
+    /// <summary>
+    /// Cliente sem login vindo de um IP só dele (pelo X-Forwarded-For, que a API respeita atrás do proxy): os freios por IP
+    /// do cadastro não se misturam entre os testes.
+    /// </summary>
+    public HttpClient ClienteDeFora()
+    {
+        var cliente = CreateClient();
+        cliente.DefaultRequestHeaders.Add("X-Forwarded-For", $"10.{Random.Shared.Next(256)}.{Random.Shared.Next(256)}.{Random.Shared.Next(1, 255)}");
+        return cliente;
+    }
+
     /// <summary>Uma fazenda com duas áreas (pasto e caatinga), cada fazenda num lugar diferente do mapa.</summary>
     public async Task<(Guid Fazenda, Guid Pasto, Guid Caatinga)> FazendaAsync(Guid dono)
     {

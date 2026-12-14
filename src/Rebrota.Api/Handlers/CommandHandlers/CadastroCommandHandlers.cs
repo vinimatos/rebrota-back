@@ -14,35 +14,69 @@ using Rebrota.Core.Servicos;
 namespace Rebrota.Api.Handlers.CommandHandlers;
 
 /// <summary>
-/// Criar meu acesso (porta do <c>Cadastro/Index</c> e do <c>ServicoAcesso.PedirAcessoAsync</c>): o Rebrota funciona por
-/// convite, então a conta nasce em análise e não entra até a área técnica aprovar. Sem código de confirmação; o freio é
-/// por IP (<see cref="LimiteCadastro"/>, 5 contas por hora). O login já usado (ou e-mail de outra conta) não cria nada.
-/// O login é o e-mail, que vira o e-mail da conta (ainda sem confirmar: confirma no primeiro código) e recebe o aviso
-/// de que o pedido chegou.
+/// Criar meu acesso (porta do <c>Cadastro/Index</c>): por enquanto o Rebrota é só por convite, então a conta só nasce com
+/// um código de convite válido, gerado pelo suporte. O convite é a aprovação: a conta já nasce aprovada (em nome de
+/// quem gerou o convite) e recebe o e-mail de acesso aprovado. A tela confere o código antes
+/// (<see cref="ConferirConviteCommandHandler"/>), mas é aqui que vale: o convite é conferido de novo e gasto na mesma
+/// transação que cria a conta (<see cref="RepositorioConvites.CriarContaAsync"/>). Os freios são por IP
+/// (<see cref="LimiteCadastro"/>): 20 códigos tentados e 5 contas por hora. O login já usado (ou e-mail de outra conta)
+/// não cria nada e não gasta o convite. O login é o e-mail, que vira o e-mail da conta (confirma no primeiro código).
 /// </summary>
-public sealed class PedirAcessoCommandHandler(RepositorioUsuarios usuarios, ServicoCadastro cadastro, LimiteCadastro limite, IUsuarioAtual atual,
-    AvisosPorEmail avisos, Frases frases) : IRequestHandler<PedirAcessoCommand, BaseResult<AvisoDto>>
+public sealed class PedirAcessoCommandHandler(RepositorioConvites convites, RepositorioUsuarios usuarios, ServicoCadastro cadastro, LimiteCadastro limite,
+    IUsuarioAtual atual, AvisosPorEmail avisos, Relogio relogio, Frases frases) : IRequestHandler<PedirAcessoCommand, BaseResult<AvisoDto>>
 {
     public async Task<BaseResult<AvisoDto>> Handle(PedirAcessoCommand request, CancellationToken cancellationToken)
     {
         var textos = frases.Cadastro;
+        var (codigo, erroConvite) = cadastro.LerConvite(request.Convite);
         var (errosConta, login) = cadastro.ValidarConta(request.Nome, request.Login, request.Senha, request.Confirmar);
         var cria = Criacoes(request.Cria);
-        var erros = new Erros().Juntar(errosConta).Se(cria.Count == 0, "cria", textos.CriaErro);
+        var erros = new Erros().Se(codigo is null, "convite", erroConvite ?? "").Juntar(errosConta).Se(cria.Count == 0, "cria", textos.CriaErro);
         if (erros.Algum) return erros.Falha<AvisoDto>();
 
+        // O código, antes de gastar a conta do IP: quem tenta adivinhar esbarra no freio dos convites
+        if (!limite.Convite(atual.Ip)) return BaseResult<AvisoDto>.CreateFailure(textos.ConviteMuitos, TipoErro.Conflito);
+        var hash = RegrasConvite.Hash(codigo!);
+        if ((await convites.ConferirAsync(hash, login, relogio.Agora, cancellationToken)).Recusa is { } recusa) return Recusado(recusa);
         if (!limite.Conta(atual.Ip)) return BaseResult<AvisoDto>.CreateFailure(textos.Muitos, TipoErro.Conflito);
-        if (await usuarios.CriarPedidoAsync(request.Nome!.Trim(), login!, null, Senhas.GerarHash(request.Senha!), cria, cancellationToken) is not { } id)
-            return Erros.Campo<AvisoDto>("login", textos.LoginEmUso);
+
+        var conta = await convites.CriarContaAsync(hash, request.Nome!, login!, Senhas.GerarHash(request.Senha!), cria, relogio.Agora, cancellationToken);
+        if (conta.Recusa is { } recusaNaHora) return Recusado(recusaNaHora);
+        if (conta.Id is not { } id) return Erros.Campo<AvisoDto>("login", textos.LoginEmUso);
+
         await usuarios.RegistrarHistoricoAsync(ResultadoAcesso.CriouConta, id, login!, atual.Ip, atual.Aparelho);
-        await avisos.PedidoRecebidoAsync(login!.Contains('@', StringComparison.Ordinal) ? login : null, request.Nome!, cancellationToken);
-        return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(textos.EmAnaliseTitulo, Frases.Preencher(textos.EmAnaliseTexto, ("login", login!))),
-            textos.EmAnaliseTitulo);
+        if (await usuarios.ObterAsync(id, cancellationToken) is { } criado) await avisos.AcessoAprovadoAsync(criado, cancellationToken);
+        return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(textos.Criado, Frases.Preencher(textos.CriadoTexto, ("login", login!)), Id: id.ToString(),
+            Link: new LinkDoAvisoDto(textos.CriadoEntrar, "/entrar")), textos.Criado);
+
+        // O convite preso a outro e-mail marca o e-mail; os outros motivos, o código
+        BaseResult<AvisoDto> Recusado(RecusaConvite motivo) =>
+            Erros.Campo<AvisoDto>(motivo == RecusaConvite.OutroEmail ? "login" : "convite", cadastro.RecusaDoConvite(motivo));
     }
 
     /// <summary>As opções marcadas que existem (o resto é ignorado), sem repetir.</summary>
     internal static IReadOnlyList<Criacao> Criacoes(IEnumerable<string>? marcadas) =>
         [.. (marcadas ?? []).Select(c => ValoresBanco.TentarDoBanco<Criacao>(c, out var v) ? (Criacao?)v : null).OfType<Criacao>().Distinct()];
+}
+
+/// <summary>
+/// Conferir o código do convite antes do resto do cadastro (sem login): diz se serve e, quando o convite é para um
+/// e-mail só, qual (a tela preenche o campo). Não gasta o uso; o cadastro confere de novo. Conta no freio de códigos
+/// tentados por IP (<see cref="LimiteCadastro.Convite"/>).
+/// </summary>
+public sealed class ConferirConviteCommandHandler(RepositorioConvites convites, ServicoCadastro cadastro, LimiteCadastro limite, IUsuarioAtual atual,
+    Relogio relogio, Frases frases) : IRequestHandler<ConferirConviteCommand, BaseResult<ConviteDoCadastroDto>>
+{
+    public async Task<BaseResult<ConviteDoCadastroDto>> Handle(ConferirConviteCommand request, CancellationToken cancellationToken)
+    {
+        var (codigo, erro) = cadastro.LerConvite(request.Codigo);
+        if (codigo is null) return Erros.Campo<ConviteDoCadastroDto>("codigo", erro!);
+        if (!limite.Convite(atual.Ip)) return BaseResult<ConviteDoCadastroDto>.CreateFailure(frases.Cadastro.ConviteMuitos, TipoErro.Conflito);
+        var conferido = await convites.ConferirAsync(RegrasConvite.Hash(codigo), null, relogio.Agora, cancellationToken);
+        if (conferido.Recusa is { } recusa) return Erros.Campo<ConviteDoCadastroDto>("codigo", cadastro.RecusaDoConvite(recusa));
+        return BaseResult<ConviteDoCadastroDto>.CreateSuccess(
+            new ConviteDoCadastroDto(RegrasConvite.Formatar(codigo), conferido.Email, cadastro.ConviteAceito(conferido.Email)));
+    }
 }
 
 /// <summary>

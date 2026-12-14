@@ -27,7 +27,9 @@ public class ArquiteturaTestes
 
     /// <summary>Rotas sem login: só as da entrada. Rota nova sem login entra aqui com o motivo.</summary>
     private static readonly HashSet<string> SemLogin =
-        ["AuthController.Entrar", "AuthController.Verificar", "AuthController.Reenviar", "AuthController.Renovar", "AuthController.Sair", "CadastroController.PedirAcesso"];
+        ["AuthController.Entrar", "AuthController.Verificar", "AuthController.Reenviar", "AuthController.Renovar", "AuthController.Sair", "CadastroController.PedirAcesso",
+         // Conferir o código do convite antes do cadastro: quem chega ainda não tem conta
+         "CadastroController.ConferirConvite"];
 
     [Fact]
     public void TodoController_HerdaDaBase_QueExigeLogin()

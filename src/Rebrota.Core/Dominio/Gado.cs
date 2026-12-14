@@ -169,10 +169,14 @@ public sealed record Pesagem(DateOnly Data, decimal PesoMedioKg, int QtdAnimais,
 /// O que o lote come, em uso de <see cref="Desde"/> até <see cref="Ate"/> (nulo = em uso).
 /// <see cref="PrecoKg"/> nulo: o produtor não informou o preço.
 /// </summary>
+/// <param name="KgDiaDoLote">Quanto o lote todo come por dia, quando foi informado assim (nulo: por animal).</param>
+/// <param name="KgSaco">O peso do saco, quando foi informado em sacos ("1 saco de 30 kg por dia").</param>
 public sealed record Suplemento(long Id, TipoSuplemento Tipo, string? Nome, decimal KgDiaPorAnimal, decimal? PrecoKg, DateOnly Desde, DateOnly? Ate,
-    long? ProtocoloId = null)
+    long? ProtocoloId = null, decimal? KgDiaDoLote = null, decimal? KgSaco = null)
 {
     public bool EmUso => Ate is null;
+
+    public bool PeloLote => KgDiaDoLote is not null;
 
     /// <summary>O nome que o produtor deu ("Boi Forte"), ou o tipo ("proteinado") quando não deu nome.</summary>
     public string NomeNaTela => string.IsNullOrWhiteSpace(Nome) ? Tipo.Nome().ToLowerInvariant() : Nome.Trim();

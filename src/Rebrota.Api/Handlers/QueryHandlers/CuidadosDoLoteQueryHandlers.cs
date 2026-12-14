@@ -13,23 +13,34 @@ using Rebrota.Core.Servicos;
 namespace Rebrota.Api.Handlers.QueryHandlers;
 
 /// <summary>"O que ele come" (porta do <c>OnGet</c> de <c>Gado/Racao</c>).</summary>
-public sealed class RacaoQueryHandler(ItensDaFazenda itens, CuidadosDoLote cuidados, Frases frases, Relogio relogio)
+public sealed class RacaoQueryHandler(ItensDaFazenda itens, CuidadosDoLote cuidados, RepositorioParametros parametros, Frases frases, Relogio relogio)
     : IRequestHandler<RacaoQuery, BaseResult<RacaoDto>>
 {
     public async Task<BaseResult<RacaoDto>> Handle(RacaoQuery request, CancellationToken cancelamento)
     {
-        if (await itens.LoteAsync(request.LoteId, cancelamento) is not { } lote
-            || await cuidados.RacaoAsync(lote, request.Trocar, request.Corrigir, cancelamento) is not { } racao)
-            return BaseResult<RacaoDto>.NaoEncontrado("Lote ou registro não encontrado.");
         var hoje = relogio.Hoje;
+        if (await itens.LoteAsync(request.LoteId, cancelamento) is not { } lote
+            || await cuidados.RacaoAsync(lote, request.Trocar, request.Corrigir, hoje, cancelamento) is not { } racao)
+            return BaseResult<RacaoDto>.NaoEncontrado("Lote ou registro não encontrado.");
         var c = racao.Corrigindo;
         var tipos = c is not null ? [c.Tipo] : Enum.GetValues<TipoSuplemento>();
+        static string Digitado(decimal valor) => valor.ToString("0.###", Numeros.PtBr);
         var preenchido = c is null ? null
-            : new ItemDaRacaoDto(c.Tipo, c.Nome, c.KgDiaPorAnimal.ToString("0.###", Numeros.PtBr), c.PrecoKg?.ToString("0.00", Numeros.PtBr), c.ProtocoloId);
+            : new ItemDaRacaoDto(c.Tipo, c.Nome, Digitado(c.KgDiaPorAnimal), c.PrecoKg?.ToString("0.00", Numeros.PtBr), c.ProtocoloId, c.PeloLote,
+                c.KgDiaDoLote is { } doLote ? Digitado(c.KgSaco is { } saco ? doLote / saco : doLote) : null,
+                c.KgSaco is { } kgSaco ? Digitado(kgSaco) : null);
+        // No "Outro" cada insumo é um item (milho, caroço, ureia): o tipo nunca fica todo em uso, só os nomes que ele já come
+        bool TodoEmUso(TipoSuplemento t) => t != TipoSuplemento.Outro && racao.JaEmUso.Any(p => p.Tipo == t);
+        var insumos = Insumos.Sugestoes(racao.Estoque.Select(s => s.Produto).Concat(racao.DoLote.Select(s => new ProdutoRacao(s.Tipo, s.Nome)))
+            .Where(p => p.Tipo == TipoSuplemento.Outro).Select(p => p.Nome));
+        var ureia = UreiaNoLote.Cuidado(racao.PesoKg, await parametros.ParametrosAsync(lote.FazendaId, cancelamento), frases.Gado);
         return BaseResult<RacaoDto>.CreateSuccess(new(lote.Nome, hoje, c?.Desde ?? hoje, racao.Trocando, c, preenchido,
-            [.. tipos.Select(t => new TipoDeRacaoDto(t, t.Nome(), racao.JaEmUso.Contains(t), racao.Referencias.GetValueOrDefault(t),
-                [.. CuidadosDoLote.DoEstoque(racao.Compras, t).Select(p => new PrecoDoEstoqueDto(p.Nome, p.Preco))]))],
-            [.. racao.Protocolos.Select(p => new ProtocoloNaEscolhaDto(p.Id, p.Nome))], frases.Gado.Referencia.Nota), lote.Nome);
+            [.. tipos.Select(t => new TipoDeRacaoDto(t, t.Nome(), TodoEmUso(t), racao.Referencias.GetValueOrDefault(t),
+                [.. racao.Estoque.Where(s => s.Produto.Tipo == t).OrderBy(s => s.Produto.NomeNaTela, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(s => new ProdutoDoEstoqueNaRacaoDto(s.Produto.Nome?.Trim(), s.Produto.NomeNaTela, s.PrecoKg, Numeros.Kg(s.SaldoKg), s.KgSaco))],
+                [.. racao.JaEmUso.Where(p => p.Tipo == t).Select(p => p.NomeNaTela)]))],
+            [.. racao.Protocolos.Select(p => new ProtocoloNaEscolhaDto(p.Id, p.Nome))], frases.Gado.Referencia.Nota, lote.Quantidade, lote.Categoria,
+            insumos, ureia), lote.Nome);
     }
 }
 

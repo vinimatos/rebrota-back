@@ -1,7 +1,10 @@
 namespace Rebrota.Api.Controllers.v1.Requests;
 
-/// <summary>Criar meu acesso: nome, login (celular ou e-mail), senha, a confirmação e o que a pessoa cria.</summary>
-public sealed record PedirAcessoRequest(string? Nome, string? Login, string? Senha, string? Confirmar, List<string>? Cria);
+/// <summary>Criar meu acesso: o código do convite, nome, login (o e-mail), senha, a confirmação e o que a pessoa cria.</summary>
+public sealed record PedirAcessoRequest(string? Nome, string? Login, string? Senha, string? Confirmar, List<string>? Cria, string? Convite);
+
+/// <summary>Conferir o código do convite antes de preencher o resto.</summary>
+public sealed record ConferirConviteRequest(string? Codigo);
 
 /// <summary>Buscar pelo número do CAR; o ponto do GPS (opcional) só aparece no mapa da prévia.</summary>
 public sealed record BuscarCarRequest(string? Numero, string? Lat, string? Lon, string? Precisao);

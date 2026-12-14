@@ -32,6 +32,23 @@ public sealed record AcessoDoSuporteDto(Guid Id, string Nome, string Login, Perf
     IReadOnlyList<EntradaDoAcessoDto> Entradas, IReadOnlyList<FazendaDoAcessoNoSuporteDto> Fazendas, bool PodeEntrarEmEquipe,
     IReadOnlyList<PessoaParaEscolherDto> ParaEntrar);
 
+/// <summary>
+/// Um convite na lista do suporte: os 4 últimos caracteres do código (o código mesmo só aparece ao gerar), para quem, o
+/// e-mail a que está preso, os usos, a situação, até quando vale, quem gerou, quem já criou a conta com ele e se ainda
+/// dá para revogar.
+/// </summary>
+public sealed record ConviteNoSuporteDto(long Id, string Final, string? Para, string? Email, int Usos, int UsosMaximos, SituacaoConvite Situacao,
+    string SituacaoNome, string ExpiraEm, string CriadoEm, string CriadoPor, IReadOnlyList<string> UsadoPor, bool PodeRevogar);
+
+/// <summary>Os convites (os 200 mais novos) e os limites do formulário de gerar: dias padrão e máximo e o máximo de usos.</summary>
+public sealed record ConvitesDoSuporteDto(IReadOnlyList<ConviteNoSuporteDto> Convites, int DiasPadrao, int DiasMaximo, int UsosMaximo);
+
+/// <summary>
+/// O convite gerado: o aviso, o código (que aparece só nesta resposta: o banco guarda só o hash), o endereço da tela de
+/// cadastro já com o código (<c>/cadastro?convite=...</c>, para o front completar com o domínio) e o convite na lista.
+/// </summary>
+public sealed record ConviteCriadoDto(AvisoDto Aviso, string Codigo, string Endereco, ConviteNoSuporteDto Convite);
+
 /// <summary>O aviso da ação e a senha temporária, que aparece só nesta resposta.</summary>
 public sealed record SenhaTemporariaDto(AvisoDto Aviso, string Senha);
 

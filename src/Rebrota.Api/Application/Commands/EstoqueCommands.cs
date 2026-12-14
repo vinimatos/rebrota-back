@@ -9,8 +9,10 @@ namespace Rebrota.Api.Application.Commands;
 /// Lança (<c>Movimento</c> nulo, com <c>Envio</c>) ou corrige no lugar (com a <c>Versao</c>) um lançamento do estoque.
 /// Compra: o tipo e o nome são livres, com o valor. Saída e contagem: o produto vem da lista ("tipo|nome").
 /// </summary>
+/// <c>Sacos</c> e <c>KgSaco</c>: a compra em sacos, no lugar de <c>Kg</c>. <c>VenceEm</c>: a validade da compra (opcional).
 public sealed record MovimentoEstoqueCommand(TipoMovimento Tipo, long? Movimento, TipoSuplemento? TipoProduto, string? Nome, string? Produto, string? Kg,
-    string? Valor, MotivoSaida? Motivo, string? Descricao, DateOnly? Data, Guid? Envio, DateTimeOffset? Versao) : IRequest<BaseResult<AvisoDto>>;
+    string? Valor, MotivoSaida? Motivo, string? Descricao, DateOnly? Data, Guid? Envio, DateTimeOffset? Versao, string? Sacos = null,
+    string? KgSaco = null, DateOnly? VenceEm = null) : IRequest<BaseResult<AvisoDto>>;
 
 /// <summary>Exclui o lançamento (sai da conta, fica guardado).</summary>
 public sealed record ExcluirMovimentoEstoqueCommand(TipoMovimento Tipo, long Movimento) : IRequest<BaseResult<AvisoDto>>;
@@ -32,3 +34,9 @@ public sealed record EstimarReservaCommand(long Reserva, string? Toneladas) : IR
 
 /// <summary>Tira a reserva da lista (o que já foi cortado continua no estoque).</summary>
 public sealed record TirarReservaCommand(long Reserva) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>"Receber também por e-mail" os avisos do estoque: o pedido é da pessoa, para esta fazenda.</summary>
+public sealed record PedirAvisosDoEstoqueCommand : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>"Parar os e-mails" dos avisos do estoque (no sino, continuam).</summary>
+public sealed record PararAvisosDoEstoqueCommand : IRequest<BaseResult<AvisoDto>>;
