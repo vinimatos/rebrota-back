@@ -66,17 +66,27 @@ public sealed class RepositorioNotificacoes(FabricaConexao fabrica)
     /// Quantas a pessoa ainda não abriu (o número do sino), mais os relatórios do CAR e os pedidos para ver os dados da
     /// fazenda esperando a resposta dela (esses só saem da conta quando ela aceita ou recusa, ou quando quem mandou retira).
     /// </summary>
-    public async Task<int> NaoLidasAsync(Guid usuarioId, CancellationToken cancelamento = default)
+    public async Task<int> NaoLidasAsync(Guid usuarioId, CancellationToken cancelamento = default) =>
+        (await SinoAsync(usuarioId, cancelamento)).NaoLidas;
+
+    /// <summary>
+    /// O número do sino (<see cref="NaoLidasAsync"/>) e a notificação mais nova que a pessoa vê, lida ou não (a de maior
+    /// id: o app compara com a da última vez para saber se chegou alguma). Uma consulta só, para o app perguntar a cada
+    /// poucos minutos sem trazer a lista.
+    /// </summary>
+    public async Task<SinoDaPessoa> SinoAsync(Guid usuarioId, CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
-        return await conexao.ExecuteScalarAsync<int>($"""
+        var (naoLidas, ultima) = await conexao.QuerySingleAsync<(int, long?)>($"""
             SELECT (SELECT count(*) FROM notificacao n {DoUsuario}
                       AND NOT EXISTS (SELECT 1 FROM notificacao_lida l WHERE l.notificacao_id = n.id AND l.usuario_id = @usuarioId))::int
                  + (SELECT count(*) FROM consulta_car_envio e
                     WHERE e.destinatario_id = @usuarioId AND e.aceito_em IS NULL AND e.recusado_em IS NULL AND e.retirado_em IS NULL)::int
                  + (SELECT count(*) FROM autorizacao_dados a
-                    WHERE a.produtor_id = @usuarioId AND a.aceito_em IS NULL AND a.recusado_em IS NULL AND a.revogado_em IS NULL)::int
+                    WHERE a.produtor_id = @usuarioId AND a.aceito_em IS NULL AND a.recusado_em IS NULL AND a.revogado_em IS NULL)::int,
+                   (SELECT max(n.id) FROM notificacao n {DoUsuario})
             """, new { usuarioId, dias = DiasNaLista });
+        return new(naoLidas, ultima);
     }
 
     /// <summary>Marca uma como lida e devolve o caminho dela (nulo se a pessoa não pode ver essa notificação).</summary>

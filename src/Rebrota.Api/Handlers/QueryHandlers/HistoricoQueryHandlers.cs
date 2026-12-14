@@ -156,6 +156,16 @@ public sealed class AtividadesQueryHandler(ContextoDaFazenda contexto, Historico
     }
 }
 
+/// <summary>O número do sino e a notificação mais nova da pessoa (<see cref="RepositorioNotificacoes.SinoAsync"/>), sem a lista.</summary>
+public sealed class SinoQueryHandler(RepositorioNotificacoes notificacoes, IUsuarioAtual usuario) : IRequestHandler<SinoQuery, BaseResult<SinoDto>>
+{
+    public async Task<BaseResult<SinoDto>> Handle(SinoQuery request, CancellationToken cancelamento)
+    {
+        var sino = await notificacoes.SinoAsync(usuario.Id, cancelamento);
+        return BaseResult<SinoDto>.CreateSuccess(new(sino.NaoLidas, sino.Ultima));
+    }
+}
+
 /// <summary>
 /// O sino (porta do <c>OnGet</c> de <c>Notificacoes/Index</c>): as novidades das fazendas da pessoa (dono ou equipe) dos
 /// últimos 30 dias, as novas primeiro, e no alto o que espera a resposta dela (relatório do CAR, pedido de dados).

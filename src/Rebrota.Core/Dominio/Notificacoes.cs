@@ -16,6 +16,12 @@ public enum TipoNotificacao { FotoNova, DescansoRespondeu, NaoRespondeu, ChuvaFo
 public sealed record NovaNotificacao(TipoNotificacao Tipo, string Chave, DateOnly Data, string Titulo, string Texto, string? Link,
     Guid? UsuarioId = null);
 
+/// <summary>
+/// O número do sino: quantas notificações a pessoa ainda não abriu, mais o que espera a resposta dela (relatório do CAR,
+/// pedido de dados), e a mais nova que ela vê (nula: nenhuma), para o app saber se chegou alguma sem trazer a lista.
+/// </summary>
+public sealed record SinoDaPessoa(int NaoLidas, long? Ultima);
+
 /// <summary>Uma notificação gravada, como a pessoa vê (com a fazenda e se ela já abriu).</summary>
 public sealed class Notificacao
 {

@@ -68,6 +68,11 @@ public sealed class HistoricoApiTestes(ApiDeTeste api)
         var lista = (await CorpoAsync(await cliente.GetAsync("/api/v1/notificacoes"))).GetProperty("data");
         var novas = lista.GetProperty("novas").EnumerateArray().ToList();
         Assert.Equal(2, novas.Count);
+        // O número do sino é a mesma conta da lista, e a mais nova é a de maior id
+        var maisNova = novas.Max(n => n.GetProperty("id").GetInt64());
+        var sino = (await CorpoAsync(await cliente.GetAsync("/api/v1/notificacoes/nao-lidas"))).GetProperty("data");
+        Assert.Equal(2, sino.GetProperty("naoLidas").GetInt32());
+        Assert.Equal(maisNova, sino.GetProperty("ultima").GetInt64());
         Assert.Equal(c.Fazenda, lista.GetProperty("fazendaDoMenu").GetGuid());
         var chuva = novas.Single(n => n.GetProperty("tipo").GetString() == "ChuvaForte");
         var foto = novas.Single(n => n.GetProperty("tipo").GetString() == "FotoNova");
@@ -84,10 +89,19 @@ public sealed class HistoricoApiTestes(ApiDeTeste api)
         var doOutro = await api.EntrarAsync(outro);
         Assert.Equal(HttpStatusCode.NotFound, (await doOutro.PostAsync($"/api/v1/notificacoes/{chuva.GetProperty("id").GetInt64()}/abrir", null)).StatusCode);
         Assert.Equal(0, (await CorpoAsync(await doOutro.GetAsync("/api/v1/notificacoes"))).GetProperty("data").GetProperty("vistas").GetArrayLength());
+        var sinoDoOutro = (await CorpoAsync(await doOutro.GetAsync("/api/v1/notificacoes/nao-lidas"))).GetProperty("data");
+        Assert.Equal(0, sinoDoOutro.GetProperty("naoLidas").GetInt32());
+        Assert.Equal(JsonValueKind.Null, sinoDoOutro.GetProperty("ultima").ValueKind);
 
         Assert.True((await CorpoAsync(await cliente.PostAsync("/api/v1/notificacoes/vistas", null))).GetProperty("success").GetBoolean());
         var depois = (await CorpoAsync(await cliente.GetAsync("/api/v1/notificacoes"))).GetProperty("data");
         Assert.Equal(0, depois.GetProperty("novas").GetArrayLength());
         Assert.Equal(2, depois.GetProperty("vistas").GetArrayLength());
+        // Vistas: o sino zera, e a mais nova continua a mesma
+        var sinoDepois = (await CorpoAsync(await cliente.GetAsync("/api/v1/notificacoes/nao-lidas"))).GetProperty("data");
+        Assert.Equal(0, sinoDepois.GetProperty("naoLidas").GetInt32());
+        Assert.Equal(maisNova, sinoDepois.GetProperty("ultima").GetInt64());
+        // Sem login: 401
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync("/api/v1/notificacoes/nao-lidas")).StatusCode);
     }
 }

@@ -64,5 +64,12 @@ public sealed record PedidoDadosAguardandoDto(long Id, string Aviso, DateTimeOff
 public sealed record NotificacoesDto(DateOnly Hoje, IReadOnlyList<RelatorioCarAguardandoDto> RelatoriosCar, IReadOnlyList<PedidoDadosAguardandoDto> PedidosDados,
     IReadOnlyList<NotificacaoDto> Novas, IReadOnlyList<NotificacaoDto> Vistas, bool VariasFazendas, Guid? FazendaDoMenu);
 
+/// <summary>
+/// O número do sino: as notificações que a pessoa ainda não abriu mais o que espera a resposta dela (relatório do CAR,
+/// pedido de dados), a mesma conta da lista (<see cref="NotificacoesDto"/>: novas, relatórios e pedidos). <c>Ultima</c>:
+/// o id da notificação mais nova que ela vê, lida ou não (nulo: nenhuma); mudou, chegou notificação e vale trazer a lista.
+/// </summary>
+public sealed record SinoDto(int NaoLidas, long? Ultima);
+
 /// <summary>A notificação aberta: a tela para onde ir (só caminho do próprio sistema; sem ele, a lista).</summary>
 public sealed record NotificacaoAbertaDto(string Link);
