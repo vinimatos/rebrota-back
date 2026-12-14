@@ -95,7 +95,7 @@
   `Dinheiro = true`.
 - **Configuração:** nada de conexão, chave ou senha em `appsettings*.json`. Conexão em `ConnectionStrings__Rebrota`,
   chave do token em `Tokens__Chave` (32+ caracteres), licença do MediatR em `MediatR__LicenseKey`, chave da Brevo em
-  `Email__BrevoChave`.
+  `Email__BrevoChave`, chave do bucket da cópia do CAR em `ConsultaCar__ChaveCopiaCar` e `ConsultaCar__SegredoCopiaCar`.
 
 ## Antes de entregar
 

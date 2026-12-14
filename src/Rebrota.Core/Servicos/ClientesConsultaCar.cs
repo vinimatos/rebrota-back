@@ -28,10 +28,21 @@ public sealed class ConfiguracaoConsultaCar
     /// <summary>O campo do desenho nas camadas dos imóveis (usado no filtro pelo retângulo).</summary>
     public string CampoDesenhoSicar { get; init; } = "geom";
     /// <summary>
-    /// Endereço público da cópia dos perímetros do CAR por município (o bucket onde o <c>pipeline/gerar_copia_car.py</c> envia
-    /// os arquivos), usada só quando o serviço de mapas não responde. Vazio: sem cópia, a falha do serviço vale como antes.
+    /// Endereço da cópia dos perímetros do CAR por município (o bucket onde o <c>pipeline/gerar_copia_car.py</c> envia os
+    /// arquivos), usada só quando o serviço de mapas não responde. Vazio: sem cópia, a falha do serviço vale como antes.
     /// </summary>
     public string? UrlCopiaCar { get; init; }
+    /// <summary>
+    /// Chave de acesso do bucket privado da cópia (o "Access key ID" do Lightsail): só por variável de ambiente
+    /// (<c>ConsultaCar__ChaveCopiaCar</c> e <c>ConsultaCar__SegredoCopiaCar</c>), nunca no appsettings. Com as duas, cada
+    /// pedido vai assinado (<see cref="AssinaturaS3"/>); sem elas, o pedido vai sem assinatura (bucket público).
+    /// </summary>
+    public string? ChaveCopiaCar { get; init; }
+    public string? SegredoCopiaCar { get; init; }
+    /// <summary>A região do bucket da cópia (entra na assinatura).</summary>
+    public string RegiaoCopiaCar { get; init; } = "sa-east-1";
+    /// <summary>Se os pedidos à cópia vão assinados (a chave e o segredo estão configurados).</summary>
+    public bool CopiaCarPrivada => !string.IsNullOrWhiteSpace(ChaveCopiaCar) && !string.IsNullOrWhiteSpace(SegredoCopiaCar);
     /// <summary>Um arquivo de município tem de poucos KB a alguns MB.</summary>
     public int SegundosCopiaCar { get; init; } = 20;
     public string UrlInpe { get; init; } = "https://terrabrasilis.dpi.inpe.br/geoserver/ows";

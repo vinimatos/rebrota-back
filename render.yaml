@@ -62,6 +62,15 @@ services:
       # O gratuito dorme depois de 15 minutos parado e leva perto de um minuto para acordar (teto do cliente: 60 s)
       - key: ConsultaCar__SegundosRecortes
         value: "55"
+      # Plano B da busca do imóvel: a cópia dos perímetros do CAR por município (pipeline/gerar_copia_car.py), num
+      # bucket privado. O endereço (ex.: https://NOME-DO-BUCKET.s3.sa-east-1.amazonaws.com) e uma chave do bucket (a API
+      # só lê; use outra chave, não a de quem envia). Sem o endereço, não há plano B.
+      - key: ConsultaCar__UrlCopiaCar
+        sync: false
+      - key: ConsultaCar__ChaveCopiaCar
+        sync: false
+      - key: ConsultaCar__SegredoCopiaCar
+        sync: false
 
   # Serviço de recortes (pipeline/servico_recortes.py): lê por janela o DEM Copernicus (AWS, público) e os COG do
   # MapBiomas exportados por pipeline/exportar_mapbiomas.py. Web Service gratuito (o Private Service é pago): fica

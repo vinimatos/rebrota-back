@@ -1,11 +1,11 @@
 """
 Cópia dos perímetros do CAR em arquivos, um por município: o plano B da busca do imóvel quando o serviço de mapas do CAR
-(consulta.car.gov.br/geoserver) não responde. Nada vai para o banco.
+(consulta.car.gov.br/geoserver) não responde. Nada vai para o banco; os arquivos ficam num bucket privado.
 
 Entrada: os GeoPackage oficiais de "Perímetros dos Imóveis" (consulta.car.gov.br/geoservices, um por UF, baixados à mão:
 o site pede o "Não sou um robô"), com nomes como BA_AREA_IMOVEL.gpkg, todos numa pasta.
 
-Saída (na pasta de saída, pronta para subir ao bucket):
+Saída (na pasta de saída, pronta para subir ao bucket privado):
   {UF}/{ibge}.geojson.gz   os imóveis do município (FeatureCollection, EPSG:4674, coordenadas com 6 casas, ~10 cm),
                            com os mesmos nomes de campo do serviço de mapas (o leitor da API é o mesmo) e o "bbox" de
                            cada imóvel (a busca pelo GPS filtra por ele antes de abrir o desenho)
@@ -22,8 +22,9 @@ Uso:
   python gerar_copia_car.py ~/Downloads/car-2026-12 --base-em 2026-12-13 --enviar s3://rebrota-car
 
 --base-em: a "Última atualização" que o site mostra na linha do tema (vai para o versao.json).
---enviar: depois de gerar, sobe a pasta com o AWS CLI (aws s3 sync --delete, objetos públicos para leitura). A chave de
-escrita fica nas variáveis AWS_ACCESS_KEY_ID e AWS_SECRET_ACCESS_KEY de quem roda (nunca no repositório). Para o bucket do
+--enviar: depois de gerar, sobe a pasta com o AWS CLI (aws s3 sync --delete, objetos privados). O bucket é privado: só a
+API lê, com a chave dela (ConsultaCar__ChaveCopiaCar e ConsultaCar__SegredoCopiaCar no servidor). A chave de quem envia fica
+no "aws configure" ou nas variáveis AWS_ACCESS_KEY_ID e AWS_SECRET_ACCESS_KEY (nunca no repositório). Para o bucket do
 Lightsail, informe também --endpoint se ele não for o padrão da região.
 
 Saída: 0 tudo gerado (e enviado); 2 erro nos argumentos, arquivo que não é o esperado ou falha no envio.
@@ -210,7 +211,7 @@ def gerar(entrada: Path, saida: Path, base_em: str) -> dict:
 
 
 def enviar(saida: Path, destino: str, endpoint: str | None) -> None:
-    comando = ["aws", "s3", "sync", str(saida), destino, "--delete", "--acl", "public-read", "--only-show-errors"]
+    comando = ["aws", "s3", "sync", str(saida), destino, "--delete", "--acl", "private", "--only-show-errors"]
     if endpoint:
         comando += ["--endpoint-url", endpoint]
     print("Enviando:", " ".join(comando), flush=True)

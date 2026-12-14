@@ -11,9 +11,10 @@ namespace Rebrota.Core.Servicos;
 
 /// <summary>
 /// A cópia dos perímetros do CAR em arquivos, um por município (gerada por <c>pipeline/gerar_copia_car.py</c> a partir dos
-/// GeoPackage oficiais e guardada num bucket público): <c>{UF}/{ibge}.geojson.gz</c>, com os nomes de campo do serviço de
-/// mapas, e <c>{UF}/municipios.json</c> com o retângulo de cada município. Só é usada quando o serviço de mapas não responde
-/// (<see cref="SicarComCopia"/>). Os arquivos baixados ficam na memória por algumas horas, compactados.
+/// GeoPackage oficiais e guardada num bucket privado, lido com a chave da API: <see cref="AssinaturaS3"/>):
+/// <c>{UF}/{ibge}.geojson.gz</c>, com os nomes de campo do serviço de mapas, e <c>{UF}/municipios.json</c> com o retângulo de
+/// cada município. Só é usada quando o serviço de mapas não responde (<see cref="SicarComCopia"/>). Os arquivos baixados ficam
+/// na memória por algumas horas, compactados.
 /// </summary>
 public sealed class CopiaCar(HttpClient http, ConfiguracaoConsultaCar configuracao)
 {
@@ -75,11 +76,16 @@ public sealed class CopiaCar(HttpClient http, ConfiguracaoConsultaCar configurac
             limite.CancelAfter(TimeSpan.FromSeconds(configuracao.SegundosCopiaCar));
             try
             {
-                using var resposta = await http.GetAsync(url, HttpCompletionOption.ResponseContentRead, limite.Token);
-                // O bucket responde 403 (e não 404) para o arquivo que não existe quando a lista não é pública
+                using var pedido = new HttpRequestMessage(HttpMethod.Get, url);
+                if (configuracao.CopiaCarPrivada)
+                    AssinaturaS3.Assinar(pedido, configuracao.ChaveCopiaCar!, configuracao.SegredoCopiaCar!, configuracao.RegiaoCopiaCar,
+                        DateTimeOffset.UtcNow);
+                using var resposta = await http.SendAsync(pedido, HttpCompletionOption.ResponseContentRead, limite.Token);
+                // O bucket responde 404 para o arquivo que não existe (ou 403, se quem pede não pode listar): a cópia não tem
                 if (resposta.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
                 {
-                    Guardar(url, null);
+                    // 403 com a chave configurada pode ser chave errada ou vencida: não guarda, para valer assim que for trocada
+                    if (resposta.StatusCode == HttpStatusCode.NotFound || !configuracao.CopiaCarPrivada) Guardar(url, null);
                     return null;
                 }
                 if (!resposta.IsSuccessStatusCode) return null;

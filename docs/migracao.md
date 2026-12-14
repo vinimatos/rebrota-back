@@ -199,7 +199,7 @@ usava para as camadas temáticas). O cliente do SICAR passou a usá-lo:
 ### Plano B: cópia dos perímetros em arquivos (13/12/2026)
 
 Para a busca do imóvel não depender só do serviço de mapas, há uma cópia dos perímetros do CAR **fora do banco**: um
-arquivo compactado por município num bucket público (Lightsail, São Paulo), gerado pelo `pipeline/gerar_copia_car.py` a
+arquivo compactado por município num bucket privado (Lightsail, São Paulo), gerado pelo `pipeline/gerar_copia_car.py` a
 partir dos GeoPackage oficiais de "Perímetros dos Imóveis" (`consulta.car.gov.br/geoservices`, baixados à mão uma vez
 por mês: o site pede captcha, e não se automatiza isso). Começa pelos 9 estados do Nordeste.
 
@@ -214,7 +214,13 @@ a frase de sempre.
 - Se a cópia não tem a UF, o município ou o imóvel, vale a falha do serviço de mapas (a frase de sempre): a cópia pode
   ser mais velha que um CAR novo, então não diz "não achado".
 - Os arquivos baixados ficam na memória da API por 6 horas (até 40, compactados).
-- Configuração: `ConsultaCar__UrlCopiaCar` (o endereço público do bucket). Vazio: sem plano B, como antes.
+- Configuração: `ConsultaCar__UrlCopiaCar` (o endereço do bucket). Vazio: sem plano B, como antes.
+- **Bucket privado (14/12/2026):** só a API lê. Com `ConsultaCar__ChaveCopiaCar` e `ConsultaCar__SegredoCopiaCar` (uma
+  chave do bucket, por variável de ambiente), cada pedido vai assinado com a Signature Version 4 da AWS
+  (`AssinaturaS3`, sem o SDK; conferida com o exemplo "GET Object" da documentação da AWS); a região fica em
+  `ConsultaCar__RegiaoCopiaCar` (padrão `sa-east-1`). O script envia os arquivos como privados, e o bucket fica em
+  "All objects are private". Sem a chave, o bucket responde 403 e vale a falha do serviço de mapas. Um 403 com a chave
+  configurada não fica guardado, para voltar a valer assim que a chave for corrigida.
 
 ## Rotinas em segundo plano (todas em `Jobs/`, ligadas em produção pelo `render.yaml`)
 
