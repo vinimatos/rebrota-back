@@ -320,6 +320,21 @@ public static class LeitorAlerta
         }
     }
 
+    /// <summary>A mensagem do primeiro erro da resposta GraphQL (ex.: e-mail e senha recusados), curta; nula sem erro.</summary>
+    public static string? Erro(string json)
+    {
+        try
+        {
+            return JsonNode.Parse(json)?["errors"] is JsonArray { Count: > 0 } erros && erros[0] is JsonObject e
+                ? LeitorIbama.Limitar(LeitorSicar.Texto(e, "message"), 120)
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     public static LeituraAlertas Ler(string json)
     {
         JsonNode? raiz;
