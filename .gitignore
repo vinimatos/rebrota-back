@@ -13,6 +13,9 @@ artefatos/
 __pycache__/
 *.pyc
 pipeline/resultado/
+# Cópia do CAR gerada localmente (vai para o bucket, nunca para o repositório)
+pipeline/copia-car/
+copia-car/
 
 # Segredos locais (copie do appsettings.Development.exemplo.json)
 .env

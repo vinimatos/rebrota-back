@@ -251,7 +251,10 @@ public static class DependencyInjectionConfig
     /// </summary>
     public static IServiceCollection AddConsultaCar(this IServiceCollection services)
     {
-        services.AddHttpClient<IClienteSicar, ClienteSicar>(ClienteDasFontes).ConfigurePrimaryHttpMessageHandler(ClienteSicar.Manipulador);
+        // O SICAR com o plano B: a cópia por município no bucket, só quando o serviço de mapas do CAR não responde
+        services.AddHttpClient<ClienteSicar>(ClienteDasFontes).ConfigurePrimaryHttpMessageHandler(ClienteSicar.Manipulador);
+        services.AddHttpClient<CopiaCar>(ClienteDasFontes);
+        services.AddScoped<IClienteSicar, SicarComCopia>();
         services.AddHttpClient<IClienteInpe, ClienteInpe>(ClienteDasFontes);
         services.AddHttpClient<IClienteIbama, ClienteIbama>(ClienteDasFontes);
         services.AddHttpClient<IClienteQueimadas, ClienteQueimadas>(ClienteDasFontes);

@@ -7,7 +7,8 @@ using Rebrota.Core.Dominio;
 namespace Rebrota.Core.Servicos;
 
 /// <summary>
-/// Lê a resposta do WFS do SICAR (GeoServer do CAR, camada <c>sicar:sicar_imoveis_{uf}</c>, GeoJSON em EPSG:4674).
+/// Lê a resposta do WFS do SICAR (GeoJSON em EPSG:4674): o da consulta pública (camadas <c>mv_iru</c>, <c>mv_ast</c> e
+/// <c>mv_pct</c>) e o antigo (<c>sicar:sicar_imoveis_{uf}</c>), que dão nomes diferentes aos mesmos campos.
 /// O serviço não tem documentação oficial: resposta fora do formato vira "fora do ar" com o motivo, nunca erro na tela.
 /// </summary>
 public static partial class LeitorSicar
@@ -57,17 +58,18 @@ public static partial class LeitorSicar
     [System.Text.RegularExpressions.GeneratedRegex("^[A-Z]{2}-[0-9]{7}-[0-9A-F]{32}$")]
     private static partial System.Text.RegularExpressions.Regex CodigoValido();
 
+    /// <summary>Cada campo pelo nome da consulta pública ou pelo do WFS antigo (o primeiro que vier).</summary>
     private static ImovelSicar Imovel(string codigo, JsonObject p, JsonObject geometria) => new(
         codigo,
         Texto(p, "status_imovel"),
-        Texto(p, "condicao"),
-        Decimal(p, "area"),
+        Texto(p, "situacao_analise") ?? Texto(p, "condicao"),
+        Decimal(p, "nu_area_imovel") ?? Decimal(p, "area"),
         Texto(p, "municipio"),
-        Decimal(p, "cod_municipio_ibge") is { } ibge && ibge is >= 1_000_000 and <= 9_999_999 ? (int)ibge : null,
-        Decimal(p, "m_fiscal"),
+        (Decimal(p, "idt_municipio") ?? Decimal(p, "cod_municipio_ibge")) is { } ibge && ibge is >= 1_000_000 and <= 9_999_999 ? (int)ibge : null,
+        Decimal(p, "modulos_rurais") ?? Decimal(p, "m_fiscal"),
         Texto(p, "tipo_imovel"),
         Instante(p, "dat_criacao"),
-        Instante(p, "data_atualizacao"),
+        Instante(p, "dat_atualizacao") ?? Instante(p, "data_atualizacao"),
         geometria.ToJsonString(),
         p.ToJsonString());
 

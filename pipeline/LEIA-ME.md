@@ -357,6 +357,31 @@ zip no navegador (`https://dadosabertos.anm.gov.br/SIGMINE/PROCESSOS_MINERARIOS/
 `python carregar_sigmine.py BA --arquivo BA.zip`. Uma carga com menos da metade dos processos da atual é recusada
 (download cortado); `--forcar` aceita.
 
+### 4. Cópia dos perímetros do CAR (`gerar_copia_car.py`, uma vez por mês)
+
+O plano B da busca do imóvel (cadastro e consulta, pelo número e pelo GPS): se o serviço de mapas do CAR não responder,
+a API procura nesta cópia. Nada vai para o banco: um arquivo por município num bucket público (o CAR é dado público).
+
+1. Em `consulta.car.gov.br/geoservices`, Nordeste, cada estado, linha **"Perímetros dos Imóveis"**, botão **GPKG** (o
+   site pede o "Não sou um robô": é à mão). Anote a "Última atualização" da linha. Os arquivos chegam como
+   `BA_AREA_IMOVEL.gpkg`; ponha todos numa pasta (ex.: `~/Downloads/car-2026-12`).
+2. Gere e envie (a chave de escrita do bucket só nas variáveis de quem roda; a API não precisa dela):
+
+```bash
+pip install -r requirements-copia-car.txt
+python gerar_copia_car.py ~/Downloads/car-2026-12 --base-em 2026-12-13                 # gera em ./copia-car e resume
+export AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=...
+python gerar_copia_car.py ~/Downloads/car-2026-12 --base-em 2026-12-13 --enviar s3://NOME-DO-BUCKET
+```
+
+3. Na API, o endereço público do bucket em `ConsultaCar__UrlCopiaCar` (ex.: `https://NOME-DO-BUCKET.s3.sa-east-1.amazonaws.com`).
+
+Saída: `{UF}/{ibge}.geojson.gz` (os imóveis do município, com os nomes de campo do serviço de mapas e o retângulo de cada
+um), `{UF}/municipios.json` (o retângulo de cada município, para a busca pelo GPS) e `versao.json` (a data da base de cada
+UF). A UF e o município saem do código do CAR. Coordenadas com 6 casas (~10 cm). Medido com 100 mil imóveis: 17 s e
+23 MB; a Bahia (1,34 milhão) leva uns 4 minutos. O envio usa o AWS CLI (`aws s3 sync --delete`, objetos públicos para
+leitura). Teste: `python -m unittest test_gerar_copia_car -v`.
+
 ## Municípios para a ida à fazenda (`gerar_municipios.py`)
 
 A ida à fazenda (Gastos e manutenção) guarda de onde o produtor sai. A tabela `municipio` (migration 0077) nasce vazia;
