@@ -118,6 +118,62 @@ public class CopiaCarTestes
     }
 
     [Fact]
+    public void Assinatura_IgualAoExemploDaDocumentacaoDaAws()
+    {
+        // Exemplo "GET Object" da documentação da Signature Version 4 do S3 (chave e segredo de exemplo da AWS)
+        using var pedido = new HttpRequestMessage(HttpMethod.Get, "https://examplebucket.s3.amazonaws.com/test.txt");
+        pedido.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 9);
+        AssinaturaS3.Assinar(pedido, "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "us-east-1",
+            new DateTimeOffset(2013, 5, 24, 0, 0, 0, TimeSpan.Zero));
+        Assert.Equal("AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request,"
+            + "SignedHeaders=host;range;x-amz-content-sha256;x-amz-date,"
+            + "Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41",
+            Assert.Single(pedido.Headers.GetValues("Authorization")));
+        Assert.Equal("20130524T000000Z", Assert.Single(pedido.Headers.GetValues("x-amz-date")));
+        Assert.Equal(AssinaturaS3.CorpoVazio, Assert.Single(pedido.Headers.GetValues("x-amz-content-sha256")));
+    }
+
+    [Fact]
+    public async Task BucketPrivado_ComAChave_PedidoAssinado_SemAChave_NaoAcha()
+    {
+        // O bucket privado só entrega para quem assina; sem a assinatura responde 403
+        var autorizacoes = new List<string?>();
+        var bucket = new Servidor(u => null);
+        var privado = new Servidor(u =>
+        {
+            return u.AbsolutePath.EndsWith("/BA/2905800.geojson.gz", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(ArquivoDeCamamu()) }
+                : null;
+        });
+        var comChave = new ConfiguracaoConsultaCar
+        {
+            UrlCopiaCar = "https://copia-f.s3.sa-east-1.amazonaws.com", ChaveCopiaCar = "AKIAEXEMPLO", SegredoCopiaCar = "segredo-de-teste",
+        };
+        var registra = new Registra(privado, autorizacoes);
+        Assert.NotNull(await new CopiaCar(new HttpClient(registra), comChave).BuscarAsync(Codigo));
+        var autorizacao = Assert.Single(autorizacoes);
+        Assert.StartsWith("AWS4-HMAC-SHA256 Credential=AKIAEXEMPLO/", autorizacao, StringComparison.Ordinal);
+        Assert.Contains("/sa-east-1/s3/aws4_request,SignedHeaders=host;x-amz-content-sha256;x-amz-date,Signature=", autorizacao, StringComparison.Ordinal);
+
+        // Sem a chave (ou só com metade dela), o pedido vai sem assinatura
+        autorizacoes.Clear();
+        var semSegredo = new ConfiguracaoConsultaCar { UrlCopiaCar = "https://copia-g.s3.sa-east-1.amazonaws.com", ChaveCopiaCar = "AKIAEXEMPLO" };
+        Assert.False(semSegredo.CopiaCarPrivada);
+        await new CopiaCar(new HttpClient(new Registra(bucket, autorizacoes)), semSegredo).BuscarAsync(Codigo);
+        Assert.Equal([null], autorizacoes);
+    }
+
+    /// <summary>Guarda o cabeçalho Authorization de cada pedido e passa adiante.</summary>
+    private sealed class Registra(HttpMessageHandler proximo, List<string?> autorizacoes) : DelegatingHandler(proximo)
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            autorizacoes.Add(request.Headers.TryGetValues("Authorization", out var v) ? v.Single() : null);
+            return base.SendAsync(request, cancellationToken);
+        }
+    }
+
+    [Fact]
     public async Task SicarFora_PeloGps_SoOsMunicipiosEImoveisQueTocamORetangulo()
     {
         var (sicar, servidor) = Montar("copia-e", HttpStatusCode.BadGateway);
