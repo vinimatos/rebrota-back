@@ -140,6 +140,7 @@
     "quantoPeloLote": "Quanto o lote todo come por dia",
     "pesoDoSaco": "Peso de cada saco",
     "conversao": "Dá {kg} por animal por dia, para {animais}.",
+    "unidadeSacos": "sacos",
     "erroQuantidadeLote": "Informe quanto o lote todo come por dia, ex.: 1 saco ou 30 kg.",
     "erroKgSaco": "Informe quantos kg tem cada saco, ex.: 30.",
     "erroLoteSemAnimais": "O lote está sem animais: informe quanto cada animal come.",
