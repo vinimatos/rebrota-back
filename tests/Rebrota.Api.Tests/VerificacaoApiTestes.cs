@@ -84,6 +84,7 @@ public sealed class VerificacaoApiTestes(ApiDeTeste api)
         Assert.Equal($"{email[..2]}***@teste.com", etapa.GetProperty("email").GetString());
         Assert.True(etapa.GetProperty("podeSeguirSemCodigo").GetBoolean());
         Assert.Equal(10, etapa.GetProperty("diasAparelho").GetInt32());
+        Assert.True(etapa.GetProperty("podeLembrarAparelho").GetBoolean());
         Assert.True(etapa.GetProperty("segundosParaReenviar").GetInt32() > 0);
         Assert.DoesNotContain(email, etapa.GetProperty("mensagem").GetString(), StringComparison.Ordinal);
         var codigo = api.Email.UltimoCodigo(email);
@@ -164,6 +165,8 @@ public sealed class VerificacaoApiTestes(ApiDeTeste api)
         var (_, login, email) = await ComEmailAsync(Perfil.Admin, suporte: true, confirmado: true);
         var cliente = Cliente();
         var entrada = await EntrarAsync(cliente, login);
+        // A tela nem oferece "não pedir neste aparelho"
+        Assert.False(entrada.GetProperty("verificacao").GetProperty("podeLembrarAparelho").GetBoolean());
         var certo = await VerificarAsync(cliente, Token(entrada), api.Email.UltimoCodigo(email), lembrarAparelho: true);
         Assert.Equal(HttpStatusCode.OK, certo.StatusCode);
         Assert.Equal(JsonValueKind.Null, (await CorpoAsync(certo)).GetProperty("data").GetProperty("tokenAparelho").ValueKind);

@@ -30,7 +30,8 @@ public sealed record SessaoDto(
 /// A etapa do código, quando a entrada pede (quem tem e-mail, fora de um aparelho lembrado). <see cref="TokenVerificacao"/>
 /// vai para <c>/auth/verificar</c> e <c>/auth/reenviar</c> (vale 10 minutos); <see cref="Email"/> já vem mascarado.
 /// <see cref="PodeSeguirSemCodigo"/>: o e-mail ainda não foi confirmado (pode estar errado), então dá para entrar sem o
-/// código e corrigir em Minha conta.
+/// código e corrigir em Minha conta. <see cref="PodeLembrarAparelho"/>: falso para o suporte, que sempre recebe o código
+/// (o front não oferece "não pedir neste aparelho").
 /// </summary>
 public sealed record VerificacaoDto(
     string TokenVerificacao,
@@ -39,7 +40,8 @@ public sealed record VerificacaoDto(
     int SegundosParaReenviar,
     bool PodeSeguirSemCodigo,
     int DiasAparelho,
-    int MinutosCodigo);
+    int MinutosCodigo,
+    bool PodeLembrarAparelho = true);
 
 /// <summary>
 /// Resposta de <c>/auth/entrar</c> e <c>/auth/verificar</c>: a sessão, ou a etapa do código (<see cref="Verificacao"/>)

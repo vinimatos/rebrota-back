@@ -107,7 +107,8 @@ public sealed partial class VerificacaoEmDuasEtapas(IOptions<ConfiguracaoVerific
 
     public VerificacaoDto Montar(Usuario usuario, string mensagem, int segundosParaReenviar) =>
         new(EmitirToken(usuario), ModelosDeEmail.Mascarar(usuario.Email!), mensagem, segundosParaReenviar,
-            PodeSeguirSemCodigo: usuario.EmailConfirmadoEm is null, _config.AparelhoConfiavelDias, _config.MinutosCodigo);
+            PodeSeguirSemCodigo: usuario.EmailConfirmadoEm is null, _config.AparelhoConfiavelDias, _config.MinutosCodigo,
+            PodeLembrarAparelho: !usuario.Suporte);
 
     /// <summary>
     /// Manda um código novo, respeitando o intervalo e o limite. Devolve também em quantos segundos dá para pedir outro.
