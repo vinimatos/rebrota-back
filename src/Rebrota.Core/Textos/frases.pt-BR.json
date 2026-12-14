@@ -3926,6 +3926,7 @@
     "conviteRevogado": "Este convite foi cancelado. Peça um novo a quem convidou você.",
     "conviteOutroEmail": "Este convite é para outro e-mail. Use o e-mail em que você recebeu o convite.",
     "conviteMuitos": "Muitos códigos de convite tentados daqui agora há pouco. Espere um pouco e tente de novo.",
+    "falhou": "Algo deu errado do nosso lado e não deu para continuar. Tente de novo em alguns minutos.",
     "criadoTexto": "Pronto! Entre com o e-mail {login} e a senha que você escolheu e cadastre a sua fazenda pelo número do CAR.",
     "criadoSemLogin": "Pronto! Entre com o seu e-mail e a senha que você escolheu e cadastre a sua fazenda pelo número do CAR.",
     "criadoEntrar": "Entrar agora",

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Rebrota.Api.Infrastructure;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
 using Rebrota.Core.Servicos;
@@ -189,7 +190,8 @@ public sealed class ConsultaApiTestes(ApiDeTeste api)
         var (dono, _) = await api.PessoaAsync();
         var (fazenda, _, _) = await api.FazendaAsync(dono);
         var (agente, login) = await api.PessoaAsync(Perfil.Credito);
-        var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
+        // O "hoje" da Bahia, como o banco confere o aceite: das 21h às 24h na Bahia o dia em UTC já é o seguinte
+        var hoje = api.Services.GetRequiredService<Relogio>().Hoje;
         var autorizacao = await new RepositorioAutorizacaoDados(api.Fabrica).AutorizarAsync(dono, fazenda, agente, ServicoAutorizacaoDados.PartesPadrao,
             ServicoAutorizacaoDados.ValidaAte(hoje), Guid.NewGuid());
         var cliente = await api.EntrarAsync(login);
