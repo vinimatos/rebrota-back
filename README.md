@@ -87,6 +87,16 @@ Nada disso vai para o `appsettings*.json` do repositório.
 execução. Em produção a API roda as rotinas em segundo plano (`Rotinas__Ligadas=true` no blueprint); antes de
 sincronizar o blueprint pela primeira vez, suspenda os serviços do protótipo (ordem em `docs/migracao.md`, "Virada").
 
+No servidor próprio (Docker atrás do proxy, `--env-file ~/rebrota.env`), publique a partir da sua máquina:
+
+```bash
+REBROTA_SERVIDOR=ubuntu@<ip-do-servidor> ./deploy.sh
+```
+
+O script compila a imagem localmente (o servidor, com 412 MB de RAM, não aguenta o `dotnet publish`), envia por SSH,
+troca o container e espera o `/saude/banco`. A versão que estava no ar fica como `rebrota-api:anterior`; se a nova não
+responder, o script mostra o log e o comando para voltar. Precisa de acesso SSH por chave ao servidor.
+
 ## Pipeline do satélite
 
 Ver `pipeline/LEIA-ME.md` e o contrato com o job em `docs/prototipo/README-do-prototipo.md` ("Contrato com o job
