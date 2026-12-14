@@ -53,6 +53,7 @@ public sealed class Frases
     public FrasesVerminose Verminose { get; init; } = new();
     public FrasesPrevisaoPasto PrevisaoPasto { get; init; } = new();
     public FrasesRelatorioSeca RelatorioSeca { get; init; } = new();
+    public FrasesRelatorioGastos RelatorioGastos { get; init; } = new();
     public FrasesChanceDeFaltar ChanceDeFaltar { get; init; } = new();
     public FrasesSecaLonga SecaLonga { get; init; } = new();
     public FrasesMudou Mudou { get; init; } = new();
@@ -1634,6 +1635,53 @@ public sealed class FrasesPrevisaoPasto
     public string PertoDoNormal { get; init; } = "";
     public string TendeMaisVerde { get; init; } = "";
     public string MaisVerde { get; init; } = "";
+}
+
+/// <summary>O relatório de gastos do ano em PDF e os destaques da tela do relatório.</summary>
+public sealed class FrasesRelatorioGastos
+{
+    public string Titulo { get; init; } = "";
+    public string TituloAno { get; init; } = "";
+    public string PeriodoAnoTodo { get; init; } = "";
+    public string PeriodoAteHoje { get; init; } = "";
+    public string FeitoEm { get; init; } = "";
+    public string Pagina { get; init; } = "";
+    public string Rodape { get; init; } = "";
+    public string TotalAteAgora { get; init; } = "";
+    public string TotalDoAno { get; init; } = "";
+    public string Fixos { get; init; } = "";
+    public string Despesas { get; init; } = "";
+    public string Racao { get; init; } = "";
+    public string RacaoCurto { get; init; } = "";
+    public string Destaques { get; init; } = "";
+    public string PorMes { get; init; } = "";
+    public string MesAMes { get; init; } = "";
+    public string Mes { get; init; } = "";
+    public string Total { get; init; } = "";
+    public string PorTipo { get; init; } = "";
+    public string ParteDoTotal { get; init; } = "";
+    public string PorLote { get; init; } = "";
+    public string ComoFunciona { get; init; } = "";
+    public string SemGastos { get; init; } = "";
+    public string NadaNoMes { get; init; } = "";
+    public string MaiorMes { get; init; } = "";
+    public string Media { get; init; } = "";
+    public string MaiorParte { get; init; } = "";
+    public string MaiorTipo { get; init; } = "";
+    public string ComparaMais { get; init; } = "";
+    public string ComparaMenos { get; init; } = "";
+    public string ComparaIgual { get; init; } = "";
+    public string MenosDeUm { get; init; } = "";
+    public string ParteFixos { get; init; } = "";
+    public string ParteDespesas { get; init; } = "";
+    public string ParteRacao { get; init; } = "";
+    public string ParteIdas { get; init; } = "";
+    public string BaixarPdf { get; init; } = "";
+    public string BaixarPdfAjuda { get; init; } = "";
+    public string ErroPdf { get; init; } = "";
+    public string Planilha { get; init; } = "";
+    public string ErroPlanilha { get; init; } = "";
+    public string ConfiraInternet { get; init; } = "";
 }
 
 /// <summary>Relatório de seca para crédito e seguro (tela para imprimir). Ver <see cref="ServicoRelatorioSeca"/>.</summary>

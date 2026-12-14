@@ -92,6 +92,11 @@ public sealed record CaminhosDto(bool SoLeitura, IReadOnlyList<Trajeto> Caminhos
 /// <summary>Um mês do relatório, com o nome.</summary>
 public sealed record MesDoRelatorioFinanceiroDto(string Nome, MesFinanceiro Numeros, decimal Total);
 
-/// <summary>O relatório financeiro do ano: os anos com gasto, o ano, mês a mês, os totais, por tipo, as despesas de cada lote e o link da planilha.</summary>
+/// <summary>
+/// O relatório financeiro do ano: os anos com gasto, o ano, mês a mês, os totais, por tipo, as despesas de cada lote, o
+/// que se destaca (frases prontas, com a comparação com o mesmo período do ano anterior), o link do relatório em PDF e o
+/// da planilha.
+/// </summary>
 public sealed record RelatorioFinanceiroDto(IReadOnlyList<int> Anos, int Ano, IReadOnlyList<MesDoRelatorioFinanceiroDto> Meses, decimal Fixos, decimal Despesas,
-    decimal Racao, decimal Deslocamento, decimal Km, decimal Total, IReadOnlyList<GastoPorTipo> PorTipo, IReadOnlyList<GastoDoLote> PorLote, string LinkPlanilha);
+    decimal Racao, decimal Deslocamento, decimal Km, decimal Total, IReadOnlyList<GastoPorTipo> PorTipo, IReadOnlyList<GastoDoLote> PorLote, string LinkPlanilha,
+    IReadOnlyList<string> Destaques, string LinkPdf);

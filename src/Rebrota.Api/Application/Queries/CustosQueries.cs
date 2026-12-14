@@ -31,3 +31,6 @@ public sealed record RelatorioFinanceiroQuery(int? Ano) : IRequest<BaseResult<Re
 
 /// <summary>A planilha do relatório financeiro do ano (ponto e vírgula, vírgula decimal, UTF-8 com BOM).</summary>
 public sealed record PlanilhaFinanceiraQuery(int? Ano) : IRequest<BaseResult<ArquivoDto>>;
+
+/// <summary>O relatório financeiro do ano em PDF, com a marca do Rebrota (para guardar, imprimir ou mandar).</summary>
+public sealed record PdfFinanceiroQuery(int? Ano) : IRequest<BaseResult<ArquivoDto>>;

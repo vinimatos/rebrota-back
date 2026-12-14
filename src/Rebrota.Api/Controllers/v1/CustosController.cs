@@ -174,6 +174,12 @@ public sealed class CustosController(IMediator mediator) : RebrotaControllerBase
     public Task<IActionResult> Planilha(Guid fazendaId, [FromQuery] int? ano, CancellationToken cancelamento) =>
         Arquivo(new PlanilhaFinanceiraQuery(ano), cancelamento);
 
+    /// <summary>O relatório do ano em PDF, com a marca do Rebrota: totais, destaques, gráfico, mês a mês, por tipo e por lote.</summary>
+    [HttpGet("relatorio/pdf")]
+    [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true, Dinheiro = true)]
+    public Task<IActionResult> Pdf(Guid fazendaId, [FromQuery] int? ano, CancellationToken cancelamento) =>
+        Arquivo(new PdfFinanceiroQuery(ano), cancelamento, guardar: false);
+
     private static DespesaCommand Despesa(long? despesa, DespesaRequest c) => new(despesa, c.Categoria, c.Descricao, c.Valor, c.Data, c.Lote, c.Engorda, c.Obra,
         c.Dias, c.ValorDiaria, c.Estrutura, c.OutroGasto, c.Parecida, c.EscolhaCompra, c.Envio, despesa is null ? null : c.Versao);
 
