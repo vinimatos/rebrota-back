@@ -271,32 +271,63 @@ public sealed class CaminhosQueryHandler(ContextoDaFazenda contexto, Repositorio
 
 /// <summary>
 /// O relatório financeiro do ano (porta de <c>Custos/Relatorio</c>): custos fixos, despesas, ração comprada e idas à
-/// fazenda, mês a mês, por tipo e as despesas de cada lote, e a planilha para baixar. Só soma o que está lançado.
+/// fazenda, mês a mês, por tipo e as despesas de cada lote, o que se destaca (com o mesmo período do ano anterior), o
+/// relatório em PDF e a planilha para baixar. Só soma o que está lançado.
 /// </summary>
-public sealed class RelatorioFinanceiroQueryHandlers(ContextoDaFazenda contexto, RelatoriosDaFazenda relatorios, Relogio relogio) :
+public sealed class RelatorioFinanceiroQueryHandlers(ContextoDaFazenda contexto, RelatoriosDaFazenda relatorios, Frases frases, Relogio relogio) :
     IRequestHandler<RelatorioFinanceiroQuery, BaseResult<RelatorioFinanceiroDto>>,
-    IRequestHandler<PlanilhaFinanceiraQuery, BaseResult<ArquivoDto>>
+    IRequestHandler<PlanilhaFinanceiraQuery, BaseResult<ArquivoDto>>,
+    IRequestHandler<PdfFinanceiroQuery, BaseResult<ArquivoDto>>
 {
-    private async Task<(IReadOnlyList<int> Anos, RelatorioAnual Relatorio)> MontarAsync(int? ano, CancellationToken cancelamento)
+    private sealed record Montado(IReadOnlyList<int> Anos, RelatorioAnual Relatorio, IReadOnlyList<string> Destaques);
+
+    private async Task<Montado> MontarAsync(int? ano, CancellationToken cancelamento)
     {
         var hoje = relogio.Hoje;
         var (fixos, gastos, compras) = await relatorios.GastosAsync(contexto.Id, cancelamento);
         var anos = RelatorioFinanceiro.Anos(fixos, gastos, compras, hoje);
-        return (anos, RelatorioFinanceiro.Montar(ano is { } a && anos.Contains(a) ? a : hoje.Year, fixos, gastos, compras, hoje));
+        var relatorio = RelatorioFinanceiro.Montar(ano is { } a && anos.Contains(a) ? a : hoje.Year, fixos, gastos, compras, hoje);
+        var anterior = RelatorioFinanceiro.MesmoPeriodoDoAnoAnterior(relatorio.Ano, fixos, gastos, compras, hoje);
+        return new(anos, relatorio, RelatorioFinanceiro.Destaques(relatorio, anterior, frases.RelatorioGastos));
     }
 
     public async Task<BaseResult<RelatorioFinanceiroDto>> Handle(RelatorioFinanceiroQuery q, CancellationToken cancelamento)
     {
-        var (anos, r) = await MontarAsync(q.Ano, cancelamento);
+        var (anos, r, destaques) = await MontarAsync(q.Ano, cancelamento);
+        var rota = $"/api/v1/fazendas/{contexto.Id}/custos/relatorio";
         return BaseResult<RelatorioFinanceiroDto>.CreateSuccess(new(anos, r.Ano,
             [.. r.Meses.Select(m => new MesDoRelatorioFinanceiroDto(Datas.Maiuscula(Datas.NomeDoMes(m.Mes)), m, m.Total))], r.Fixos, r.Despesas, r.Racao,
-            r.Deslocamento, r.Km, r.Total, r.PorTipo, r.PorLote, $"/api/v1/fazendas/{contexto.Id}/custos/relatorio/planilha?ano={r.Ano}"));
+            r.Deslocamento, r.Km, r.Total, r.PorTipo, r.PorLote, $"{rota}/planilha?ano={r.Ano}", destaques, $"{rota}/pdf?ano={r.Ano}"));
+    }
+
+    /// <summary>O PDF com a marca do Rebrota; o nome do arquivo leva a fazenda e o ano ("gastos-fazenda-boa-vista-2026.pdf").</summary>
+    public async Task<BaseResult<ArquivoDto>> Handle(PdfFinanceiroQuery q, CancellationToken cancelamento)
+    {
+        var (_, r, destaques) = await MontarAsync(q.Ano, cancelamento);
+        var fazenda = contexto.Fazenda;
+        var lugar = string.Join(" - ", new[] { fazenda.Municipio, fazenda.Uf }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var tamanho = Formatos.TarefasEHectares(fazenda.TarefasNaTela, fazenda.AreaHa);
+        var pdf = PdfDoRelatorioFinanceiro.Gerar(r, destaques,
+            new CabecalhoDoRelatorio(fazenda.Nome, lugar.Length > 0 ? lugar : null, tamanho, relogio.Hoje, relogio.Agora.UtcDateTime),
+            frases.RelatorioGastos, frases.Custos);
+        return BaseResult<ArquivoDto>.CreateSuccess(new(pdf, "application/pdf",
+            $"gastos-{NomeDeArquivo(fazenda.Nome)}-{r.Ano.ToString(CultureInfo.InvariantCulture)}.pdf"));
+    }
+
+    /// <summary>"Fazenda Boa Vista" → "fazenda-boa-vista" (sem acento nem espaço, para qualquer aparelho abrir).</summary>
+    internal static string NomeDeArquivo(string nome)
+    {
+        var semAcento = new StringBuilder();
+        foreach (var c in nome.Normalize(NormalizationForm.FormD))
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) semAcento.Append(c);
+        var junto = System.Text.RegularExpressions.Regex.Replace(semAcento.ToString().ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+        return junto.Length == 0 ? "fazenda" : junto[..Math.Min(junto.Length, 60)].TrimEnd('-');
     }
 
     /// <summary>Ponto e vírgula, vírgula decimal, UTF-8 com BOM: abre certo no Excel em português.</summary>
     public async Task<BaseResult<ArquivoDto>> Handle(PlanilhaFinanceiraQuery q, CancellationToken cancelamento)
     {
-        var (_, r) = await MontarAsync(q.Ano, cancelamento);
+        var (_, r, _) = await MontarAsync(q.Ano, cancelamento);
         static string V(decimal v) => v.ToString("0.00", Numeros.PtBr);
         static string K(decimal v) => v.ToString("0.#", Numeros.PtBr);
         static string C(string texto) => texto.Contains(';') || texto.Contains('"') ? $"\"{texto.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : texto;

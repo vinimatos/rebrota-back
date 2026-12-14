@@ -127,6 +127,18 @@ public sealed class CustosApiTestes(ApiDeTeste api)
         Assert.Equal("text/csv", planilha.Content.Headers.ContentType?.MediaType);
         Assert.Contains("Total do ano", await planilha.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
+        // O relatório em PDF (com os destaques em frases): o arquivo novo a cada pedido, com a fazenda e o ano no nome
+        Assert.NotEmpty(relatorio.GetProperty("destaques").EnumerateArray());
+        var pdf = await cliente.GetAsync(relatorio.GetProperty("linkPdf").GetString());
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
+        Assert.True(pdf.Headers.CacheControl?.NoStore);
+        Assert.Matches(@"^gastos-.+-\d{4}\.pdf$", pdf.Content.Headers.ContentDisposition?.FileNameStar ?? pdf.Content.Headers.ContentDisposition?.FileName?.Trim('"'));
+        Assert.StartsWith("%PDF-", System.Text.Encoding.Latin1.GetString(await pdf.Content.ReadAsByteArrayAsync()), StringComparison.Ordinal);
+        // De outra pessoa: 404
+        var (_, outro) = await api.PessoaAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await (await api.EntrarAsync(outro)).GetAsync(relatorio.GetProperty("linkPdf").GetString())).StatusCode);
+
         var (_, suporte) = await api.PessoaAsync(Perfil.Admin, suporte: true);
         var doSuporte = await api.EntrarAsync(suporte);
         Assert.Equal(HttpStatusCode.OK, (await doSuporte.DeleteAsync($"{rota}/deslocamento/{c.Ida}")).StatusCode);
