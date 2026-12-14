@@ -13,14 +13,14 @@ namespace Rebrota.Api.Controllers.v1;
 [Route("api/v1/conta")]
 public sealed class ContaController(IMediator mediator) : RebrotaControllerBase(mediator)
 {
-    /// <summary>As preferências de quem entrou: tema escuro, avisos do app e o que cria.</summary>
+    /// <summary>As preferências de quem entrou: avisos do app e o que cria. O tema escuro fica no aparelho (front).</summary>
     [HttpGet]
     public Task<ActionResult<BaseResult<PreferenciasDto>>> Preferencias(CancellationToken cancelamento) => Responder(new PreferenciasQuery(), cancelamento);
 
     /// <summary>Salvar as preferências (valem em todos os aparelhos).</summary>
     [HttpPut("preferencias")]
     public Task<ActionResult<BaseResult<AvisoDto>>> SalvarPreferencias([FromBody] SalvarPreferenciasRequest corpo, CancellationToken cancelamento) =>
-        Responder(new SalvarPreferenciasCommand(corpo.TemaEscuro, corpo.Notificacoes, corpo.Cria), cancelamento);
+        Responder(new SalvarPreferenciasCommand(corpo.Notificacoes, corpo.Cria), cancelamento);
 
     /// <summary>
     /// Trocar o e-mail da conta (vazio: tirar), com a senha atual. O novo recebe o código no próximo acesso e o antigo,

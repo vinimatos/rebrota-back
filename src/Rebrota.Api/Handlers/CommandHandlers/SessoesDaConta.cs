@@ -10,7 +10,7 @@ namespace Rebrota.Api.Handlers.CommandHandlers;
 public sealed class SessoesDaConta(ServicoTokens tokens, RepositorioSessoesApi sessoes, Relogio relogio)
 {
     public static UsuarioDto Dto(Usuario usuario) => new(usuario.Id, usuario.Nome, usuario.Login, ServicoTokens.Papeis(usuario),
-        usuario.TrocarSenha, usuario.TemaEscuro, usuario.Notificacoes, PerguntarCria(usuario));
+        usuario.TrocarSenha, usuario.Notificacoes, PerguntarCria(usuario));
 
     /// <summary>Produtor que ainda não disse o que cria (conta de antes da pergunta): o front pergunta depois de entrar.</summary>
     public static bool PerguntarCria(Usuario usuario) => usuario.Perfil == Perfil.Produtor && usuario.Cria.Length == 0;

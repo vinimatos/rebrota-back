@@ -16,8 +16,6 @@ public sealed class Usuario
     public DateTimeOffset CriadoEm { get; init; }
     /// <summary>Responsável pela ferramenta: marcado só no banco, vê tudo e tem o painel de suporte.</summary>
     public bool Suporte { get; init; }
-    /// <summary>Preferência da tela "Minha conta": telas no tema escuro, em todos os aparelhos.</summary>
-    public bool TemaEscuro { get; init; }
     /// <summary>Preferência da tela "Minha conta": quer receber avisos do app no celular.</summary>
     public bool Notificacoes { get; init; }
     /// <summary>Acesso por convite: só o aprovado entra.</summary>

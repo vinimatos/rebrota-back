@@ -22,7 +22,7 @@ public sealed class ContaCommandHandlers(RepositorioUsuarios usuarios, Repositor
     public async Task<BaseResult<AvisoDto>> Handle(SalvarPreferenciasCommand request, CancellationToken cancellationToken)
     {
         if (await usuarios.ObterAsync(atual.Id, cancellationToken) is null) return BaseResult<AvisoDto>.CreateFailure("Entre de novo.", TipoErro.NaoAutenticado);
-        await usuarios.SalvarPreferenciasAsync(atual.Id, request.TemaEscuro, request.Notificacoes, cancellationToken);
+        await usuarios.SalvarPreferenciasAsync(atual.Id, request.Notificacoes, cancellationToken);
         await usuarios.SalvarCriaAsync(atual.Id, PedirAcessoCommandHandler.Criacoes(request.Cria), cancellationToken);
         return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto("Preferências salvas.", "Valem em todos os aparelhos em que você entrar."), "Preferências salvas.");
     }

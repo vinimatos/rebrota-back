@@ -11,7 +11,6 @@ public sealed record UsuarioDto(
     string Login,
     IReadOnlyList<string> Papeis,
     bool TrocarSenha,
-    bool TemaEscuro,
     bool Notificacoes,
     bool PerguntarCria);
 
@@ -53,11 +52,11 @@ public sealed record EntradaDto(SessaoDto? Sessao, VerificacaoDto? Verificacao, 
 public sealed record CriacaoParaMarcarDto(string Codigo, string Nome);
 
 /// <summary>
-/// Minha conta: as preferências gravadas no banco para valer em todos os aparelhos (tema escuro, avisos do app e o que
-/// cria: nada marcado mostra todos os modelos de protocolo e orientações no Manejo), e o e-mail da conta (nulo: entra só
-/// com a senha) com se já foi confirmado por um código.
+/// Minha conta: as preferências gravadas no banco para valer em todos os aparelhos (avisos do app e o que cria: nada
+/// marcado mostra todos os modelos de protocolo e orientações no Manejo), e o e-mail da conta (nulo: entra só com a
+/// senha) com se já foi confirmado por um código. O tema escuro não passa pela API: fica no aparelho (front).
 /// </summary>
-public sealed record PreferenciasDto(string Nome, string Login, bool TemaEscuro, bool Notificacoes, IReadOnlyList<string> Cria,
+public sealed record PreferenciasDto(string Nome, string Login, bool Notificacoes, IReadOnlyList<string> Cria,
     IReadOnlyList<CriacaoParaMarcarDto> Criacoes, string? Email = null, bool EmailConfirmado = false);
 
 /// <summary>O termo de uso e privacidade em vigor: a versão, o link para o texto e se a pessoa já aceitou.</summary>
