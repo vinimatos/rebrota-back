@@ -56,14 +56,13 @@ public sealed class CadastrarLoteCommandHandler(ContextoDaFazenda contexto, Repo
 }
 
 /// <summary>
-/// "Editar lote" (porta dos POST de <c>Gado/Editar</c>, com o apagar de vez de <c>Gado/Lote</c>): editar, encerrar e,
-/// só o suporte, apagar de vez.
+/// "Editar lote" (porta dos POST de <c>Gado/Editar</c>): editar e encerrar. Ninguém apaga um lote de vez pelo app, nem o
+/// suporte: o produtor encerra e o histórico fica.
 /// </summary>
-public sealed class EditarLoteCommandHandlers(ContextoDaFazenda contexto, ItensDaFazenda itens, RepositorioGado gado, IUsuarioAtual usuario,
+public sealed class EditarLoteCommandHandlers(ItensDaFazenda itens, RepositorioGado gado, IUsuarioAtual usuario,
     Relogio relogio) :
     IRequestHandler<EditarLoteCommand, BaseResult<AvisoDto>>,
-    IRequestHandler<EncerrarLoteCommand, BaseResult<AvisoDto>>,
-    IRequestHandler<ApagarLoteDeVezCommand, BaseResult<AvisoDto>>
+    IRequestHandler<EncerrarLoteCommand, BaseResult<AvisoDto>>
 {
     public async Task<BaseResult<AvisoDto>> Handle(EditarLoteCommand request, CancellationToken cancelamento)
     {
@@ -96,21 +95,6 @@ public sealed class EditarLoteCommandHandlers(ContextoDaFazenda contexto, ItensD
         await gado.EncerrarAsync(lote.Id, motivo!.Value, request.Data!.Value, cancelamento);
         return BaseResult<AvisoDto>.CreateSuccess(new("Lote encerrado.", "Ele saiu da lista e das contas. O histórico continua guardado."),
             "Lote encerrado.");
-    }
-
-    /// <summary>Só o suporte apaga de vez (cadastro de teste); o produtor encerra e o histórico fica. Vai para a trilha, com o que saiu.</summary>
-    public async Task<BaseResult<AvisoDto>> Handle(ApagarLoteDeVezCommand request, CancellationToken cancelamento)
-    {
-        if (!usuario.Suporte || await itens.LoteAsync(request.LoteId, cancelamento, incluirEncerrados: true) is not { } lote)
-            return BaseResult<AvisoDto>.NaoEncontrado("Lote não encontrado.");
-        if (!string.Equals(request.Confirmacao?.Trim(), lote.Nome.Trim(), StringComparison.OrdinalIgnoreCase))
-            return Erros.Campo<AvisoDto>("confirmacao", $"Para apagar, digite o nome do lote exatamente: {lote.Nome}.");
-        if (await gado.ApagarDeVezAsync(lote.Id, cancelamento) is not { } apagado) return BaseResult<AvisoDto>.NaoEncontrado("Lote não encontrado.");
-        var detalhes = $"{apagado.Pesagens} pesagens, {apagado.Suplementos} registros do que come, {apagado.Locais} lugares e {apagado.Alteracoes} edições";
-        contexto.TrilhaDetalhada =
-            $"apagou de vez o lote \"{lote.Nome}\" ({lote.Quantidade} {lote.Categoria.Nome().ToLowerInvariant()}), com {detalhes}";
-        var titulo = $"Lote \"{lote.Nome}\" apagado de vez.";
-        return BaseResult<AvisoDto>.CreateSuccess(new(titulo, $"Saíram também {detalhes}. Ficou registrado na trilha do suporte."), titulo);
     }
 }
 

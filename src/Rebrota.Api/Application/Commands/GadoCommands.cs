@@ -18,9 +18,6 @@ public sealed record EditarLoteCommand(Guid LoteId, string? Nome, string? Catego
 /// <summary>Encerra o lote (vendido, abatido...): sai da lista e das contas, o histórico fica.</summary>
 public sealed record EncerrarLoteCommand(Guid LoteId, string? Motivo, DateOnly? Data) : IRequest<BaseResult<AvisoDto>>;
 
-/// <summary>Suporte: apaga o lote e tudo o que foi lançado nele, sem volta (confirma digitando o nome).</summary>
-public sealed record ApagarLoteDeVezCommand(Guid LoteId, string? Confirmacao) : IRequest<BaseResult<AvisoDto>>;
-
 /// <summary>Muda o lote de lugar (área, curral ou "nao-sei") a partir de um dia. <c>Envio</c>: o reenvio não muda de novo.</summary>
 public sealed record MudarLoteCommand(Guid LoteId, string? Local, DateOnly? Data, Guid? Envio) : IRequest<BaseResult<AvisoDto>>;
 

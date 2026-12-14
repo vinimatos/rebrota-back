@@ -13,9 +13,6 @@ public sealed record EditarLoteRequest(string? Nome, string? Categoria, string? 
 /// <summary>Por que o lote saiu (vendido, abatido, morreram, transferido, engano) e quando.</summary>
 public sealed record EncerrarLoteRequest(string? Motivo, DateOnly? Data);
 
-/// <summary>O nome do lote, digitado para confirmar que é para apagar de vez.</summary>
-public sealed record ApagarDeVezRequest(string? Confirmacao);
-
 /// <summary>Para onde o lote foi (id da área, <c>curral:{id}</c> ou <c>nao-sei</c>) e quando.</summary>
 public sealed record MudarLoteRequest(string? Local, DateOnly? Data, Guid? Envio);
 

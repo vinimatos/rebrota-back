@@ -400,24 +400,6 @@ public sealed class RepositorioGado(FabricaConexao fabrica)
             new { loteId, suplementoId }) == 1;
     }
 
-    /// <summary>Quanto saiu do banco ao apagar um lote de vez.</summary>
-    public sealed record LoteApagado(int Locais, int Pesagens, int Suplementos, int Alteracoes);
-
-    /// <summary>
-    /// Apaga o lote e tudo o que foi lançado nele (lugares, pesagens, ração, edições), sem volta. Só o suporte,
-    /// para cadastro de teste: o produtor encerra o lote ("cadastrado por engano") e o histórico fica. Nulo: o
-    /// lote não existe. As travas do histórico só deixam passar esta função (<c>apagar_lote_de_vez</c>).
-    /// </summary>
-    public async Task<LoteApagado?> ApagarDeVezAsync(Guid loteId, CancellationToken cancelamento = default)
-    {
-        await using var conexao = await fabrica.AbrirAsync(cancelamento);
-        await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
-        var apagado = await conexao.QuerySingleOrDefaultAsync<LoteApagado>(
-            "SELECT locais, pesagens, suplementos, alteracoes FROM apagar_lote_de_vez(@loteId)", new { loteId }, transacao);
-        await transacao.CommitAsync(cancelamento);
-        return apagado;
-    }
-
     // ------------------------------------------------------------------ área técnica (suporte)
 
     /// <summary>Tabelas do gado para a área técnica e o CSV, base da calibração futura.</summary>

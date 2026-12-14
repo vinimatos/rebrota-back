@@ -361,9 +361,9 @@ opera a área técnica.
    só e os lotes voltam para ela). Nada é apagado: as partes saem do painel desativadas, com o histórico, e o
    nome delas fica livre para uma nova divisão (o nome só não se repete entre áreas ativas). A parte que já foi
    dividida de novo trava o desfazer da divisão de cima.
-   **Lote de teste:** o suporte vê "Apagar de vez" no detalhe do lote (digita o nome do lote para confirmar). Sai o
-   lote com lugares, pesagens, ração e edições, e fica registrado na trilha do suporte. As travas do histórico
-   continuam: só a função `apagar_lote_de_vez` passa por elas.
+   **Lote de teste:** no protótipo, o suporte via "Apagar de vez" no detalhe do lote. Na API nova essa opção saiu:
+   ninguém apaga um lote de vez pelo app, nem o suporte (o lote cadastrado por engano se encerra). As travas do
+   histórico continuam: só a função `apagar_lote_de_vez`, no banco, passa por elas.
 10. **Clima na região** (área técnica): notas curtas de contexto do clima que mexe com a chuva da região
    (El Niño, La Niña, poeira do Saara, umidade da Amazônia...), com fonte, período e UFs. O produtor vê a
    nota, discreta, no card "Como está a fazenda" enquanto ela vale, e no histórico do período em que

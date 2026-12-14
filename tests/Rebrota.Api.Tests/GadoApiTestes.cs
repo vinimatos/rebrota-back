@@ -97,21 +97,18 @@ public sealed class GadoApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
-    public async Task ApagarDeVez_SoOSuporte_ComONomeEATrilhaDetalhada()
+    public async Task ApagarDeVez_NinguemApaga_NemOSuporte()
     {
         var c = await Cenario.MontarAsync(api);
-        var rota = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}/apagar-de-vez";
-        Assert.Equal(HttpStatusCode.NotFound,
-            (await (await api.EntrarAsync(c.LoginDono)).PostAsJsonAsync(rota, new { confirmacao = "Garrotes" })).StatusCode);
-
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}";
         var (_, suporte) = await api.PessoaAsync(Perfil.Admin, suporte: true);
         var cliente = await api.EntrarAsync(suporte);
-        Assert.Equal(HttpStatusCode.BadRequest, (await cliente.PostAsJsonAsync(rota, new { confirmacao = "outro" })).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync(rota, new { confirmacao = "garrotes" })).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}")).StatusCode);
 
-        await using var conexao = await api.Fabrica.AbrirAsync();
-        var trilha = (await conexao.QueryAsync<string>("SELECT descricao FROM evento_suporte WHERE usuario_id = @dono", new { dono = c.Dono })).ToList();
-        Assert.Contains(trilha, t => t.Contains("apagou de vez o lote \"Garrotes\"", StringComparison.Ordinal));
+        var resposta = await cliente.PostAsJsonAsync($"{rota}/apagar-de-vez", new { confirmacao = "Garrotes" });
+        Assert.Contains(resposta.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
+
+        var lote = await cliente.GetAsync(rota);
+        Assert.Equal(HttpStatusCode.OK, lote.StatusCode);
+        Assert.False((await CorpoAsync(lote)).GetProperty("data").TryGetProperty("podeApagarDeVez", out _));
     }
 }

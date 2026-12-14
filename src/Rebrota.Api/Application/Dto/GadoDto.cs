@@ -61,7 +61,6 @@ public sealed record LoteDetalheDto(
     bool SoLeitura,
     string? EmNomeDe,
     bool VeDinheiro,
-    bool PodeApagarDeVez,
     AguaDoLote? Agua,
     ResumoLeite? Leite,
     IReadOnlyList<string> FrasesLeite,
