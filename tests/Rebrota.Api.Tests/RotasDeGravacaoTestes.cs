@@ -58,7 +58,7 @@ public sealed partial class RotasDeGravacaoTestes(ApiDeTeste api)
             var esperado = new Dictionary<string, HttpStatusCode?>
             {
                 ["estranho"] = HttpStatusCode.NotFound,
-                ["admin"] = regra.DadosDoProdutor || regra.Uso == UsoDaFazenda.SoDono ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden,
+                ["admin"] = regra.DadosDoProdutor || regra.SoQuemEDaFazenda || regra.Uso == UsoDaFazenda.SoDono ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden,
                 // O vaqueiro grava o que não é dinheiro (a rota decide o resto): aqui só se confere o que ele não alcança
                 ["vaqueiro"] = regra.Dinheiro || regra.SemVaqueiro || regra.Uso == UsoDaFazenda.SoDono ? HttpStatusCode.NotFound : null,
             };

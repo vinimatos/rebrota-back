@@ -33,7 +33,11 @@ public sealed record AcessoNaFazenda(
     bool Grava,
     bool SemDinheiro,
     bool EmNomeDoDono,
-    bool Suporte);
+    bool Suporte)
+{
+    /// <summary>O dono ou alguém da equipe (gerente ou vaqueiro).</summary>
+    public bool DaFazenda => Dono || Papel is not null;
+}
 
 /// <summary>
 /// Regras de acesso à fazenda, as mesmas do protótipo (UsuarioAtual, AcessoGado, FiltroEquipe, FiltroSoLeitura e a

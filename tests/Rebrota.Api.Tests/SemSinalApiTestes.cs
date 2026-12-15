@@ -2,12 +2,14 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Rebrota.Core.Dados;
+using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Tests;
 
 /// <summary>
 /// As telas que o celular guarda de antemão (sem sinal): cada uma vem com a rota da API, e toda rota da lista responde 200
-/// a quem a recebeu. O vaqueiro não recebe as telas de dinheiro; quem não é da fazenda recebe 404.
+/// a quem a recebeu. O vaqueiro não recebe as telas de dinheiro, nem o suporte as do pasto; quem não é da fazenda
+/// recebe 404.
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class SemSinalApiTestes(ApiDeTeste api)
@@ -39,7 +41,7 @@ public sealed class SemSinalApiTestes(ApiDeTeste api)
         // A engorda do cenário começa hoje, para o trato do dia entrar na lista
         var (resultado, _) = await new RepositorioCiclos(api.Fabrica).ComecarAsync(c.Fazenda, c.Engorda,
             new(c.Lote, c.Curral, c.Hoje, 280, []), c.Dono);
-        Assert.Equal(Rebrota.Core.Dominio.ResultadoComeco.Gravado, resultado);
+        Assert.Equal(ResultadoComeco.Gravado, resultado);
         var dono = await api.EntrarAsync(c.LoginDono);
 
         var doDono = await TelasAsync(dono, c.Fazenda);
@@ -64,7 +66,16 @@ public sealed class SemSinalApiTestes(ApiDeTeste api)
         Assert.Contains(($"/lote/{c.Lote}/pesagem", $"{a}/lotes/{c.Lote}/pesagem"), doVaqueiro);
         Assert.Contains(($"{f}/manutencao", $"{a}/manutencao"), doVaqueiro);
         Assert.DoesNotContain(doVaqueiro, t => t.Tela == $"{f}/custos" || t.Tela == $"{f}/mercado" || t.Tela == $"/lote/{c.Lote}/venda");
+        Assert.Contains(($"/area/{c.Pasto}", $"{a}/areas/{c.Pasto}"), doVaqueiro);
         await TodasRespondemAsync(vaqueiro, doVaqueiro);
+
+        // O suporte não é da fazenda: as telas do pasto não entram (ele recebe 404 nelas)
+        var (_, loginSuporte) = await api.PessoaAsync(Perfil.Admin, suporte: true);
+        var suporte = await api.EntrarAsync(loginSuporte);
+        var doSuporte = await TelasAsync(suporte, c.Fazenda);
+        Assert.Contains(($"/lote/{c.Lote}/pesagem", $"{a}/lotes/{c.Lote}/pesagem"), doSuporte);
+        Assert.DoesNotContain(doSuporte, t => t.Tela.StartsWith("/area/", StringComparison.Ordinal));
+        await TodasRespondemAsync(suporte, doSuporte);
 
         var (_, outro) = await api.PessoaAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await (await api.EntrarAsync(outro)).GetAsync($"{a}/sem-sinal")).StatusCode);

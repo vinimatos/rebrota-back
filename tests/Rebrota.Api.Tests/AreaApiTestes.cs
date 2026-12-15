@@ -2,10 +2,16 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Dapper;
+using Rebrota.Core.Dados;
+using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Tests;
 
-/// <summary>A área: o detalhe com o que o dono vê, as fotos, a altura do capim (sem sinal não duplica), a vedação e as saídas.</summary>
+/// <summary>
+/// A área: quem abre (só quem é da fazenda), o detalhe com o que o dono vê, as fotos, a altura do capim (sem sinal não
+/// duplica), a vedação e as saídas.
+/// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class AreaApiTestes(ApiDeTeste api)
 {
@@ -17,6 +23,37 @@ public sealed class AreaApiTestes(ApiDeTeste api)
         var formulario = new MultipartFormDataContent();
         foreach (var (campo, valor) in campos) formulario.Add(new StringContent(valor), campo);
         return formulario;
+    }
+
+    [FatoComApi]
+    public async Task SoQuemEDaFazenda_AbreOPasto_AdministradorESuporteNao()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var equipe = new RepositorioEquipe(api.Fabrica);
+        var (gerente, loginGerente) = await api.PessoaAsync();
+        await equipe.AdicionarAsync(c.Fazenda, gerente, PapelEquipe.Gerente, c.Dono);
+        var (vaqueiro, loginVaqueiro) = await api.PessoaAsync();
+        await equipe.AdicionarAsync(c.Fazenda, vaqueiro, PapelEquipe.Vaqueiro, c.Dono);
+        var (_, admin) = await api.PessoaAsync(Perfil.Admin);
+        var (_, suporte) = await api.PessoaAsync(Perfil.Admin, suporte: true);
+        var pasto = $"/api/v1/fazendas/{c.Fazenda}/areas/{c.Pasto}";
+
+        foreach (var login in new[] { c.LoginDono, loginGerente, loginVaqueiro })
+        {
+            var cliente = await api.EntrarAsync(login);
+            Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync(pasto)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync($"{pasto}/saidas")).StatusCode);
+        }
+        foreach (var login in new[] { admin, suporte })
+        {
+            var cliente = await api.EntrarAsync(login);
+            Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync(pasto)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"{pasto}/saidas")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await cliente.PostAsJsonAsync($"{pasto}/vedacao", new { dias = "30" })).StatusCode);
+        }
+        // O suporte não chega: nada vai para a trilha
+        await using var conexao = await api.Fabrica.AbrirAsync();
+        Assert.Equal(0, await conexao.ExecuteScalarAsync<int>("SELECT count(*)::int FROM evento_suporte WHERE usuario_id = @dono", new { dono = c.Dono }));
     }
 
     [FatoComApi]

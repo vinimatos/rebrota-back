@@ -12,8 +12,8 @@ namespace Rebrota.Api.Tests;
 /// <summary>
 /// Toda rota de leitura da fazenda, chamada de verdade numa fazenda com dados (<see cref="Cenario"/>), por cada perfil:
 /// o dono abre (200), quem é de fora não acha (404), o administrador comum abre o que não é dado do produtor, o vaqueiro
-/// abre o que não é dinheiro e o suporte abre tudo. Pega rota que quebra com dado de verdade (exceção, JSON que não sai)
-/// e rota que esqueceu a regra de acesso. Rota nova de leitura entra aqui sozinha; parâmetro novo na rota entra em
+/// abre o que não é dinheiro e o suporte abre tudo, menos as telas do pasto (só quem é da fazenda). Pega rota que quebra
+/// com dado de verdade (exceção, JSON que não sai) e rota que esqueceu a regra de acesso. Rota nova de leitura entra aqui sozinha; parâmetro novo na rota entra em
 /// <see cref="Cenario.Valor"/>.
 /// </summary>
 [Collection(ColecaoApi.Nome)]
@@ -58,8 +58,8 @@ public sealed partial class RotasDeLeituraTestes(ApiDeTeste api)
             {
                 ["dono"] = HttpStatusCode.OK,
                 ["estranho"] = HttpStatusCode.NotFound,
-                ["admin"] = regra.DadosDoProdutor || regra.Uso == UsoDaFazenda.SoDono ? HttpStatusCode.NotFound : HttpStatusCode.OK,
-                ["suporte"] = HttpStatusCode.OK,
+                ["admin"] = regra.DadosDoProdutor || regra.SoQuemEDaFazenda || regra.Uso == UsoDaFazenda.SoDono ? HttpStatusCode.NotFound : HttpStatusCode.OK,
+                ["suporte"] = regra.SoQuemEDaFazenda ? HttpStatusCode.NotFound : HttpStatusCode.OK,
                 ["vaqueiro"] = regra.Dinheiro || regra.SemVaqueiro || regra.Uso == UsoDaFazenda.SoDono ? HttpStatusCode.NotFound : HttpStatusCode.OK,
             };
             foreach (var (perfil, cliente) in clientes)
