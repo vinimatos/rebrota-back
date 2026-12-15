@@ -59,22 +59,4 @@ public static partial class Logs
 
     [LoggerMessage(Level = LogLevel.Information, Message = "E-mail desligado (sem Email__BrevoChave): \"{Assunto}\" para {Para} não saiu.")]
     public static partial void EmailDesligado(this ILogger logger, string para, string assunto);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Leitura de planta recusada pela API (HTTP {Status}, {Tipo}).")]
-    public static partial void PlantaRecusadaPelaApi(this ILogger logger, int status, string tipo);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Leitura de planta sem resposta; tenta de novo.")]
-    public static partial void PlantaSemResposta(this ILogger logger, Exception erro);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Leitura de planta não abriu (parada {Parada}, {Tamanho} caracteres).")]
-    public static partial void PlantaNaoAbriu(this ILogger logger, string? parada, int tamanho);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Planta {Planta} lida ({Modelo}).")]
-    public static partial void PlantaLida(this ILogger logger, long planta, string? modelo);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Planta {Planta} não foi lida: {Falha}.")]
-    public static partial void PlantaFalhou(this ILogger logger, long planta, string falha);
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Erro ao ler a planta {Planta}.")]
-    public static partial void PlantaComErro(this ILogger logger, long planta, Exception erro);
 }

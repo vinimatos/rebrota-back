@@ -71,9 +71,6 @@ services:
         sync: false
       - key: ConsultaCar__SegredoCopiaCar
         sync: false
-      # Leitura da planta do projeto (obra de curral) pela API do Claude. Sem a chave, o botão não aparece.
-      - key: LeituraDePlanta__Chave
-        sync: false
 
   # Serviço de recortes (pipeline/servico_recortes.py): lê por janela o DEM Copernicus (AWS, público) e os COG do
   # MapBiomas exportados por pipeline/exportar_mapbiomas.py. Web Service gratuito (o Private Service é pago): fica

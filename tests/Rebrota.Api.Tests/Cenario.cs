@@ -55,8 +55,6 @@ public sealed class Cenario
     public required long Equipamento { get; init; }
     /// <summary>Uma balança nova planejada em "Melhorias e obras", com uma foto.</summary>
     public required long Melhoria { get; init; }
-    /// <summary>Um curral novo em "Melhorias e obras", com a planta do projeto já lida (a leitura de exemplo).</summary>
-    public required long ObraDeCurral { get; init; }
     /// <summary>A foto da balança.</summary>
     public required long FotoDaObra { get; init; }
     /// <summary>Um curral vazio de 20 m × 10 m, com 15 m de cocho e 10 m × 5 m de sombra, bebendo na represa.</summary>
@@ -127,11 +125,6 @@ public sealed class Cenario
         var melhoria = await melhorias.CriarAsync(fazenda, TipoMelhoria.Balanca, "Balança nova", dono, null);
         await melhorias.GuardarFotoAsync(fazenda, melhoria, new FotoRetorno("image/jpeg", FotoDeTeste), "Onde vai ficar", dono, null);
         var fotoDaObra = (await melhorias.FotosAsync(fazenda, melhoria))[0].Id;
-        var obraDeCurral = await melhorias.CriarAsync(fazenda, TipoMelhoria.Curral, "Curral novo", dono, null);
-        var plantas = new RepositorioPlantas(api.Fabrica);
-        var planta = await plantas.GuardarAsync(fazenda, obraDeCurral, "image/jpeg", FotoDeTeste, "planta.jpg", dono, null)
-            ?? throw new InvalidOperationException("Planta não gravou.");
-        await plantas.LidaAsync(planta.Id, LeitorDePlantaDeTeste.Exemplo, "leitor-de-teste");
         var represa = Guid.NewGuid();
         await new RepositorioAgua(api.Fabrica).CadastrarAsync(fazenda, represa, "Represa do meio", pasto, 1500, 2.5m, 70, hoje.AddDays(-3), dono);
         await new RepositorioChuva(api.Fabrica).GravarChuvaAsync(fazenda, "chirps_v3_sat",
@@ -171,7 +164,7 @@ public sealed class Cenario
             Dono = dono, LoginDono = login, Fazenda = fazenda, Pasto = pasto, Caatinga = caatinga, Lote = lote, LoteLeite = loteLeite,
             Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio, Compra = compra, Reserva = reserva, Protocolo = protocolo,
             Custo = custo, Despesa = despesa, Ida = ida, Caminho = caminho.Id, Estrutura = estrutura,
-            Ocorrencia = ocorrencia, Equipamento = equipamento, Melhoria = melhoria, ObraDeCurral = obraDeCurral,
+            Ocorrencia = ocorrencia, Equipamento = equipamento, Melhoria = melhoria,
             FotoDaObra = fotoDaObra, Curral = curral, Alimento = alimento, Engorda = engorda, RelatorioCar = relatorioCar, AutorizacaoDados = autorizacao, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
         };
     }
@@ -204,7 +197,6 @@ public sealed class Cenario
         "ocorrenciaId" => Ocorrencia.ToString(CultureInfo.InvariantCulture),
         "equipamentoId" => Equipamento.ToString(CultureInfo.InvariantCulture),
         "melhoriaId" => Melhoria.ToString(CultureInfo.InvariantCulture),
-        "obraDeCurralId" => ObraDeCurral.ToString(CultureInfo.InvariantCulture),
         "fotoDaObraId" => FotoDaObra.ToString(CultureInfo.InvariantCulture),
         "curralId" => Curral.ToString(),
         "cicloId" => Engorda.ToString(),
