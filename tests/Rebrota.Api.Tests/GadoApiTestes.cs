@@ -7,7 +7,7 @@ using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Tests;
 
-/// <summary>O gado: cadastrar o lote pergunta por pergunta, a ficha (o vaqueiro sem dinheiro), mudar, pesar e o apagar de vez do suporte.</summary>
+/// <summary>O gado: cadastrar o lote pergunta por pergunta, a ficha (o vaqueiro sem dinheiro), mudar e pesar. Lote não se apaga (nem pelo suporte): a rota "apagar de vez" saiu.</summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class GadoApiTestes(ApiDeTeste api)
 {
@@ -94,24 +94,5 @@ public sealed class GadoApiTestes(ApiDeTeste api)
         var pesagem = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("pesagens")[0].GetProperty("id").GetInt64();
         Assert.Equal(HttpStatusCode.OK, (await cliente.DeleteAsync($"{rota}/pesagens/{pesagem}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.DeleteAsync($"{rota}/pesagens/{pesagem}")).StatusCode);
-    }
-
-    [FatoComApi]
-    public async Task ApagarDeVez_SoOSuporte_ComONomeEATrilhaDetalhada()
-    {
-        var c = await Cenario.MontarAsync(api);
-        var rota = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}/apagar-de-vez";
-        Assert.Equal(HttpStatusCode.NotFound,
-            (await (await api.EntrarAsync(c.LoginDono)).PostAsJsonAsync(rota, new { confirmacao = "Garrotes" })).StatusCode);
-
-        var (_, suporte) = await api.PessoaAsync(Perfil.Admin, suporte: true);
-        var cliente = await api.EntrarAsync(suporte);
-        Assert.Equal(HttpStatusCode.BadRequest, (await cliente.PostAsJsonAsync(rota, new { confirmacao = "outro" })).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync(rota, new { confirmacao = "garrotes" })).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}")).StatusCode);
-
-        await using var conexao = await api.Fabrica.AbrirAsync();
-        var trilha = (await conexao.QueryAsync<string>("SELECT descricao FROM evento_suporte WHERE usuario_id = @dono", new { dono = c.Dono })).ToList();
-        Assert.Contains(trilha, t => t.Contains("apagou de vez o lote \"Garrotes\"", StringComparison.Ordinal));
     }
 }

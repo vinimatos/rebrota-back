@@ -75,8 +75,8 @@ public sealed class ContaDoLoteNoBancoTestes(BancoDeTeste banco) : IClassFixture
         await using (var c = await banco.Fabrica.AbrirAsync())
             await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteAsync("DELETE FROM lote_conta WHERE lote_id = @lote", new { lote }));
 
-        Assert.NotNull(await new RepositorioGado(banco.Fabrica).ApagarDeVezAsync(lote));
         await using var conexao = await banco.Fabrica.AbrirAsync();
+        await conexao.ExecuteAsync("SELECT * FROM apagar_lote_de_vez(@lote)", new { lote });
         Assert.Equal(0, await conexao.ExecuteScalarAsync<int>("SELECT count(*)::int FROM lote_conta WHERE lote_id = @lote", new { lote }));
     }
 

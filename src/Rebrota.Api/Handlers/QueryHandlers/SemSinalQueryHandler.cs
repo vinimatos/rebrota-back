@@ -13,8 +13,8 @@ namespace Rebrota.Api.Handlers.QueryHandlers;
 /// aberto (o <c>TelasSemSinal</c> do protótipo, com a mesma lista): as telas principais e, para quem vê o gado, as de
 /// lançamento (estoque, custos, despesas, manejo, saúde, manutenção), as de cada lote e de cada pasto e o trato do dia de
 /// cada engorda no curral. Diferença: aqui as telas de dinheiro só entram para quem vê dinheiro (o vaqueiro receberia
-/// 403 nelas), e as que não têm rota própria na API (o menu, a vedação e a medida do capim, que vêm na tela do pasto) ficam
-/// de fora.
+/// 403 nelas), as de cada pasto só para quem é da fazenda (o suporte e o administrador recebem 404 nelas), e as que não
+/// têm rota própria na API (o menu, a vedação e a medida do capim, que vêm na tela do pasto) ficam de fora.
 /// </summary>
 public sealed class SemSinalQueryHandler(ContextoDaFazenda contexto, RepositorioAreas areas, RepositorioGado gado,
     RepositorioManutencao manutencao, RepositorioCiclos ciclos) : IRequestHandler<SemSinalQuery, BaseResult<SemSinalDto>>
@@ -23,7 +23,8 @@ public sealed class SemSinalQueryHandler(ContextoDaFazenda contexto, Repositorio
     {
         var id = contexto.Id;
         var comGado = contexto.VeGado;
-        var ativas = await areas.ListarDoProdutorAsync(id, cancellationToken);
+        // As telas do pasto só abrem para quem é da fazenda (o dono e a equipe): o suporte e o administrador não as guardam
+        IEnumerable<Area> ativas = contexto.Acesso.DaFazenda ? await areas.ListarDoProdutorAsync(id, cancellationToken) : [];
         var lotes = comGado ? (await gado.ListarDaFazendaAsync(id, cancellationToken)).Select(l => l.Id) : [];
         var estruturas = comGado ? (await manutencao.EstruturasAsync(id, cancellationToken)).Select(e => e.Id) : [];
         var engordas = comGado

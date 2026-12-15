@@ -39,6 +39,12 @@ public sealed class AcessoFazendaAttribute : TypeFilterAttribute
     /// </summary>
     public bool SemVaqueiro { get; init; }
 
+    /// <summary>
+    /// Só quem é da fazenda: o dono e a equipe (gerente e vaqueiro). O administrador e o suporte que não são da fazenda
+    /// não chegam (404). As telas do pasto, por decisão do responsável.
+    /// </summary>
+    public bool SoQuemEDaFazenda { get; init; }
+
     /// <summary>O que foi feito, em palavras, para a trilha do suporte ("cadastrou um lote").</summary>
     public string? Trilha { get; init; }
 }
@@ -58,7 +64,7 @@ public sealed class AcessoFazendaFilter(AcessoFazendaAttribute regra, Repositori
         }
 
         var acesso = RegrasDeAcesso.Na(fazenda, usuario.QuemPede);
-        var decisao = regra.SemVaqueiro && acesso.Papel == PapelEquipe.Vaqueiro
+        var decisao = (regra.SemVaqueiro && acesso.Papel == PapelEquipe.Vaqueiro) || (regra.SoQuemEDaFazenda && !acesso.DaFazenda)
             ? DecisaoDeAcesso.NaoEncontrada
             : RegrasDeAcesso.Decidir(acesso, regra.Uso, regra.DadosDoProdutor, regra.Dinheiro);
         switch (decisao)

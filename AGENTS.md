@@ -78,6 +78,8 @@
   grava (403, só leitura). O suporte (`usuario.suporte`, também admin) vê e grava tudo; gravação dele numa fazenda que
   não é dele vai para a trilha (`RepositorioSuporte.RegistrarAsync`). Equipe (`fazenda_acesso`): gerente faz tudo menos
   a equipe; vaqueiro não vê dinheiro (404). Equipe e "baixar os dados": só o dono e o suporte (`UsoDaFazenda.SoDono`).
+  As telas do pasto (`AreasController`): só quem é da fazenda, o dono e a equipe (`SoQuemEDaFazenda`); o administrador
+  e o suporte que não são da fazenda recebem 404 (decisão do responsável).
   `/admin` com a política `admin`; painel de suporte com a política `suporte`.
 - **Perfis profissionais** `tecnico`, `credito` e `tecnico_credito` (este recebe os papéis `Tecnico` e `Credito`;
   confira o papel, nunca o perfil): só as rotas da consulta por CAR (404 para os outros; o admin também entra). Cada um
