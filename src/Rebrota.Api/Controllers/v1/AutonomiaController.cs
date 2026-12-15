@@ -34,7 +34,8 @@ public sealed class AutonomiaController(IMediator mediator) : RebrotaControllerB
     [HttpPost("lotacao/medidas")]
     [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "mediu o capim de um pasto")]
     public Task<ActionResult<BaseResult<AvisoDto>>> Medir(Guid fazendaId, [FromBody] MedidaDaLotacaoRequest corpo, CancellationToken cancelamento) =>
-        Responder(new MedirCapimDaLotacaoCommand(corpo.Pasto, corpo.Kg, corpo.Data, corpo.Observacao, corpo.Envio, corpo.Ate), cancelamento);
+        Responder(new MedirCapimDaLotacaoCommand(corpo.Pasto, corpo.Kg, corpo.Data, corpo.Observacao, corpo.Envio, corpo.Ate, corpo.Altura,
+            corpo.Cobertura, corpo.Estado), cancelamento);
 
     /// <summary>Tira da conta uma medida do capim lançada por engano (fica guardada).</summary>
     [HttpDelete("lotacao/medidas/{medidaId:long}")]

@@ -13,11 +13,12 @@ using Rebrota.Core.Servicos;
 namespace Rebrota.Api.Handlers.CommandHandlers;
 
 /// <summary>
-/// A medida do capim na tela da lotação (porta de <c>OnPost</c> e <c>OnPostTirar</c> de <c>Autonomia/Lotacao</c>): grava
-/// os kg de capim seco por tarefa de um pasto (o reenvio do mesmo <c>envio</c> não grava de novo) e tira a lançada por engano.
+/// A medida do capim na tela da lotação (porta de <c>OnPost</c> e <c>OnPostTirar</c> de <c>Autonomia/Lotacao</c>): grava a
+/// medida de um pasto, pela altura do produtor (convertida em kg pelos parâmetros do pasto, <see cref="ServicoCapimPelaAltura"/>)
+/// ou pelos kg de capim seco por tarefa do técnico (o reenvio do mesmo <c>envio</c> não grava de novo), e tira a lançada por engano.
 /// </summary>
 public sealed class LotacaoCommandHandlers(ContextoDaFazenda contexto, RepositorioAreas areas, RepositorioLotacao repositorio, Frases frases,
-    IUsuarioAtual usuario, Relogio relogio) :
+    IUsuarioAtual usuario, Relogio relogio, RepositorioParametrosPasto parametros) :
     IRequestHandler<MedirCapimDaLotacaoCommand, BaseResult<AvisoDto>>,
     IRequestHandler<TirarMedidaDaLotacaoCommand, BaseResult<AvisoDto>>
 {
@@ -28,16 +29,29 @@ public sealed class LotacaoCommandHandlers(ContextoDaFazenda contexto, Repositor
     {
         var t = frases.Lotacao;
         var pastos = (await areas.ListarDoProdutorAsync(contexto.Id, cancelamento)).Where(a => a.Tipo != TipoArea.Represa).ToList();
+        // Com os kg digitados vale a medida do técnico; sem eles, a do produtor pela altura
+        var doTecnico = !string.IsNullOrWhiteSpace(request.Kg);
         var kg = Numeros.Ler(request.Kg);
+        var alturaOk = ValoresBanco.TentarDoBanco(request.Altura, out AlturaPeloCorpo altura);
+        var coberturaOk = ValoresBanco.TentarDoBanco(request.Cobertura, out CoberturaDoChao cobertura);
+        var estadoOk = ValoresBanco.TentarDoBanco(request.Estado, out EstadoDoCapim estado);
         var erros = new Erros()
             .Se(request.Pasto is not { } pasto || pastos.All(p => p.Id != pasto), "pasto", t.ErroPasto)
-            .Se(kg is not { } valor || valor < 0 || valor > 100000, "kg", t.ErroKg)
+            .Se(doTecnico && (kg is not { } valor || valor < 0 || valor > 100000), "kg", t.ErroKg)
+            .Se(!doTecnico && !alturaOk, "altura", t.ErroAltura)
+            .Se(!doTecnico && !coberturaOk, "cobertura", t.ErroCobertura)
+            .Se(!doTecnico && !estadoOk, "estado", t.ErroEstado)
             .Se(request.Data is null || request.Data > relogio.Hoje, "data", t.ErroData)
             .Se(request.Observacao?.Length > 300, "observacao", "Use até 300 letras.");
         if (erros.Algum) return erros.Falha<AvisoDto>();
         var link = new LinkDoAvisoDto(t.Titulo, Volta(request.Ate));
-        if (!await repositorio.RegistrarMedidaAsync(contexto.Id, request.Pasto!.Value, request.Data!.Value, Math.Round(kg!.Value, 1), request.Observacao,
-                usuario.Id, request.Envio, cancelamento))
+        var gravou = doTecnico
+            ? await repositorio.RegistrarMedidaAsync(contexto.Id, request.Pasto!.Value, request.Data!.Value, Math.Round(kg!.Value, 1), request.Observacao,
+                usuario.Id, request.Envio, cancelamento)
+            : await repositorio.RegistrarMedidaPelaAlturaAsync(contexto.Id, request.Pasto!.Value, request.Data!.Value, altura, cobertura, estado,
+                ServicoCapimPelaAltura.Estimar(altura, cobertura, await parametros.ParametrosAsync(cancelamento)), request.Observacao,
+                usuario.Id, request.Envio, cancelamento);
+        if (!gravou)
             return BaseResult<AvisoDto>.CreateSuccess(new(t.MedidaJaGravada, JaRegistrado: true, Link: link), t.MedidaJaGravada);
         return BaseResult<AvisoDto>.CreateSuccess(new(t.MedidaGravada, Destaque: t.MedidaGravada, Link: link), t.MedidaGravada);
     }
