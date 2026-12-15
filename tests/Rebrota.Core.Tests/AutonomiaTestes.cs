@@ -68,6 +68,32 @@ public sealed class AutonomiaTestes
     }
 
     [Fact]
+    public void Resposta_CurtaParaOCelular_DiasEmDestaque_DatasEmbaixo_EOQueAcabaPrimeiro()
+    {
+        var lote = new LoteBebendo(Guid.NewGuid(), "Garrotes", 2, null);
+        var cisterna = new Estrutura(1, TipoEstrutura.Cisterna, "Cisterna", null, null, null, null, 16000, 50, Hoje);
+        var a = Calcular([Estoque(TipoSuplemento.Feno, 6000, 100)], fontes: [new(cisterna, [lote])], fator: dias => 1 + dias / 600.0);
+        var resposta = Regra.Resposta(a, Hoje);
+        var (comida, agua) = (resposta[0], resposta[1]);
+        Assert.Equal((TipoFonte.Comida, "Comida guardada", "54 a 60 dias"), (comida.Tipo, comida.Rotulo, comida.Destaque));
+        Assert.Equal("12 jan a 18 jan 2027", comida.Detalhe);
+        Assert.Equal(SituacaoDaResposta.Folga, comida.Situacao);
+        Assert.Equal(TipoFonte.Agua, agua.Tipo);
+        // O que acaba antes leva a nota com o nome; o outro, não
+        var primeiro = resposta.Single(l => l.Nota is not null);
+        Assert.EndsWith("acaba primeiro", primeiro.Nota);
+        Assert.Single(resposta, l => l.Nota is null);
+
+        // Sem dado: "Falta lançar" e o que lançar, em amarelo de pendência; acabando em menos de 15 dias, urgente
+        var vazio = Regra.Resposta(Calcular(), Hoje);
+        Assert.All(vazio, l => Assert.Equal((SituacaoDaResposta.Pendente, "Falta lançar"), (l.Situacao, l.Destaque)));
+        Assert.Equal(["O que o gado come e o estoque", "Onde cada lote bebe"], vazio.Select(l => l.Detalhe));
+        var curta = Regra.Resposta(Calcular([Estoque(TipoSuplemento.Silagem, 1000, 100)]), Hoje)[0];
+        Assert.Equal((SituacaoDaResposta.Urgente, "10 dias", "Até 29 nov", "Silagem acaba primeiro"),
+            (curta.Situacao, curta.Destaque, curta.Detalhe, curta.Nota));
+    }
+
+    [Fact]
     public void SemDado_SemNumero_EPontosQuandoAcabaEmMenosDe30Dias()
     {
         var vazio = Calcular();

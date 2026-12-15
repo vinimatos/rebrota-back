@@ -22,3 +22,12 @@ public sealed record FonteDaFazenda(TipoFonte Tipo, string Nome, OrigemDado Orig
 /// </summary>
 public sealed record AutonomiaDaFazenda(FonteDaFazenda? Comida, FonteDaFazenda? Agua, IReadOnlyList<FonteDaFazenda> Fontes,
     IReadOnlyList<FonteDaFazenda> ComplementosAntes, IReadOnlyList<string> Falta);
+
+/// <summary>Como está um lado da resposta (comida ou água), para a cor e o ícone do cartão: cor nunca é o único sinal.</summary>
+public enum SituacaoDaResposta { Pendente, Urgente, Atencao, Folga }
+
+/// <summary>
+/// Um lado da resposta da autonomia, curto para bater o olho no celular: o rótulo ("Água"), o destaque ("11 a 60 dias"
+/// ou "Falta lançar"), o detalhe (as datas ou o que lançar) e, quando é o que acaba antes, a nota com o nome da fonte.
+/// </summary>
+public sealed record LadoDaResposta(TipoFonte Tipo, string Rotulo, string Destaque, string? Detalhe, string? Nota, SituacaoDaResposta Situacao);

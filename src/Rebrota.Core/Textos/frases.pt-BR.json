@@ -1902,7 +1902,7 @@
     "mudancasTitulo": "Mudanças de pasto"
   },
   "autonomia": {
-    "_comentario": "Autonomia da fazenda: até quando a comida guardada e a água dão sem chuva. Sempre faixa; o pasto fica fora da conta. Marcas: {faixa}, {de}, {ate}, {dataDe}, {dataAte}, {dias}, {data}, {nome}, {quanto}, {litros}, {lote}.",
+    "_comentario": "Autonomia da fazenda: até quando a comida guardada e a água dão sem chuva. Sempre faixa; o pasto fica fora da conta. Marcas: {faixa}, {de}, {ate}, {dataDe}, {dataAte}, {dias}, {data}, {nome}, {quanto}, {litros}, {lote}, {n}. A resposta curta da tela (lado, destaque, detalhe) é para bater o olho no celular; as frases inteiras (comida, agua, primeiro) seguem no Início.",
     "titulo": "Até quando a fazenda aguenta sem chuva",
     "simularAjuda": "Teste vender gado, comprar comida ou chamar carro-pipa antes de decidir.",
     "semRebanho": "Cadastre o rebanho para saber até quando a comida e a água dão sem chuva, e para simular uma seca.",
@@ -1951,7 +1951,24 @@
     "faltaTitulo": "Para a conta ficar completa",
     "faltaBotao": "Ver o que falta lançar",
     "detalhesTitulo": "Entender a conta",
-    "simular": "Simular uma seca"
+    "simular": "Simular uma seca",
+    "ladoComida": "Comida guardada",
+    "ladoAgua": "Água",
+    "destaqueFalta": "Falta lançar",
+    "detalheFaltaComida": "O que o gado come e o estoque",
+    "detalheFaltaAgua": "Onde cada lote bebe",
+    "destaqueNaoAcaba": "Não acaba",
+    "detalheNaoAcaba": "Poço ou água encanada",
+    "destaqueJaAcabou": "Já acabou",
+    "detalheJaAcabou": "Pela conta",
+    "destaqueDias": "{de} a {ate} dias",
+    "detalheDias": "{dataDe} a {dataAte}",
+    "destaqueUmDia": "{dias} dias",
+    "detalheUmDia": "Até {data}",
+    "acabaPrimeiro": "{nome} acaba primeiro",
+    "faltaResumo": "Falta lançar {n} coisas para a conta",
+    "faltaResumoUma": "Falta lançar 1 coisa para a conta",
+    "eSeTitulo": "E se a seca apertar?"
   },
   "aguaDoLote": {
     "_comentario": "Água do lote: onde ele bebe hoje (é o que conclui o passo \"Dizer onde cada lote bebe\") e a reserva, para onde vai se essa água acabar. Cartão na tela do lote, tela Água do lote e aviso depois de salvar. Marcas: {lote}, {fonte}, {reserva}.",

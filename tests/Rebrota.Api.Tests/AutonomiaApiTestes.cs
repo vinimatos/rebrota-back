@@ -30,6 +30,10 @@ public sealed class AutonomiaApiTestes(ApiDeTeste api)
 
         var autonomia = (await CorpoAsync(await cliente.GetAsync($"{fazenda}/autonomia"))).GetProperty("data");
         Assert.False(string.IsNullOrEmpty(autonomia.GetProperty("frases").GetProperty("comida").GetString()));
+        // A resposta curta da tela: um lado para a comida e outro para a água, com o destaque e a situação (cor e ícone)
+        var resposta = autonomia.GetProperty("resposta");
+        Assert.Equal(["Comida", "Agua"], resposta.EnumerateArray().Select(l => l.GetProperty("tipo").GetString()));
+        Assert.All(resposta.EnumerateArray(), l => Assert.False(string.IsNullOrEmpty(l.GetProperty("destaque").GetString())));
         Assert.True(autonomia.GetProperty("podeSimular").GetBoolean());
         Assert.False(string.IsNullOrEmpty(autonomia.GetProperty("resumoDoBalanco").GetString()));
         var doVaqueiro = await VaqueiroAsync(c);
