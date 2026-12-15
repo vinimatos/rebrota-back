@@ -1523,6 +1523,10 @@ public sealed class FrasesAutonomia
     public string MemoriaTitulo { get; init; } = "";
     public string MemoriaResumo { get; init; } = "";
     public string MemoriaResumoUm { get; init; } = "";
+    public string FaltaTitulo { get; init; } = "";
+    public string FaltaBotao { get; init; } = "";
+    public string DetalhesTitulo { get; init; } = "";
+    public string Simular { get; init; } = "";
 }
 
 /// <summary>Água do lote: o cartão na tela do lote, a tela Água do lote e o aviso depois de salvar. Ver <see cref="ServicoAguaDoLote"/>.</summary>
@@ -1756,6 +1760,10 @@ public sealed class FrasesSecaLonga
     public string HistoriaTitulo { get; init; } = "";
     public IReadOnlyList<string> Historia { get; init; } = [];
     public string HistoriaNota { get; init; } = "";
+    public string ColunaSeca { get; init; } = "";
+    public string ColunaComida { get; init; } = "";
+    public string ColunaAgua { get; init; } = "";
+    public string IgualEmTodas { get; init; } = "";
     public IReadOnlyList<FrasesDuracaoDeSeca> Duracoes { get; init; } = [];
 }
 

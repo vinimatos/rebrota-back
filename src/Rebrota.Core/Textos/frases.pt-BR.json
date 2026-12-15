@@ -1947,7 +1947,11 @@
     "seSecarSemOutra": "{fonte} não tem outra fonte para receber os lotes.",
     "memoriaTitulo": "O que a conta disse nos últimos dias",
     "memoriaResumo": "{n} dias guardados, para comparar depois com o que aconteceu de verdade.",
-    "memoriaResumoUm": "1 dia guardado, para comparar depois com o que aconteceu de verdade."
+    "memoriaResumoUm": "1 dia guardado, para comparar depois com o que aconteceu de verdade.",
+    "faltaTitulo": "Para a conta ficar completa",
+    "faltaBotao": "Ver o que falta lançar",
+    "detalhesTitulo": "Entender a conta",
+    "simular": "Simular uma seca"
   },
   "aguaDoLote": {
     "_comentario": "Água do lote: onde ele bebe hoje (é o que conclui o passo \"Dizer onde cada lote bebe\") e a reserva, para onde vai se essa água acabar. Cartão na tela do lote, tela Água do lote e aviso depois de salvar. Marcas: {lote}, {fonte}, {reserva}.",
@@ -2138,7 +2142,7 @@
     "guardados": "Cenários guardados ({n})"
   },
   "secaLonga": {
-    "_comentario": "Seca longa: se a comida guardada e a água de hoje chegam ao fim de uma seca de 3 meses a 2 anos (sem chuva e sem pasto). As durações viram as opções do simulador. Fontes da história: Inmet/Fundaj (2012 a 2017), Defesa Civil e governo da Bahia (2012 e 2013). Marcas: {duracao}, {lembra}, {comida}, {agua}.",
+    "_comentario": "Seca longa: se a comida guardada e a água de hoje chegam ao fim de uma seca de 3 meses a 2 anos (sem chuva e sem pasto). As durações viram as opções do simulador. Marcas de igualEmTodas: {nome}, {texto}. Fontes da história: Inmet/Fundaj (2012 a 2017), Defesa Civil e governo da Bahia (2012 e 2013). Marcas: {duracao}, {lembra}, {comida}, {agua}.",
     "titulo": "E se a seca for longa?",
     "explicacao": "No sertão já teve seca de um ano e mais. A conta usa só a comida guardada e a água de hoje, sem chuva e sem pasto.",
     "resumo": "Numa seca de {duracao}, {lembra}: comida {comida}; água {agua}.",
@@ -2154,6 +2158,10 @@
       "De 1877 a 1879: a Grande Seca, três anos sem inverno bom."
     ],
     "historiaNota": "Numa seca longa até chove, mas pouco: não enche represa nem refaz o pasto. Por isso a conta é feita sem chuva.",
+    "colunaSeca": "Seca",
+    "colunaComida": "Comida",
+    "colunaAgua": "Água",
+    "igualEmTodas": "{nome}: {texto} em todas as secas.",
     "duracoes": [
       { "dias": 30, "rotulo": "1 mês", "lembra": "um veranico comprido", "lembraCurto": "veranico comprido" },
       { "dias": 60, "rotulo": "2 meses", "lembra": "uma estiagem curta", "lembraCurto": "estiagem curta" },
