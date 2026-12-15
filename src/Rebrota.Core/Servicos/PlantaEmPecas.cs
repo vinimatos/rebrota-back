@@ -58,8 +58,9 @@ public static class PlantaEmPecas
             }
         }
 
+        // O coberto vira galpão com o nome do modelo: a descrição da planta ("Projeção do barracão 6,0x13,0m") é do projetista
         foreach (var c in leitura.Cobertura.Where(c => c.Poligono.Count >= 3))
-            pecas.Add(new(ModeloPeca.Galpao, c.Descricao.Length > 0 ? c.Descricao : null, Pontos(c.Poligono)));
+            pecas.Add(new(ModeloPeca.Galpao, null, Pontos(c.Poligono)));
 
         foreach (var p in leitura.Porteiras)
         {

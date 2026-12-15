@@ -3410,6 +3410,7 @@ public sealed class FrasesPlanta
     public string ArquivoGrande { get; init; } = "";
     public string SoCurral { get; init; } = "";
     public string SemLeitor { get; init; } = "";
+    public string AindaNaoLida { get; init; } = "";
     public string Lendo { get; init; } = "";
     public string FalhaNaoEntendida { get; init; } = "";
     public string FalhaIndisponivel { get; init; } = "";

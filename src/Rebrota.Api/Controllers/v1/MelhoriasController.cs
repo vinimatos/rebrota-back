@@ -128,11 +128,11 @@ public sealed class MelhoriasController(IMediator mediator) : RebrotaControllerB
     public Task<ActionResult<BaseResult<PlantaDaObraDto>>> Planta(Guid fazendaId, long obraDeCurralId, CancellationToken cancelamento) =>
         Responder(new PlantaDaObraQuery(obraDeCurralId), cancelamento);
 
-    /// <summary>O arquivo da planta como foi mandado.</summary>
+    /// <summary>O arquivo da planta como foi mandado (sem guardar no navegador: mandar outra troca no mesmo endereço).</summary>
     [HttpGet("{obraDeCurralId:long}/planta/arquivo")]
     [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true)]
     public Task<IActionResult> ArquivoDaPlanta(Guid fazendaId, long obraDeCurralId, CancellationToken cancelamento) =>
-        Arquivo(new ArquivoDaPlantaQuery(obraDeCurralId), cancelamento);
+        Arquivo(new ArquivoDaPlantaQuery(obraDeCurralId), cancelamento, guardar: false);
 
     /// <summary>"Está certo": o produtor conferiu a leitura com a planta.</summary>
     [HttpPut("{obraDeCurralId:long}/planta/conferida")]

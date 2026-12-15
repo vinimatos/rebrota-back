@@ -78,7 +78,7 @@ public sealed class PlantaDaObraHandlers(ContextoDaFazenda contexto, Repositorio
         {
             null => BaseResult<AvisoDto>.NaoEncontrado(SemPlanta),
             { Situacao: SituacaoPlanta.Conferida } => BaseResult<AvisoDto>.CreateSuccess(new(T.ConferidaAviso, JaRegistrado: true), T.ConferidaAviso),
-            _ => BaseResult<AvisoDto>.CreateFailure("A planta ainda não foi lida.", TipoErro.Conflito),
+            _ => BaseResult<AvisoDto>.CreateFailure(T.AindaNaoLida, TipoErro.Conflito),
         };
     }
 
