@@ -2251,7 +2251,7 @@
     "entendi": "Entendi"
   },
   "primeirosPassos": {
-    "_comentario": "Primeiros passos da fazenda: o que lançar para o app funcionar, em ordem. Cada passo se marca sozinho quando o dado aparece. Marcas: {feitos}, {total}, {nomes}, {mais}, {passo}.",
+    "_comentario": "Primeiros passos da fazenda: o que lançar para o app funcionar, em ordem. Cada passo se marca sozinho quando o dado aparece. Marcas: {feitos}, {total}, {nomes}, {mais}, {passo}, {n}.",
     "titulo": "Primeiros passos",
     "explicacao": "O que lançar para o app funcionar bem na sua fazenda. Cada passo fica feito sozinho quando você lança o dado.",
     "essenciais": "O essencial",
@@ -2281,6 +2281,8 @@
     "fazerAgora": "Fazer agora",
     "confirmar": "Os pastos estão certos",
     "confirmadoSalvo": "Pastos conferidos.",
+    "feitos": "Já feitos ({n})",
+    "recomendadosResumo": "{feitos} de {total} feitos",
     "passos": {
       "pastos": {
         "titulo": "Conferir os pastos",

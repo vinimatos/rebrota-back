@@ -1810,6 +1810,8 @@ public sealed class FrasesPrimeirosPassos
     public string FazerAgora { get; init; } = "";
     public string Confirmar { get; init; } = "";
     public string ConfirmadoSalvo { get; init; } = "";
+    public string Feitos { get; init; } = "";
+    public string RecomendadosResumo { get; init; } = "";
     public Dictionary<string, FrasesPasso> Passos { get; init; } = [];
 
     /// <summary>As frases do passo, pela chave do JSON (o nome do passo com a primeira letra minúscula: "aguaDoLote").</summary>
