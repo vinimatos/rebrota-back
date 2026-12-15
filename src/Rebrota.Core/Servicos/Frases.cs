@@ -4070,6 +4070,12 @@ public sealed class FrasesLotacao
     public string AvisoPalma { get; init; } = "";
     public string MedidaTitulo { get; init; } = "";
     public string MedidaIntro { get; init; } = "";
+    public string MedidaComoTitulo { get; init; } = "";
+    public string MedidaComo { get; init; } = "";
+    public string MedidosTitulo { get; init; } = "";
+    public string SemMedidaVarios { get; init; } = "";
+    public string MedirCapim { get; init; } = "";
+    public string MedirCapimAjuda { get; init; } = "";
     public string Medida { get; init; } = "";
     public string MedidaDoCorte { get; init; } = "";
     public string MedidaDosCortes { get; init; } = "";

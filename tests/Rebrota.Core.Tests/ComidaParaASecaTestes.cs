@@ -85,6 +85,8 @@ public class ComidaParaASecaTestes
         Assert.Equal("A água dá pouco.", cartao.Agua.Detalhe[0]);
         Assert.Contains("Cisterna", cartao.Agua.Detalhe[1]);
         Assert.Equal([EstadoDaParte.Pendente, EstadoDaParte.Ok, EstadoDaParte.Atencao], cartao.Partes.Select(p => p.Estado));
+        // "Capim: falta medir" leva direto ao bloco da medida, aberto (#capim), e não ao alto da conta
+        Assert.Equal($"/fazenda/{Fazenda}/lotacao?ate=2026-12-31#capim", cartao.Partes[0].Link);
         Assert.Contains("chance", cartao.Mais);
         Assert.Contains(cartao.Mais, m => m.Contains("Embrapa"));
     }
