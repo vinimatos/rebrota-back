@@ -4086,6 +4086,56 @@ public sealed class FrasesLotacao
     public string SemMedidaVarios { get; init; } = "";
     public string MedirCapim { get; init; } = "";
     public string MedirCapimAjuda { get; init; } = "";
+    public string AlturaRotulo { get; init; } = "";
+    public string AlturaAjuda { get; init; } = "";
+    public string AlturaRenteAoChao { get; init; } = "";
+    public string AlturaTornozelo { get; init; } = "";
+    public string AlturaCanela { get; init; } = "";
+    public string AlturaJoelho { get; init; } = "";
+    public string AlturaCintura { get; init; } = "";
+    public string CoberturaRotulo { get; init; } = "";
+    public string CoberturaPouca { get; init; } = "";
+    public string CoberturaMetade { get; init; } = "";
+    public string CoberturaQuaseToda { get; init; } = "";
+    public string CoberturaFrasePouca { get; init; } = "";
+    public string CoberturaFraseMetade { get; init; } = "";
+    public string CoberturaFraseQuaseToda { get; init; } = "";
+    public string EstadoRotulo { get; init; } = "";
+    public string EstadoVerde { get; init; } = "";
+    public string EstadoMeioSeco { get; init; } = "";
+    public string EstadoSeco { get; init; } = "";
+    public string KgTecnico { get; init; } = "";
+    public string KgTecnicoAjuda { get; init; } = "";
+    public string MedidaPelaAltura { get; init; } = "";
+    public string ErroAltura { get; init; } = "";
+    public string ErroCobertura { get; init; } = "";
+    public string ErroEstado { get; init; } = "";
+
+    /// <summary>O rótulo da altura pelo corpo ("Na canela").</summary>
+    public string Altura(AlturaPeloCorpo altura) => altura switch
+    {
+        AlturaPeloCorpo.RenteAoChao => AlturaRenteAoChao,
+        AlturaPeloCorpo.Tornozelo => AlturaTornozelo,
+        AlturaPeloCorpo.Canela => AlturaCanela,
+        AlturaPeloCorpo.Joelho => AlturaJoelho,
+        _ => AlturaCintura,
+    };
+
+    /// <summary>A cobertura no meio da frase da medida ("cobre metade do chão").</summary>
+    public string CoberturaNaFrase(CoberturaDoChao cobertura) => cobertura switch
+    {
+        CoberturaDoChao.Pouca => CoberturaFrasePouca,
+        CoberturaDoChao.Metade => CoberturaFraseMetade,
+        _ => CoberturaFraseQuaseToda,
+    };
+
+    /// <summary>O rótulo do estado do capim ("Seco").</summary>
+    public string Estado(EstadoDoCapim estado) => estado switch
+    {
+        EstadoDoCapim.Verde => EstadoVerde,
+        EstadoDoCapim.MeioSeco => EstadoMeioSeco,
+        _ => EstadoSeco,
+    };
     public string Medida { get; init; } = "";
     public string MedidaDoCorte { get; init; } = "";
     public string MedidaDosCortes { get; init; } = "";

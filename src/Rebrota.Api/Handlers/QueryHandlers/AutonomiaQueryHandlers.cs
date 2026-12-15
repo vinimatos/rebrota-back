@@ -94,8 +94,12 @@ public sealed class LotacaoQueryHandler(ContextoDaFazenda contexto, LotacaoDaFaz
         var soLeitura = contexto.SoLeitura;
         var pastos = dados.Pastos.OrderBy(p => dados.Medidas.ContainsKey(p.Id)).ThenBy(p => p.Nome, StringComparer.CurrentCulture).ToList();
         string Medida(Area p) => dados.Medidas.TryGetValue(p.Id, out var m)
-            ? Frases.Preencher(!m.DoCorte ? t.Medida : m.Cortes is > 1 ? t.MedidaDosCortes : t.MedidaDoCorte,
-                ("kg", Numeros.Kg(m.KgSecoPorTarefa)), ("data", Formatos.Data(m.Data, hoje)), ("cortes", m.Cortes ?? 1))
+            ? m.PelaAltura is { } pa
+                ? Frases.Preencher(t.MedidaPelaAltura, ("de", Numeros.Kg(m.KgSecoPorTarefa)), ("ate", Numeros.Kg(pa.Ate)),
+                    ("data", Formatos.Data(m.Data, hoje)), ("altura", t.Altura(pa.Altura).ToLowerInvariant()), ("cobertura", t.CoberturaNaFrase(pa.Cobertura)),
+                    ("estado", t.Estado(pa.Estado).ToLowerInvariant()))
+                : Frases.Preencher(!m.DoCorte ? t.Medida : m.Cortes is > 1 ? t.MedidaDosCortes : t.MedidaDoCorte,
+                    ("kg", Numeros.Kg(m.KgSecoPorTarefa)), ("data", Formatos.Data(m.Data, hoje)), ("cortes", m.Cortes ?? 1))
             : dados.DoSatelite.TryGetValue(p.Id, out var sat) && dados.Calibracao is { } cal
                 ? Frases.Preencher(frases.CapimPeloSatelite.PeloSatelite, ("de", Numeros.Kg(sat.De)), ("ate", Numeros.Kg(sat.Ate)),
                     ("cortes", Numeros.Inteiro(cal.Pares)), ("pastos", Numeros.Inteiro(cal.Pastos)), ("data", Formatos.Data(sat.Leitura, hoje)))

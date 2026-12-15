@@ -52,3 +52,18 @@ public static class RotulosCapim
         _ => "Até a cintura",
     };
 }
+
+/// <summary>
+/// Até onde o capim do pasto chega no corpo de quem está em pé nele, a medida do produtor para a conta da lotação (de
+/// rente ao chão à cintura). Diferente de <see cref="AlturaCapim"/>, a do lembrete de 15 dias da página do pasto.
+/// </summary>
+public enum AlturaPeloCorpo { RenteAoChao, Tornozelo, Canela, Joelho, Cintura }
+
+/// <summary>Quanto do chão do pasto o capim cobre, olhando o pasto como um todo.</summary>
+public enum CoberturaDoChao { Pouca, Metade, QuaseToda }
+
+/// <summary>Como está o capim: verde, meio seco ou seco (na seca o capim seco em pé ainda é comida).</summary>
+public enum EstadoDoCapim { Verde, MeioSeco, Seco }
+
+/// <summary>O capim seco estimado pela altura e pela cobertura, em kg por tarefa: de (a conta usa esta) a até.</summary>
+public sealed record CapimPelaAltura(decimal De, decimal Ate);

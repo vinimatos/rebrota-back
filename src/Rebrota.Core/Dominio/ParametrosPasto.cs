@@ -15,7 +15,7 @@ public sealed record ValorParametroPasto(long Id, string Chave, decimal Valor, s
     bool Provisorio = true);
 
 /// <summary>
-/// O catálogo dos parâmetros do pasto. É a mesma lista que as migrations 0085 e 0092 a 0095 gravam em <c>parametro_pasto</c> (o banco confere
+/// O catálogo dos parâmetros do pasto. É a mesma lista que as migrations 0085, 0092 a 0095 e 0104 gravam em <c>parametro_pasto</c> (o banco confere
 /// a faixa ao gravar); um teste com o banco confere que as duas batem.
 /// <list type="bullet">
 /// <item>Consumo do dia em % do peso vivo, por categoria (a espécie sai da categoria): gado 2,7%, cabras e ovelhas 4,8%, com a
@@ -24,6 +24,8 @@ public sealed record ValorParametroPasto(long Id, string Chave, decimal Valor, s
 /// <item>Gestação por espécie: a do gado, 288 dias com a fonte da Embrapa (<c>ServicoReproducao.Gestacao</c>, migration
 /// 0094); cabras e ovelhas, 150 dias, também da Embrapa (migration 0095).</item>
 /// <item>Margem da faixa da estimativa: 25% para mais e para menos.</item>
+/// <item>Capim pela altura (migration 0104): 111 kg de capim seco por hectare a cada centímetro, a partir de 177 kg, da
+/// Embrapa Cerrados (braquiária), provisórios (<see cref="Servicos.ServicoCapimPelaAltura"/>).</item>
 /// </list>
 /// A unidade animal (450 kg) continua em <see cref="ConfiguracaoGado.KgPorUa"/> e a matéria seca da palma, da silagem e do
 /// feno, no catálogo dos alimentos (<c>ingrediente_catalogo</c>): já eram configuráveis e não se repetem aqui.
@@ -40,6 +42,11 @@ public static class CatalogoParametrosPasto
     public static IReadOnlyList<Especie> EspeciesComGestacao { get; } = [Especie.Bovino, Especie.Caprino, Especie.Ovino];
 
     public const string ChaveMargem = "margem_estimativa_pct";
+    /// <summary>Capim pela altura (migration 0104): kg de capim seco por hectare a cada centímetro e na altura zero.</summary>
+    public const string ChaveCapimPorCm = "capim_altura_kg_ha_cm";
+    public const string ChaveCapimBase = "capim_altura_kg_ha_base";
+    public const string FonteCapimPorCm = "Embrapa Cerrados (Boletim de Pesquisa 191, Barioni et al., 2007, Tabela 2): altura = 0,009 x massa - 1,59 (R² 0,71), braquiária. Embrapa Semiárido (Documentos 313, 2023): buffel com 10 a 15 cm tem 1.000 a 1.500 kg/ha.";
+    public const string FonteCapimBase = "Embrapa Cerrados (Boletim de Pesquisa 191, Barioni et al., 2007, Tabela 2): altura = 0,009 x massa - 1,59 (R² 0,71), braquiária cortada rente ao chão.";
 
     public static string ChaveConsumo(CategoriaLote categoria) => $"consumo_pct_pv_{categoria.Banco()}";
     public static string ChaveUso(TipoArea tipo) => $"fator_uso_{tipo.Banco()}";
@@ -57,6 +64,10 @@ public static class CatalogoParametrosPasto
         new(ChaveGestacao(Especie.Caprino), GrupoParametroPasto.Gestacao, "Gestação: cabras", "dias", 150m, 130m, 170m, FonteGestacaoMiudos, false, 20),
         new(ChaveGestacao(Especie.Ovino), GrupoParametroPasto.Gestacao, "Gestação: ovelhas", "dias", 150m, 130m, 170m, FonteGestacaoMiudos, false, 30),
         new(ChaveMargem, GrupoParametroPasto.Estimativa, "Margem da faixa da estimativa (para mais e para menos)", "%", 25m, 0m, 80m, null, true, 10),
+        new(ChaveCapimPorCm, GrupoParametroPasto.Estimativa, "Capim pela altura: kg de capim seco por hectare a cada centímetro", "kg/ha por cm",
+            111m, 30m, 300m, FonteCapimPorCm, true, 20),
+        new(ChaveCapimBase, GrupoParametroPasto.Estimativa, "Capim pela altura: kg de capim seco por hectare na altura zero", "kg/ha",
+            177m, 0m, 1500m, FonteCapimBase, true, 21),
     ];
 
     /// <summary>Fonte do consumo do gado (migration 0092): 1 unidade animal de 450 kg come cerca de 12 kg de matéria seca por dia.</summary>
