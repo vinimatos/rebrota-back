@@ -35,7 +35,6 @@ public sealed class Frases
     public FrasesCustos Custos { get; init; } = new();
     public FrasesDeslocamento Deslocamento { get; init; } = new();
     public FrasesMelhorias Melhorias { get; init; } = new();
-    public FrasesPlanta Planta { get; init; } = new();
     public FrasesProtocolo Protocolo { get; init; } = new();
     public FrasesDivisao Divisao { get; init; } = new();
     public FrasesAtencao Atencao { get; init; } = new();
@@ -3395,42 +3394,6 @@ public sealed class FrasesDeslocamento
     public string ErroKm { get; init; } = "";
     public string CaminhoMapaDepois { get; init; } = "";
     public IReadOnlyList<string> MotivoSugestoes { get; init; } = [];
-}
-
-/// <summary>Planta do projeto na obra de curral (frases.pt-BR.json, seção "planta"): as que o servidor monta. As da tela ficam
-/// no front, no mesmo arquivo.</summary>
-public sealed class FrasesPlanta
-{
-    public string Titulo { get; init; } = "";
-    public string TamanhoTotal { get; init; } = "";
-    public string ConferidaAviso { get; init; } = "";
-    public string Mandada { get; init; } = "";
-    public string ArquivoFalta { get; init; } = "";
-    public string ArquivoTipo { get; init; } = "";
-    public string ArquivoGrande { get; init; } = "";
-    public string SoCurral { get; init; } = "";
-    public string SemLeitor { get; init; } = "";
-    public string AindaNaoLida { get; init; } = "";
-    public string Lendo { get; init; } = "";
-    public string FalhaNaoEntendida { get; init; } = "";
-    public string FalhaIndisponivel { get; init; } = "";
-    public string FalhaRecusada { get; init; } = "";
-    public string TudoConfere { get; init; } = "";
-    public string CadeiaNaoBate { get; init; } = "";
-    public string OndeTopo { get; init; } = "";
-    public string OndeBase { get; init; } = "";
-    public string OndeEsquerda { get; init; } = "";
-    public string OndeDireita { get; init; } = "";
-    public string OndeMeio { get; init; } = "";
-    public string AreaNaoBate { get; init; } = "";
-    public string AMais { get; init; } = "";
-    public string AMenos { get; init; } = "";
-    public string PorteiraForaDaCerca { get; init; } = "";
-    public string PorteiraEntre { get; init; } = "";
-    public string PorteiraDe { get; init; } = "";
-    public string PorteiraSemLugar { get; init; } = "";
-    public string TamanhoNaoBate { get; init; } = "";
-    public string SemCurral { get; init; } = "";
 }
 
 /// <summary>Melhorias e obras (frases.pt-BR.json, seção "melhorias").</summary>

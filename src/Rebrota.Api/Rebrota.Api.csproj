@@ -29,11 +29,6 @@
     <EmbeddedResource Include="..\..\db\migrations\*.sql" LogicalName="Rebrota.Migracoes.%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <!-- O pedido de leitura da planta (instruções e formato da resposta), revisado sem mexer no código -->
-  <ItemGroup>
-    <EmbeddedResource Include="Infrastructure\Planta\prompt-planta.md;Infrastructure\Planta\esquema-planta.json" LogicalName="Rebrota.Planta.%(Filename)%(Extension)" />
-  </ItemGroup>
-
   <ItemGroup>
     <InternalsVisibleTo Include="Rebrota.Api.Tests" />
   </ItemGroup>
