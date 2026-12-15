@@ -6,12 +6,21 @@ namespace Rebrota.Core.Dados;
 
 /// <summary>
 /// Uma medida do capim de um pasto: kg de capim seco por tarefa, na data. <paramref name="DoCorte"/>: veio do corte de
-/// 1 m² (confirmada pela pessoa), com quantos <paramref name="Cortes"/> entraram na média; senão, informada à mão.
+/// 1 m² (confirmada pela pessoa), com quantos <paramref name="Cortes"/> entraram na média. Pela altura (migration 0104):
+/// <paramref name="Altura"/>, <paramref name="Cobertura"/> e <paramref name="Estado"/> como o banco grava ("rente_ao_chao"),
+/// com <paramref name="KgSecoPorTarefa"/> a ponta de baixo da estimativa e <paramref name="KgAte"/> a de cima. Senão, à mão.
 /// </summary>
 public sealed record MedidaDeCapim(long Id, Guid AreaId, DateOnly Data, decimal KgSecoPorTarefa, string? Observacao, string Usuario,
-    bool DoCorte = false, int? Cortes = null)
+    bool DoCorte = false, int? Cortes = null, string? Altura = null, string? Cobertura = null, string? Estado = null, decimal? KgAte = null)
 {
     public MedidaEmUso EmUso => new(Data, KgSecoPorTarefa, DoCorte, Cortes);
+
+    /// <summary>A medida pela altura, já como enums (nula: a medida não veio da altura).</summary>
+    public (AlturaPeloCorpo Altura, CoberturaDoChao Cobertura, EstadoDoCapim Estado, decimal Ate)? PelaAltura =>
+        ValoresBanco.TentarDoBanco(Altura, out AlturaPeloCorpo altura) && ValoresBanco.TentarDoBanco(Cobertura, out CoberturaDoChao cobertura)
+            && ValoresBanco.TentarDoBanco(Estado, out EstadoDoCapim estado) && KgAte is { } ate
+            ? (altura, cobertura, estado, ate)
+            : null;
 }
 
 /// <summary>
@@ -48,7 +57,7 @@ public sealed class RepositorioLotacao(FabricaConexao fabrica)
 
     private const string ConsultaMedida = """
         SELECT DISTINCT ON (f.area_id) f.id, f.area_id, f.data, f.kg_seco_tarefa AS KgSecoPorTarefa, f.observacao, u.nome AS usuario,
-               f.origem = 'corte' AS DoCorte, f.cortes::int AS Cortes
+               f.origem = 'corte' AS DoCorte, f.cortes::int AS Cortes, f.altura, f.cobertura, f.estado, f.kg_ate AS KgAte
         FROM area_forragem f JOIN area a ON a.id = f.area_id JOIN usuario u ON u.id = f.usuario_id
         """;
 
@@ -87,6 +96,34 @@ public sealed class RepositorioLotacao(FabricaConexao fabrica)
                 SELECT a.id, @data, @kgSecoPorTarefa, @usuarioId, @envio, 'corte', @cortes FROM area a WHERE a.id = @areaId AND a.fazenda_id = @fazendaId
                 ON CONFLICT DO NOTHING
                 """, new { fazendaId, areaId, data, kgSecoPorTarefa, cortes = (short)cortes, usuarioId, envio }) == 1;
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.CheckViolation)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Grava a medida pela altura (origem "altura"): o que a pessoa escolheu e a faixa estimada, com a ponta de baixo em
+    /// kg_seco_tarefa (a que a conta usa). Como as outras, a mais nova é a que vale.
+    /// </summary>
+    /// <returns>Falso quando este envio já tinha sido gravado ou a área não é da fazenda (ou é represa).</returns>
+    public async Task<bool> RegistrarMedidaPelaAlturaAsync(Guid fazendaId, Guid areaId, DateOnly data, AlturaPeloCorpo altura, CoberturaDoChao cobertura,
+        EstadoDoCapim estado, CapimPelaAltura estimativa, string? observacao, Guid usuarioId, Guid? envio, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        try
+        {
+            return await conexao.ExecuteAsync("""
+                INSERT INTO area_forragem (area_id, data, kg_seco_tarefa, kg_ate, observacao, usuario_id, envio, origem, altura, cobertura, estado)
+                SELECT a.id, @data, @de, @ate, @observacao, @usuarioId, @envio, 'altura', @altura, @cobertura, @estado
+                FROM area a WHERE a.id = @areaId AND a.fazenda_id = @fazendaId
+                ON CONFLICT DO NOTHING
+                """, new
+            {
+                fazendaId, areaId, data, de = estimativa.De, ate = estimativa.Ate, observacao = Limpo(observacao), usuarioId, envio,
+                altura = altura.Banco(), cobertura = cobertura.Banco(), estado = estado.Banco(),
+            }) == 1;
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.CheckViolation)
         {

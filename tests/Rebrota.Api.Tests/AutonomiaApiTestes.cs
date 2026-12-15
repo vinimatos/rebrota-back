@@ -59,6 +59,20 @@ public sealed class AutonomiaApiTestes(ApiDeTeste api)
         var medidaId = pasto.GetProperty("medidaId").GetInt64();
         Assert.Equal(HttpStatusCode.OK, (await cliente.DeleteAsync($"{rota}/medidas/{medidaId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.DeleteAsync($"{rota}/medidas/{medidaId}")).StatusCode);
+
+        // A medida do produtor: sem os kg, pede a altura, a cobertura e o estado do capim
+        var semAltura = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/medidas", new { pasto = c.Pasto, data = c.Hoje }));
+        foreach (var campo in new[] { "altura", "cobertura", "estado" })
+            Assert.True(semAltura.GetProperty("campos").TryGetProperty(campo, out _), semAltura.ToString());
+        Assert.False(semAltura.GetProperty("campos").TryGetProperty("kg", out _));
+
+        // Na canela, cobrindo metade do chão: de 320 a 1.240 kg por tarefa (a conta usa 320), pelos parâmetros padrão
+        var pelaAltura = new { pasto = c.Pasto, data = c.Hoje, envio = Guid.NewGuid(), ate, altura = "canela", cobertura = "metade", estado = "seco" };
+        Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/medidas", pelaAltura))).GetProperty("success").GetBoolean());
+        var comAltura = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("pastos").EnumerateArray()
+            .Single(p => p.GetProperty("id").GetGuid() == c.Pasto).GetProperty("medida").GetString()!;
+        foreach (var trecho in new[] { "1.240", "a conta usa 320", "na canela", "cobre metade do chão", "seco" })
+            Assert.Contains(trecho, comAltura, StringComparison.Ordinal);
     }
 
     [FatoComApi]

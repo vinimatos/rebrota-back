@@ -226,8 +226,10 @@ public sealed class ParametrosPastoTestes
         Assert.Equal(150, p.Gestacao(Especie.Caprino));
         Assert.Equal(150, p.Gestacao(Especie.Ovino));
         Assert.Equal(0.25m, p.Margem);
-        // As gestações têm a fonte da Embrapa; só a margem segue provisória e sem fonte; misto e outros têm fonte e seguem provisórios
-        var misto = new[] { CategoriaLote.Misto, CategoriaLote.Outro }.Select(CatalogoParametrosPasto.ChaveConsumo).ToHashSet();
+        // As gestações têm a fonte da Embrapa; só a margem segue provisória e sem fonte; misto e outros e o capim pela altura
+        // (braquiária do Cerrado, migration 0104) têm fonte e seguem provisórios
+        var misto = new[] { CategoriaLote.Misto, CategoriaLote.Outro }.Select(CatalogoParametrosPasto.ChaveConsumo)
+            .Append(CatalogoParametrosPasto.ChaveCapimPorCm).Append(CatalogoParametrosPasto.ChaveCapimBase).ToHashSet();
         Assert.All(CatalogoParametrosPasto.Todos, x => Assert.Equal(x.Fonte is null || misto.Contains(x.Chave), x.Provisorio));
         Assert.All(misto, c => Assert.Contains("Embrapa", CatalogoParametrosPasto.Achar(c)!.Fonte));
         Assert.Contains("Embrapa", CatalogoParametrosPasto.Achar(CatalogoParametrosPasto.ChaveUso(TipoArea.Caatinga))!.Fonte);

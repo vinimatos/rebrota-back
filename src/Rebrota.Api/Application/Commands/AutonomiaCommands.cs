@@ -5,8 +5,12 @@ using Rebrota.Api.Shared;
 
 namespace Rebrota.Api.Application.Commands;
 
-/// <summary>A medida do capim de um pasto (kg de capim seco por tarefa, texto digitado); <paramref name="Ate"/> é a data da conta, para o link de volta.</summary>
-public sealed record MedirCapimDaLotacaoCommand(Guid? Pasto, string? Kg, DateOnly? Data, string? Observacao, Guid? Envio, DateOnly? Ate)
+/// <summary>
+/// A medida do capim de um pasto: pela altura (altura, cobertura e estado, como o banco grava) ou, do técnico, os kg de capim
+/// seco por tarefa (texto digitado; preenchido, vale ele). <paramref name="Ate"/> é a data da conta, para o link de volta.
+/// </summary>
+public sealed record MedirCapimDaLotacaoCommand(Guid? Pasto, string? Kg, DateOnly? Data, string? Observacao, Guid? Envio, DateOnly? Ate,
+    string? Altura = null, string? Cobertura = null, string? Estado = null)
     : IRequest<BaseResult<AvisoDto>>;
 
 /// <summary>Tira da conta uma medida do capim lançada por engano (fica guardada).</summary>
