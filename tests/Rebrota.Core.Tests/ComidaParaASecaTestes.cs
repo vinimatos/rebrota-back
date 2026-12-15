@@ -79,7 +79,7 @@ public class ComidaParaASecaTestes
         Assert.Contains("dezembro", cartao.PorQueEssaData.Texto);
         Assert.Equal(["A comida guardada dá muito."], cartao.AVista.Select(l => l.Texto));
         // A água: a data mais cedo à vista, antes da data da conta (risco), e a faixa inteira como detalhe
-        Assert.Equal("A água dá no mínimo 21 dias, até 1 de dezembro.", cartao.Agua!.Principal);
+        Assert.Equal("Água suficiente por 21 dias.", cartao.Agua!.Principal);
         Assert.True(cartao.Agua.Risco);
         Assert.Contains("31 de dezembro", cartao.Agua.Aviso);
         Assert.Equal("A água dá pouco.", cartao.Agua.Detalhe[0]);
@@ -130,7 +130,7 @@ public class ComidaParaASecaTestes
             conta, ("Comida guardada: falta lançar o que o gado come e o estoque para fazer a conta.", "A água dá muito.", null), null, null,
             chuvaPegou: false);
 
-        Assert.Equal("Ainda não dá para fazer a conta: falta informar a comida guardada.", cartao.Frase);
+        Assert.Equal("Informe o estoque de comida.", cartao.Frase);
         Assert.DoesNotContain("0 a 0", cartao.Frase);
         Assert.Equal(Selo.SemDados, cartao.Selo);
         Assert.True(cartao.Pendente);
