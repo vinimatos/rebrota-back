@@ -69,13 +69,6 @@ public sealed class GadoController(IMediator mediator) : RebrotaControllerBase(m
         CancellationToken cancelamento) =>
         Responder(new EncerrarLoteCommand(loteId, corpo.Motivo, corpo.Data), cancelamento);
 
-    /// <summary>Suporte: apaga o lote e tudo o que foi lançado nele, sem volta (os outros não acham: 404).</summary>
-    [HttpPost("lotes/{loteId:guid}/apagar-de-vez")]
-    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "apagou de vez um lote")]
-    public Task<ActionResult<BaseResult<AvisoDto>>> ApagarDeVez(Guid fazendaId, Guid loteId, [FromBody] ApagarDeVezRequest corpo,
-        CancellationToken cancelamento) =>
-        Responder(new ApagarLoteDeVezCommand(loteId, corpo.Confirmacao), cancelamento);
-
     /// <summary>"Mudar de área": onde está, as áreas e os currais.</summary>
     [HttpGet("lotes/{loteId:guid}/mudar")]
     [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true)]

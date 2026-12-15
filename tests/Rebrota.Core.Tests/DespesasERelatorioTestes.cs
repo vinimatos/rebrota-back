@@ -181,7 +181,7 @@ public sealed class DespesasNoBancoTestes(BancoDeTeste banco) : IClassFixture<Ba
         var despesas = new RepositorioDespesas(banco.Fabrica);
         await despesas.LancarAsync(fazenda, CategoriaDespesa.Medicamentos, "Vacina", 300, new DateOnly(2026, 11, 5), lote, usuario);
 
-        Assert.NotNull(await new RepositorioGado(banco.Fabrica).ApagarDeVezAsync(lote));
+        await conexao.ExecuteAsync("SELECT * FROM apagar_lote_de_vez(@lote)", new { lote });
 
         var d = Assert.Single(await despesas.ValendoAsync(fazenda));
         Assert.Null(d.LoteId);

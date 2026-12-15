@@ -1,13 +1,18 @@
 using Dapper;
 using Npgsql;
-using Rebrota.Core.Dados;
 
 namespace Rebrota.Core.Tests;
 
-/// <summary>Apagar o lote de vez (suporte): sai tudo do lote e só dele; fora da função, o histórico continua travado.</summary>
+/// <summary>
+/// A função do banco <c>apagar_lote_de_vez</c> (sem rota na API: lote não se apaga, nem pelo suporte): sai tudo do lote e só
+/// dele; fora da função, o histórico continua travado.
+/// </summary>
 public sealed class ApagarLoteNoBancoTestes(BancoDeTeste banco) : IClassFixture<BancoDeTeste>
 {
     private sealed record Lotes(Guid Teste, Guid Outro);
+
+    /// <summary>Quanto saiu do banco (a linha que a função devolve).</summary>
+    private sealed record Apagado(int Locais, int Pesagens, int Suplementos, int Alteracoes);
 
     private async Task<Lotes> CriarAsync()
     {
@@ -55,15 +60,16 @@ public sealed class ApagarLoteNoBancoTestes(BancoDeTeste banco) : IClassFixture<
     public async Task ApagarDeVez_TiraOLoteETudoDele_SoDele()
     {
         var lotes = await CriarAsync();
-        var repositorio = new RepositorioGado(banco.Fabrica);
+        await using var c = await banco.Fabrica.AbrirAsync();
+        const string Apagar = "SELECT locais, pesagens, suplementos, alteracoes FROM apagar_lote_de_vez(@Teste)";
 
-        var apagado = await repositorio.ApagarDeVezAsync(lotes.Teste);
+        var apagado = await c.QuerySingleOrDefaultAsync<Apagado>(Apagar, lotes);
 
-        Assert.Equal(new RepositorioGado.LoteApagado(Locais: 2, Pesagens: 2, Suplementos: 1, Alteracoes: 1), apagado);
+        Assert.Equal(new Apagado(Locais: 2, Pesagens: 2, Suplementos: 1, Alteracoes: 1), apagado);
         Assert.Equal(0, await ContarAsync(lotes.Teste));
         Assert.Equal(7, await ContarAsync(lotes.Outro));
         // Lote que não existe (ou já apagado)
-        Assert.Null(await repositorio.ApagarDeVezAsync(lotes.Teste));
+        Assert.Null(await c.QuerySingleOrDefaultAsync<Apagado>(Apagar, lotes));
     }
 
     [FatoComBanco]

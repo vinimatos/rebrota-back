@@ -100,7 +100,7 @@ public sealed class NovoLoteQueryHandler(ContextoDaFazenda contexto, Repositorio
 /// A ficha do lote (porta do <c>OnGet</c> de <c>Gado/Lote</c>): onde está, peso e ganho, o leite, o que come (com o custo
 /// da arroba só com a ração e a comparação entre rações), a água, a nota do corpo, a saúde, o gráfico e o histórico.
 /// </summary>
-public sealed class LoteDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaFazenda itens, IUsuarioAtual usuario, RepositorioGado gado,
+public sealed class LoteDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaFazenda itens, RepositorioGado gado,
     ServicoGado regra, ServicoGanho ganho, ServicoPalma palma, RepositorioEscore escores, ServicoEscore regraEscore, RepositorioCustos custos,
     ServicoCustos regraCustos, RepositorioProtocolo protocolos, ServicoProtocolo regraProtocolo, RepositorioDespesas despesas, RepositorioSaude saude,
     RepositorioAgua agua, RepositorioLeite leite, ServicoLeite regraLeite, RepositorioEstoque estoque, Frases frases, ContasDosLotes contasDosLotes,
@@ -210,7 +210,7 @@ public sealed class LoteDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
             .Concat(regra.HistoricoDeEdicoes(alteracoes, lote)).OrderByDescending(e => e.Data).ThenByDescending(e => e.Tipo)];
 
         return BaseResult<LoteDetalheDto>.CreateSuccess(new(
-            lote, resumo, hoje, contexto.SoLeitura, contexto.EmNomeDe, dinheiro, usuario.Suporte, aguaDoLote,
+            lote, resumo, hoje, contexto.SoLeitura, contexto.EmNomeDe, dinheiro, aguaDoLote,
             resumoLeite, frasesLeite, frasesDinheiroLeite, notaCustoLeite,
             conta is null ? null : ContaDoLoteNaTela.Montar(conta, regraConta, frases, hoje),
             [.. emUso.Select(s => new ComidaDoLoteDto(s, QuantidadeDaComida.Texto(s, frases.Gado), adaptacao.GetValueOrDefault(s.Id), sePaga.GetValueOrDefault(s.Id),
