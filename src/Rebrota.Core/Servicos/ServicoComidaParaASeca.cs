@@ -211,7 +211,7 @@ public sealed class ServicoComidaParaASeca(Frases frases)
         if (lotacao is not null)
             partes.Add(lotacao.PastosMedidos.Count > 0
                 ? new(T.ParteCapim, EstadoDaParte.Ok, T.CapimOk, linkLotacao)
-                : new(T.ParteCapim, EstadoDaParte.Pendente, T.CapimFalta, linkLotacao));
+                : new(T.ParteCapim, EstadoDaParte.Pendente, T.CapimFalta, $"{linkLotacao}#capim"));
         var comidaLancada = conta.Comida is not null || lotacao is { Reservas.Count: > 0 };
         partes.Add(comidaLancada
             ? new(T.ParteComida, EstadoDaParte.Ok, T.ComidaOk, linkAutonomia)

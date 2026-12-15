@@ -1523,6 +1523,10 @@ public sealed class FrasesAutonomia
     public string MemoriaTitulo { get; init; } = "";
     public string MemoriaResumo { get; init; } = "";
     public string MemoriaResumoUm { get; init; } = "";
+    public string FaltaTitulo { get; init; } = "";
+    public string FaltaBotao { get; init; } = "";
+    public string DetalhesTitulo { get; init; } = "";
+    public string Simular { get; init; } = "";
 }
 
 /// <summary>Água do lote: o cartão na tela do lote, a tela Água do lote e o aviso depois de salvar. Ver <see cref="ServicoAguaDoLote"/>.</summary>
@@ -1756,6 +1760,10 @@ public sealed class FrasesSecaLonga
     public string HistoriaTitulo { get; init; } = "";
     public IReadOnlyList<string> Historia { get; init; } = [];
     public string HistoriaNota { get; init; } = "";
+    public string ColunaSeca { get; init; } = "";
+    public string ColunaComida { get; init; } = "";
+    public string ColunaAgua { get; init; } = "";
+    public string IgualEmTodas { get; init; } = "";
     public IReadOnlyList<FrasesDuracaoDeSeca> Duracoes { get; init; } = [];
 }
 
@@ -1810,6 +1818,8 @@ public sealed class FrasesPrimeirosPassos
     public string FazerAgora { get; init; } = "";
     public string Confirmar { get; init; } = "";
     public string ConfirmadoSalvo { get; init; } = "";
+    public string Feitos { get; init; } = "";
+    public string RecomendadosResumo { get; init; } = "";
     public Dictionary<string, FrasesPasso> Passos { get; init; } = [];
 
     /// <summary>As frases do passo, pela chave do JSON (o nome do passo com a primeira letra minúscula: "aguaDoLote").</summary>
@@ -4070,6 +4080,12 @@ public sealed class FrasesLotacao
     public string AvisoPalma { get; init; } = "";
     public string MedidaTitulo { get; init; } = "";
     public string MedidaIntro { get; init; } = "";
+    public string MedidaComoTitulo { get; init; } = "";
+    public string MedidaComo { get; init; } = "";
+    public string MedidosTitulo { get; init; } = "";
+    public string SemMedidaVarios { get; init; } = "";
+    public string MedirCapim { get; init; } = "";
+    public string MedirCapimAjuda { get; init; } = "";
     public string Medida { get; init; } = "";
     public string MedidaDoCorte { get; init; } = "";
     public string MedidaDosCortes { get; init; } = "";
