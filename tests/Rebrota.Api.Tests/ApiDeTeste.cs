@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Rebrota.Api.Infrastructure.Email;
+using Rebrota.Api.Infrastructure.Planta;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
@@ -58,6 +59,9 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>O e-mail dos testes: nada sai de verdade, e o código da segunda etapa fica à mão.</summary>
     public EmailDeTeste Email { get; } = new();
 
+    /// <summary>A leitura de planta dos testes: devolve a leitura de exemplo (ou a falha pedida), sem chamar a API do Claude.</summary>
+    public LeitorDePlantaDeTeste Planta { get; } = new();
+
     public async Task InitializeAsync()
     {
         if (Environment.GetEnvironmentVariable(FatoComApiAttribute.Variavel) is not { Length: > 0 } servidor) return;
@@ -78,8 +82,11 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Rebrota", _conexao);
         builder.UseSetting("Tokens:Chave", "chave-dos-testes-com-mais-de-trinta-e-dois-caracteres");
         builder.UseSetting("RateLimit:PublicoPorMinuto", "1000");
+        // Com chave, a rotina de leitura de planta liga; quem lê é o leitor de teste
+        builder.UseSetting("LeituraDePlanta:Chave", "chave-dos-testes");
         builder.ConfigureTestServices(s =>
         {
+            s.AddSingleton<ILeitorDePlanta>(Planta);
             s.AddSingleton<IClienteSicar>(Sicar);
             s.AddSingleton<IEnvioDeEmail>(Email);
         });

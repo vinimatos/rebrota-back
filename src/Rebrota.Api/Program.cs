@@ -34,6 +34,7 @@ builder.Services
     .AddRegrasDoCore(builder.Configuration)
     .AddAplicacao()
     .AddEmail(builder.Configuration)
+    .AddLeituraDePlanta(builder.Configuration)
     .AddMercado(builder.Configuration)
     .AddRotinas(builder.Configuration)
     .AddConsultaCar()
