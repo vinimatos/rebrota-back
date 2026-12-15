@@ -16,6 +16,10 @@ public static class Datas
     public static string PorExtenso(DateOnly data, DateOnly hoje) =>
         data.Year == hoje.Year ? $"{data.Day} de {NomeDoMes(data.Month)}" : $"{data.Day} de {NomeDoMes(data.Month)} de {data.Year}";
 
+    /// <summary>"26 dez", "13 fev 2027": curta, para um quadro estreito no celular; o ano só quando não é o de <paramref name="hoje"/>.</summary>
+    public static string Curta(DateOnly data, DateOnly hoje) =>
+        data.Year == hoje.Year ? $"{data.Day} {MesesCurtos[data.Month - 1]}" : $"{data.Day} {MesesCurtos[data.Month - 1]} {data.Year}";
+
     /// <summary>"agosto", ou "dezembro de 2025" quando o mês é de outro ano.</summary>
     public static string MesPorExtenso(int ano, int mes, int anoReferencia) =>
         ano == anoReferencia ? NomeDoMes(mes) : $"{NomeDoMes(mes)} de {ano}";
