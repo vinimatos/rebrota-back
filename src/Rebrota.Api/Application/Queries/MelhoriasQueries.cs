@@ -15,3 +15,9 @@ public sealed record FichaDaMelhoriaQuery(long Melhoria, string? Material, strin
 
 /// <summary>Uma foto da obra.</summary>
 public sealed record FotoDaMelhoriaQuery(long Melhoria, long Foto) : IRequest<BaseResult<ArquivoDto>>;
+
+/// <summary>A planta da obra: a situação da leitura, a leitura, a conferência do servidor e as peças para o mapa.</summary>
+public sealed record PlantaDaObraQuery(long Melhoria) : IRequest<BaseResult<PlantaDaObraDto>>;
+
+/// <summary>O arquivo da planta (foto ou PDF) como foi mandado.</summary>
+public sealed record ArquivoDaPlantaQuery(long Melhoria) : IRequest<BaseResult<ArquivoDto>>;

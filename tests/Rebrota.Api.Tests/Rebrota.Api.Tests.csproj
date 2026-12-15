@@ -21,4 +21,9 @@
     <ProjectReference Include="..\..\src\Rebrota.Api\Rebrota.Api.csproj" />
   </ItemGroup>
 
+  <!-- A leitura de exemplo da planta é a mesma dos testes do Core -->
+  <ItemGroup>
+    <None Include="..\Rebrota.Core.Tests\Dados\planta-curral-100.json" Link="Dados\planta-curral-100.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

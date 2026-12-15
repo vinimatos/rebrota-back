@@ -6,7 +6,9 @@ using Rebrota.Api.Application.Authorization;
 using Rebrota.Api.Application.Dto;
 using Rebrota.Api.Application.Queries;
 using Rebrota.Api.Application.Servicos;
+using Rebrota.Api.Handlers.CommandHandlers;
 using Rebrota.Api.Infrastructure;
+using Rebrota.Api.Infrastructure.Planta;
 using Rebrota.Api.Shared;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
@@ -72,7 +74,7 @@ public sealed class NovaMelhoriaQueryHandler(ContextoDaFazenda contexto, Reposit
 /// dinheiro) e as fotos. Também a foto.
 /// </summary>
 public sealed class FichaDaMelhoriaQueryHandlers(ContextoDaFazenda contexto, RepositorioMelhorias melhorias, RepositorioDespesas despesas,
-    RepositorioFazendas fazendas, RepositorioAreas areas, Frases frases, Relogio relogio) :
+    RepositorioFazendas fazendas, RepositorioAreas areas, RepositorioPlantas plantas, ILeitorDePlanta leitor, Frases frases, Relogio relogio) :
     IRequestHandler<FichaDaMelhoriaQuery, BaseResult<FichaDaMelhoriaDto>>,
     IRequestHandler<FotoDaMelhoriaQuery, BaseResult<ArquivoDto>>
 {
@@ -101,11 +103,17 @@ public sealed class FichaDaMelhoriaQueryHandlers(ContextoDaFazenda contexto, Rep
         var desenhos = (await areas.DesenhosAsync(tipos.Keys, cancelamento)).Where(d => !string.IsNullOrEmpty(d.GeoJson))
             .Select(d => new AreaNoMapaDaObraDto(d.Nome, tipos[d.Id] == TipoArea.Represa, d.Id == obra.RepresaId, JsonNode.Parse(d.GeoJson))).ToList();
         var contorno = await fazendas.ContornoAsync(id, cancelamento);
+        // A planta do projeto (só na obra de curral): a situação e, conferida, as peças dela para pôr no mapa
+        var curral = obra.Tipo == TipoMelhoria.Curral;
+        var planta = curral ? await plantas.ValendoAsync(id, obra.Id, cancelamento) : null;
         var mapa = new MapaDaObraDto(contorno is null ? null : JsonNode.Parse(contorno), desenhos,
             [.. pecas.Select(p => new PecaDaObraDto(p.Id, p.Camada, p.Camada.Banco(), p.Modelo, p.Modelo.Banco(), JsonNode.Parse(p.GeoJson), p.Rotulo, p.LarguraM,
                 p.ComprimentoM, p.Rotacao, p.AlturaM, p.Metros, p.AreaM2))],
             JsonNode.Parse(ServicoMelhorias.ModelosParaOEditor(obra.Tipo)), obra.Tipo.PecaPrincipal().Banco(), obra.DesenhoEm,
-            JsonSerializer.SerializeToNode(MaterialDaObra.ParaOEditor(), JsonSerializerOptions.Web), JsonNode.Parse(ModelosProntos.ParaOEditor(obra.Tipo, t)));
+            JsonSerializer.SerializeToNode(MaterialDaObra.ParaOEditor(), JsonSerializerOptions.Web), JsonNode.Parse(ModelosProntos.ParaOEditor(obra.Tipo, t)),
+            curral && leitor.Ligado, planta?.Situacao.Banco(),
+            planta is { Situacao: SituacaoPlanta.Conferida } && LeituraDaPlanta.Ler(planta.Leitura) is { } lida
+                ? PlantaDaObraHandlers.ModeloPronto(lida, frases.Planta) : null);
         var subtitulo = string.Join(" · ", new[]
         {
             obra.Tipo.Nome() == obra.Nome ? null : obra.Tipo.Nome(),

@@ -26,3 +26,10 @@ public sealed class FotoDaMelhoriaRequest
 
 /// <summary>Arquivar (verdadeiro) ou voltar para a lista (falso).</summary>
 public sealed record ArquivarMelhoriaRequest(bool Arquivar);
+
+/// <summary>A planta do projeto (foto ou PDF), com o <c>envio</c>.</summary>
+public sealed class PlantaDaObraRequest
+{
+    public Guid? Envio { get; init; }
+    public IFormFile? Arquivo { get; init; }
+}

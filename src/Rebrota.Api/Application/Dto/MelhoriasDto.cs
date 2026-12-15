@@ -39,7 +39,8 @@ public sealed record PecaDaObraDto(long Id, CamadaPeca Camada, string CamadaBanc
 /// do desenho (vai de volta ao salvar), as medidas do material e os modelos prontos.
 /// </summary>
 public sealed record MapaDaObraDto(JsonNode? Contorno, IReadOnlyList<AreaNoMapaDaObraDto> Areas, IReadOnlyList<PecaDaObraDto> Pecas, JsonNode? Modelos,
-    string Principal, DateTimeOffset Versao, JsonNode? Material, JsonNode? ModelosProntos);
+    string Principal, DateTimeOffset Versao, JsonNode? Material, JsonNode? ModelosProntos, bool LerPlanta = false, string? Planta = null,
+    JsonNode? ModeloDaPlanta = null);
 
 /// <summary>Um item do material contado do desenho, com o que o "Pôr no orçamento" preenche.</summary>
 public sealed record MaterialDaObraDto(ItemMaterial Item, string Quantidade);
@@ -63,3 +64,13 @@ public sealed record FichaDaMelhoriaDto(DateOnly Hoje, bool SoLeitura, bool VeDi
     IReadOnlyList<string> MedidasPlano, IReadOnlyList<string> MedidasHoje, IReadOnlyList<MaterialDaObraDto> Material, IReadOnlyList<ItemOrcamento> Itens,
     ItemParaOrcamentoDto? ItemParaOrcamento, IReadOnlyList<GastoDaObraDto> Gastos, IReadOnlyList<FotoDaObraDto> Fotos, MapaDaObraDto Mapa, string Voltar,
     string? LinkGasto);
+
+/// <summary>
+/// A planta da obra de curral. <c>Situacao</c>: lendo, lida, falhou ou conferida (o código do banco); <c>Falha</c>: a frase
+/// do porquê. Lida ou conferida: a <c>Leitura</c> (metros, x para a direita e y para baixo, como a folha), a
+/// <c>Conferencia</c> feita no servidor (cotas, áreas, porteiras, tamanho e as dúvidas da leitura, do mais grave para o
+/// menos grave) e o <c>ModeloPronto</c> (as peças no formato dos modelos prontos do editor).
+/// </summary>
+public sealed record PlantaDaObraDto(string Situacao, string? Falha, string Tipo, string? NomeArquivo, long Tamanho, DateTimeOffset CriadaEm,
+    DateTimeOffset? LidaEm, DateTimeOffset? ConferidaEm, bool Edita, LeituraDaPlanta? Leitura, ResultadoDaConferencia? Conferencia,
+    JsonNode? ModeloPronto, string LinkArquivo);

@@ -4,6 +4,7 @@ using Rebrota.Api.Application.Authorization;
 using Rebrota.Api.Handlers.CommandHandlers;
 using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Infrastructure.Email;
+using Rebrota.Api.Infrastructure.Planta;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Api.Jobs;
 using Rebrota.Core.Dados;
@@ -66,6 +67,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<RepositorioLotacao>();
         services.AddScoped<RepositorioManutencao>();
         services.AddScoped<RepositorioMelhorias>();
+        services.AddScoped<RepositorioPlantas>();
         services.AddScoped<RepositorioModelos>();
         services.AddScoped<RepositorioModelosProtocolo>();
         services.AddScoped<RepositorioNotasVisita>();
@@ -192,6 +194,30 @@ public static class DependencyInjectionConfig
             services.AddSingleton<IEnvioDeEmail, EmailDesligado>();
         services.AddSingleton<ModelosDeEmail>();
         services.AddScoped<AvisosPorEmail>();
+        return services;
+    }
+
+    /// <summary>
+    /// A leitura da planta do projeto (obra de curral) pela API do Claude, com a chave só do ambiente
+    /// (<c>LeituraDePlanta__Chave</c>). Com a chave, a rotina que lê a fila liga junto; sem ela, a leitura fica desligada.
+    /// </summary>
+    public static IServiceCollection AddLeituraDePlanta(this IServiceCollection services, IConfiguration configuracao)
+    {
+        services.Configure<ConfiguracaoLeituraDePlanta>(configuracao.GetSection(ConfiguracaoLeituraDePlanta.Secao));
+        services.AddSingleton<FilaDePlantas>();
+        var config = configuracao.GetSection(ConfiguracaoLeituraDePlanta.Secao).Get<ConfiguracaoLeituraDePlanta>() ?? new ConfiguracaoLeituraDePlanta();
+        if (!config.Ligado)
+        {
+            services.AddSingleton<ILeitorDePlanta, LeitorDePlantaDesligado>();
+            return services;
+        }
+        // O tempo de cada leitura é o da configuração; este é só o teto
+        services.AddHttpClient<ILeitorDePlanta, LeitorDePlantaClaude>(http =>
+        {
+            http.Timeout = TimeSpan.FromMinutes(config.MinutosLimite + 1);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Rebrota/1.0");
+        });
+        services.AddHostedService<LeituraDePlantas>();
         return services;
     }
 

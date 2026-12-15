@@ -64,6 +64,8 @@ Sem `REBROTA_TESTE_BANCO`, os testes que usam o banco aparecem como pulados. Cad
 | `Tokens__Chave` | Chave do token de acesso (32+ caracteres) |
 | `Cors__Origens` | Endereços do front e do app, separados por vírgula |
 | `Email__BrevoChave` | Chave da API da Brevo (e-mails e código de acesso); sem ela, nada sai e a verificação em duas etapas fica desligada |
+| `LeituraDePlanta__Chave` | Chave da API do Claude (Anthropic) para ler a planta do projeto da obra de curral; sem ela, o botão "Pela planta do projeto" não aparece |
+| `LeituraDePlanta__Modelo` / `__Esforco` | Padrão `claude-opus-5-5` e `high` (só trocar combinando com o responsável) |
 | `Email__Remetente` / `__NomeRemetente` | Padrão `nao-responda@rebrota.app` e `Rebrota` (domínio autenticado na Brevo) |
 | `Email__EnderecoDoApp` | Endereço do front (https): o botão dos e-mails e a marca no topo (`/img/marca/icone-192.png`, servida pelo front). Vazio: o e-mail vai sem botão e sem o ícone |
 | `Seguranca__DoisFatores` | `false` desliga a verificação em duas etapas (liga sozinha com o e-mail) |

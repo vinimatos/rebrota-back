@@ -34,3 +34,15 @@ public sealed record LevarMelhoriaCommand(long Melhoria) : IRequest<BaseResult<A
 
 /// <summary>Arquiva a obra ou a volta para a lista.</summary>
 public sealed record ArquivarMelhoriaCommand(long Melhoria, bool Arquivar) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>O arquivo da planta como chegou: o tipo, o tamanho, o conteúdo (nulo quando passou do tamanho) e o nome.</summary>
+public sealed record PlantaEnviada(string? Tipo, long Tamanho, byte[]? Conteudo, string? Nome);
+
+/// <summary>Manda a planta do projeto da obra de curral para ler (troca a que valia; com o <see cref="Envio"/>).</summary>
+public sealed record PlantaDaObraCommand(long Melhoria, Guid? Envio, PlantaEnviada? Arquivo) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>O produtor conferiu a leitura da planta ("Está certo").</summary>
+public sealed record ConferirPlantaCommand(long Melhoria) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Lê a mesma planta de novo (depois de uma falha, ou para tentar uma leitura melhor).</summary>
+public sealed record LerPlantaDeNovoCommand(long Melhoria) : IRequest<BaseResult<AvisoDto>>;

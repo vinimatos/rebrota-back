@@ -22,6 +22,7 @@ namespace Rebrota.Api.Controllers.v1;
 public sealed class MelhoriasController(IMediator mediator) : RebrotaControllerBase(mediator)
 {
     private const long LimiteDoFormulario = RepositorioRetornos.TamanhoMaximoFoto + 1024 * 1024;
+    private const long LimiteDaPlanta = RepositorioPlantas.TamanhoMaximo + 1024 * 1024;
 
     /// <summary>As obras (as ativas e as arquivadas).</summary>
     [HttpGet]
@@ -108,6 +109,51 @@ public sealed class MelhoriasController(IMediator mediator) : RebrotaControllerB
     public Task<ActionResult<BaseResult<AvisoDto>>> Arquivar(Guid fazendaId, long melhoriaId, [FromBody] ArquivarMelhoriaRequest corpo,
         CancellationToken cancelamento) =>
         Responder(new ArquivarMelhoriaCommand(melhoriaId, corpo.Arquivar), cancelamento);
+
+    /// <summary>
+    /// Manda a planta do projeto da obra de curral (<c>multipart/form-data</c>: <c>arquivo</c>, foto até 5 MB ou PDF até
+    /// 20 MB, e o <c>envio</c>). Volta na hora; a leitura sai em alguns minutos (<c>GET .../planta</c>).
+    /// </summary>
+    [HttpPost("{obraDeCurralId:long}/planta")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "mandou a planta de uma obra")]
+    [RequestSizeLimit(LimiteDaPlanta)]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<BaseResult<AvisoDto>>> MandarPlanta(Guid fazendaId, long obraDeCurralId, [FromForm] PlantaDaObraRequest corpo,
+        CancellationToken cancelamento) =>
+        await Responder(new PlantaDaObraCommand(obraDeCurralId, corpo.Envio, await PlantaAsync(corpo.Arquivo, cancelamento)), cancelamento);
+
+    /// <summary>A planta da obra: a situação da leitura, a leitura, a conferência e as peças para o mapa (404: sem planta).</summary>
+    [HttpGet("{obraDeCurralId:long}/planta")]
+    [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true)]
+    public Task<ActionResult<BaseResult<PlantaDaObraDto>>> Planta(Guid fazendaId, long obraDeCurralId, CancellationToken cancelamento) =>
+        Responder(new PlantaDaObraQuery(obraDeCurralId), cancelamento);
+
+    /// <summary>O arquivo da planta como foi mandado (sem guardar no navegador: mandar outra troca no mesmo endereço).</summary>
+    [HttpGet("{obraDeCurralId:long}/planta/arquivo")]
+    [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true)]
+    public Task<IActionResult> ArquivoDaPlanta(Guid fazendaId, long obraDeCurralId, CancellationToken cancelamento) =>
+        Arquivo(new ArquivoDaPlantaQuery(obraDeCurralId), cancelamento, guardar: false);
+
+    /// <summary>"Está certo": o produtor conferiu a leitura com a planta.</summary>
+    [HttpPut("{obraDeCurralId:long}/planta/conferida")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "conferiu a planta de uma obra")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> ConferirPlanta(Guid fazendaId, long obraDeCurralId, CancellationToken cancelamento) =>
+        Responder(new ConferirPlantaCommand(obraDeCurralId), cancelamento);
+
+    /// <summary>Lê a mesma planta de novo.</summary>
+    [HttpPost("{obraDeCurralId:long}/planta/ler-de-novo")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "mandou a planta de uma obra")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> LerPlantaDeNovo(Guid fazendaId, long obraDeCurralId, CancellationToken cancelamento) =>
+        Responder(new LerPlantaDeNovoCommand(obraDeCurralId), cancelamento);
+
+    private static async Task<PlantaEnviada?> PlantaAsync(IFormFile? arquivo, CancellationToken cancelamento)
+    {
+        if (arquivo is not { Length: > 0 }) return null;
+        if (arquivo.Length > RepositorioPlantas.TamanhoMaximo) return new PlantaEnviada(arquivo.ContentType, arquivo.Length, null, arquivo.FileName);
+        using var memoria = new MemoryStream();
+        await arquivo.CopyToAsync(memoria, cancelamento);
+        return new PlantaEnviada(arquivo.ContentType, arquivo.Length, memoria.ToArray(), arquivo.FileName);
+    }
 
     private static async Task<FotoEnviada?> FotoAsync(IFormFile? foto, CancellationToken cancelamento)
     {

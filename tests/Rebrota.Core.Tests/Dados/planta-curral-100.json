@@ -1,0 +1,2355 @@
+{
+ "cabecalho": {
+  "titulo": "PROJETO CURRAL EFICIENTE ATE 100 ANIMAIS - OPERACIONAL LATERAL",
+  "projetista": "Manoel Prata",
+  "capacidade_animais": 100,
+  "area_total_declarada_m2": 468.53,
+  "area_cobertura_declarada_m2": 78.0,
+  "prancha": "01/01"
+ },
+ "envolvente": {
+  "largura_m": 23.35,
+  "profundidade_m": 25.05,
+  "origem": "deduzido"
+ },
+ "cadeias_cotas": [
+  {
+   "posicao": "topo",
+   "descricao": "Do embarcadouro à borda direita",
+   "valores_m": [
+    0.8,
+    3.2,
+    4.0,
+    2.0,
+    4.0,
+    3.0,
+    3.0
+   ],
+   "total_declarado_m": 0
+  },
+  {
+   "posicao": "base",
+   "descricao": "Largura total da obra",
+   "valores_m": [
+    2.3,
+    1.0,
+    2.5,
+    1.65,
+    8.0,
+    1.0,
+    0.85,
+    3.0,
+    3.0
+   ],
+   "total_declarado_m": 23.35
+  },
+  {
+   "posicao": "esquerda",
+   "descricao": "Do topo dos currais ao fundo do corredor",
+   "valores_m": [
+    1.8,
+    6.2,
+    2.0,
+    5.0,
+    1.5,
+    2.5
+   ],
+   "total_declarado_m": 0
+  },
+  {
+   "posicao": "esquerda",
+   "descricao": "Cota total da esquerda",
+   "valores_m": [
+    20.0
+   ],
+   "total_declarado_m": 20.0
+  },
+  {
+   "posicao": "direita",
+   "descricao": "Lado direito da remanga e do curral de acesso",
+   "valores_m": [
+    0.8,
+    3.0,
+    4.0,
+    3.0,
+    2.0,
+    3.0,
+    3.0
+   ],
+   "total_declarado_m": 18.8
+  },
+  {
+   "posicao": "interna",
+   "descricao": "Embarcadouro",
+   "valores_m": [
+    5.2
+   ],
+   "total_declarado_m": 0
+  },
+  {
+   "posicao": "interna",
+   "descricao": "Ao lado da seringa: até a balança, balança, tronco, seringa",
+   "valores_m": [
+    1.8,
+    3.2,
+    1.4,
+    8.4
+   ],
+   "total_declarado_m": 0
+  },
+  {
+   "posicao": "interna",
+   "descricao": "Linha do meio, abaixo do curral 02 e da remanga (o primeiro valor aparece como \"2.20\" meio coberto)",
+   "valores_m": [
+    3.2,
+    4.0,
+    2.0,
+    2.0,
+    6.0,
+    2.0
+   ],
+   "total_declarado_m": 0
+  },
+  {
+   "posicao": "interna",
+   "descricao": "Cerca entre o curral 02 e a remanga",
+   "valores_m": [
+    8.8,
+    2.0
+   ],
+   "total_declarado_m": 0
+  },
+  {
+   "posicao": "interna",
+   "descricao": "Cerca de cima do corredor de acesso",
+   "valores_m": [
+    3.5,
+    4.0,
+    2.0
+   ],
+   "total_declarado_m": 0
+  },
+  {
+   "posicao": "interna",
+   "descricao": "Lado esquerdo do curral de acesso",
+   "valores_m": [
+    4.0,
+    1.5,
+    2.5
+   ],
+   "total_declarado_m": 0
+  },
+  {
+   "posicao": "interna",
+   "descricao": "Andaime e seringa, na altura da área de tropa",
+   "valores_m": [
+    1.5,
+    0.8
+   ],
+   "total_declarado_m": 0
+  },
+  {
+   "posicao": "interna",
+   "descricao": "Junto ao embarcadouro (andaime e passagem)",
+   "valores_m": [
+    1.0,
+    0.8
+   ],
+   "total_declarado_m": 0
+  }
+ ],
+ "recintos": [
+  {
+   "id": "curral_02",
+   "nome": "CURRAL 02",
+   "tipo": "curral",
+   "poligono": [
+    {
+     "x": 4.15,
+     "y": 5.2
+    },
+    {
+     "x": 13.35,
+     "y": 5.2
+    },
+    {
+     "x": 13.35,
+     "y": 16.0
+    },
+    {
+     "x": 4.15,
+     "y": 16.0
+    }
+   ],
+   "area_declarada_m2": 104.37,
+   "piso": "terra",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "curral_01",
+   "nome": "CURRAL 01",
+   "tipo": "curral",
+   "poligono": [
+    {
+     "x": 4.15,
+     "y": 16.0
+    },
+    {
+     "x": 15.35,
+     "y": 16.0
+    },
+    {
+     "x": 15.35,
+     "y": 21.5
+    },
+    {
+     "x": 5.85,
+     "y": 21.5
+    },
+    {
+     "x": 4.15,
+     "y": 20.0
+    }
+   ],
+   "area_declarada_m2": 66.62,
+   "piso": "terra",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "remanga_01",
+   "nome": "REMANGA 01",
+   "tipo": "remanga",
+   "poligono": [
+    {
+     "x": 13.35,
+     "y": 5.2
+    },
+    {
+     "x": 20.35,
+     "y": 5.2
+    },
+    {
+     "x": 20.82,
+     "y": 5.24
+    },
+    {
+     "x": 21.28,
+     "y": 5.35
+    },
+    {
+     "x": 21.71,
+     "y": 5.53
+    },
+    {
+     "x": 22.11,
+     "y": 5.77
+    },
+    {
+     "x": 22.47,
+     "y": 6.08
+    },
+    {
+     "x": 22.78,
+     "y": 6.44
+    },
+    {
+     "x": 23.02,
+     "y": 6.84
+    },
+    {
+     "x": 23.2,
+     "y": 7.27
+    },
+    {
+     "x": 23.31,
+     "y": 7.73
+    },
+    {
+     "x": 23.35,
+     "y": 8.2
+    },
+    {
+     "x": 23.35,
+     "y": 16.0
+    },
+    {
+     "x": 13.35,
+     "y": 16.0
+    }
+   ],
+   "area_declarada_m2": 104.37,
+   "piso": "terra",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "curral_acesso",
+   "nome": "CURRAL DE ACESSO",
+   "tipo": "curral_acesso",
+   "poligono": [
+    {
+     "x": 15.35,
+     "y": 16.0
+    },
+    {
+     "x": 23.35,
+     "y": 16.0
+    },
+    {
+     "x": 23.35,
+     "y": 21.0
+    },
+    {
+     "x": 23.31,
+     "y": 21.47
+    },
+    {
+     "x": 23.2,
+     "y": 21.93
+    },
+    {
+     "x": 23.02,
+     "y": 22.36
+    },
+    {
+     "x": 22.78,
+     "y": 22.76
+    },
+    {
+     "x": 22.47,
+     "y": 23.12
+    },
+    {
+     "x": 22.11,
+     "y": 23.43
+    },
+    {
+     "x": 21.71,
+     "y": 23.67
+    },
+    {
+     "x": 21.28,
+     "y": 23.85
+    },
+    {
+     "x": 20.82,
+     "y": 23.96
+    },
+    {
+     "x": 20.35,
+     "y": 24.0
+    },
+    {
+     "x": 15.35,
+     "y": 24.0
+    }
+   ],
+   "area_declarada_m2": 59.91,
+   "piso": "terra",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "corredor_acesso",
+   "nome": "CORREDOR DE ACESSO",
+   "tipo": "corredor",
+   "poligono": [
+    {
+     "x": 5.85,
+     "y": 21.5
+    },
+    {
+     "x": 15.35,
+     "y": 21.5
+    },
+    {
+     "x": 15.35,
+     "y": 24.0
+    },
+    {
+     "x": 5.85,
+     "y": 24.0
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "bloquete",
+   "inclinacao_percentual": 1.0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "seringa_embute",
+   "nome": "SERINGA/ EMBUTE",
+   "tipo": "embute",
+   "poligono": [
+    {
+     "x": 3.35,
+     "y": 20.0
+    },
+    {
+     "x": 4.15,
+     "y": 20.0
+    },
+    {
+     "x": 5.85,
+     "y": 21.5
+    },
+    {
+     "x": 5.85,
+     "y": 24.0
+    },
+    {
+     "x": 5.36,
+     "y": 23.95
+    },
+    {
+     "x": 4.89,
+     "y": 23.81
+    },
+    {
+     "x": 4.46,
+     "y": 23.58
+    },
+    {
+     "x": 4.08,
+     "y": 23.27
+    },
+    {
+     "x": 3.77,
+     "y": 22.89
+    },
+    {
+     "x": 3.54,
+     "y": 22.46
+    },
+    {
+     "x": 3.4,
+     "y": 21.99
+    },
+    {
+     "x": 3.35,
+     "y": 21.5
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "bloquete",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "seringa",
+   "nome": "SERINGA",
+   "tipo": "seringa",
+   "poligono": [
+    {
+     "x": 3.35,
+     "y": 11.6
+    },
+    {
+     "x": 4.15,
+     "y": 11.6
+    },
+    {
+     "x": 4.15,
+     "y": 20.0
+    },
+    {
+     "x": 3.35,
+     "y": 20.0
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "bloquete",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "tronco",
+   "nome": "TRONCO",
+   "tipo": "tronco_coletivo",
+   "poligono": [
+    {
+     "x": 3.35,
+     "y": 10.2
+    },
+    {
+     "x": 4.15,
+     "y": 10.2
+    },
+    {
+     "x": 4.15,
+     "y": 11.6
+    },
+    {
+     "x": 3.35,
+     "y": 11.6
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "concreto",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "balanca",
+   "nome": "BALANÇA",
+   "tipo": "balanca",
+   "poligono": [
+    {
+     "x": 3.35,
+     "y": 7.0
+    },
+    {
+     "x": 4.15,
+     "y": 7.0
+    },
+    {
+     "x": 4.15,
+     "y": 10.2
+    },
+    {
+     "x": 3.35,
+     "y": 10.2
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "outro: plataforma da balança",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "passagem_embarque",
+   "nome": "Passagem para o embarcadouro",
+   "tipo": "corredor",
+   "poligono": [
+    {
+     "x": 3.35,
+     "y": 5.2
+    },
+    {
+     "x": 4.15,
+     "y": 5.2
+    },
+    {
+     "x": 4.15,
+     "y": 7.0
+    },
+    {
+     "x": 3.35,
+     "y": 7.0
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "bloquete",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "embarcadouro",
+   "nome": "EMBARCADOURO",
+   "tipo": "embarcadouro",
+   "poligono": [
+    {
+     "x": 3.35,
+     "y": 0.0
+    },
+    {
+     "x": 4.15,
+     "y": 0.0
+    },
+    {
+     "x": 4.15,
+     "y": 5.2
+    },
+    {
+     "x": 3.35,
+     "y": 5.2
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "concreto ranhurado",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "operacional",
+   "nome": "OPERACIONAL",
+   "tipo": "operacional",
+   "poligono": [
+    {
+     "x": 0,
+     "y": 7.0
+    },
+    {
+     "x": 3.35,
+     "y": 7.0
+    },
+    {
+     "x": 3.35,
+     "y": 10.2
+    },
+    {
+     "x": 1.85,
+     "y": 10.2
+    },
+    {
+     "x": 1.85,
+     "y": 13.2
+    },
+    {
+     "x": 0,
+     "y": 13.2
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "concreto",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "farmacia",
+   "nome": "FARM.",
+   "tipo": "farmacia",
+   "poligono": [
+    {
+     "x": 0,
+     "y": 13.2
+    },
+    {
+     "x": 1.85,
+     "y": 13.2
+    },
+    {
+     "x": 1.85,
+     "y": 15.2
+    },
+    {
+     "x": 0,
+     "y": 15.2
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "concreto",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "area_tropa",
+   "nome": "ÁREA DE TROPA",
+   "tipo": "area_tropa",
+   "poligono": [
+    {
+     "x": 0,
+     "y": 15.2
+    },
+    {
+     "x": 1.85,
+     "y": 15.2
+    },
+    {
+     "x": 1.85,
+     "y": 20.0
+    },
+    {
+     "x": 0,
+     "y": 20.0
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "terra",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  },
+  {
+   "id": "andaime",
+   "nome": "Andaime (plataforma do operador)",
+   "tipo": "outro",
+   "poligono": [
+    {
+     "x": 1.85,
+     "y": 10.2
+    },
+    {
+     "x": 3.35,
+     "y": 10.2
+    },
+    {
+     "x": 3.35,
+     "y": 21.5
+    },
+    {
+     "x": 3.4,
+     "y": 21.99
+    },
+    {
+     "x": 3.54,
+     "y": 22.46
+    },
+    {
+     "x": 3.77,
+     "y": 22.89
+    },
+    {
+     "x": 4.08,
+     "y": 23.27
+    },
+    {
+     "x": 4.46,
+     "y": 23.58
+    },
+    {
+     "x": 4.89,
+     "y": 23.81
+    },
+    {
+     "x": 5.36,
+     "y": 23.95
+    },
+    {
+     "x": 5.85,
+     "y": 24.0
+    },
+    {
+     "x": 15.35,
+     "y": 24.0
+    },
+    {
+     "x": 15.35,
+     "y": 25.05
+    },
+    {
+     "x": 5.85,
+     "y": 25.05
+    },
+    {
+     "x": 5.39,
+     "y": 25.02
+    },
+    {
+     "x": 4.93,
+     "y": 24.93
+    },
+    {
+     "x": 4.49,
+     "y": 24.78
+    },
+    {
+     "x": 4.08,
+     "y": 24.57
+    },
+    {
+     "x": 3.69,
+     "y": 24.32
+    },
+    {
+     "x": 3.34,
+     "y": 24.01
+    },
+    {
+     "x": 3.03,
+     "y": 23.66
+    },
+    {
+     "x": 2.78,
+     "y": 23.27
+    },
+    {
+     "x": 2.57,
+     "y": 22.86
+    },
+    {
+     "x": 2.42,
+     "y": 22.42
+    },
+    {
+     "x": 2.33,
+     "y": 21.96
+    },
+    {
+     "x": 2.3,
+     "y": 21.5
+    },
+    {
+     "x": 2.3,
+     "y": 20.0
+    },
+    {
+     "x": 1.85,
+     "y": 20.0
+    }
+   ],
+   "area_declarada_m2": 0,
+   "piso": "concreto",
+   "inclinacao_percentual": 0,
+   "origem": "deduzido"
+  }
+ ],
+ "cercas": [
+  {
+   "id": "c_ser_esq",
+   "tipo": "parede_fechada",
+   "inicio": {
+    "x": 3.35,
+    "y": 5.2
+   },
+   "fim": {
+    "x": 3.35,
+    "y": 20.0
+   },
+   "centro": {
+    "x": 3.35,
+    "y": 5.2
+   },
+   "raio_m": 0,
+   "altura_m": 1.7,
+   "separa_recintos": [
+    "passagem_embarque",
+    "balanca",
+    "tronco",
+    "seringa",
+    "operacional",
+    "andaime"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_ser_dir",
+   "tipo": "parede_fechada",
+   "inicio": {
+    "x": 4.15,
+    "y": 5.2
+   },
+   "fim": {
+    "x": 4.15,
+    "y": 20.0
+   },
+   "centro": {
+    "x": 4.15,
+    "y": 5.2
+   },
+   "raio_m": 0,
+   "altura_m": 1.7,
+   "separa_recintos": [
+    "passagem_embarque",
+    "balanca",
+    "tronco",
+    "seringa",
+    "curral_02",
+    "curral_01"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_emb_esq",
+   "tipo": "parede_fechada",
+   "inicio": {
+    "x": 3.35,
+    "y": 0.0
+   },
+   "fim": {
+    "x": 3.35,
+    "y": 5.2
+   },
+   "centro": {
+    "x": 3.35,
+    "y": 0.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.7,
+   "separa_recintos": [
+    "embarcadouro"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_emb_dir",
+   "tipo": "parede_fechada",
+   "inicio": {
+    "x": 4.15,
+    "y": 0.0
+   },
+   "fim": {
+    "x": 4.15,
+    "y": 5.2
+   },
+   "centro": {
+    "x": 4.15,
+    "y": 0.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.7,
+   "separa_recintos": [
+    "embarcadouro"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_embute_diag",
+   "tipo": "parede_fechada",
+   "inicio": {
+    "x": 4.15,
+    "y": 20.0
+   },
+   "fim": {
+    "x": 5.85,
+    "y": 21.5
+   },
+   "centro": {
+    "x": 4.15,
+    "y": 20.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.7,
+   "separa_recintos": [
+    "seringa_embute",
+    "curral_01"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_ser_esq_baixo",
+   "tipo": "parede_fechada",
+   "inicio": {
+    "x": 3.35,
+    "y": 20.0
+   },
+   "fim": {
+    "x": 3.35,
+    "y": 21.5
+   },
+   "centro": {
+    "x": 3.35,
+    "y": 20.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.7,
+   "separa_recintos": [
+    "seringa_embute",
+    "andaime"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_embute_curva",
+   "tipo": "parede_fechada",
+   "inicio": {
+    "x": 5.85,
+    "y": 24.0
+   },
+   "fim": {
+    "x": 3.35,
+    "y": 21.5
+   },
+   "centro": {
+    "x": 5.85,
+    "y": 21.5
+   },
+   "raio_m": 2.5,
+   "altura_m": 1.7,
+   "separa_recintos": [
+    "seringa_embute",
+    "andaime"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_corr_baixo",
+   "tipo": "parede_fechada",
+   "inicio": {
+    "x": 5.85,
+    "y": 24.0
+   },
+   "fim": {
+    "x": 15.35,
+    "y": 24.0
+   },
+   "centro": {
+    "x": 5.85,
+    "y": 24.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.7,
+   "separa_recintos": [
+    "corredor_acesso",
+    "andaime"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_corr_cima",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 5.85,
+    "y": 21.5
+   },
+   "fim": {
+    "x": 15.35,
+    "y": 21.5
+   },
+   "centro": {
+    "x": 5.85,
+    "y": 21.5
+   },
+   "raio_m": 0,
+   "altura_m": 1.9,
+   "separa_recintos": [
+    "corredor_acesso",
+    "curral_01"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_topo_c02",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 4.15,
+    "y": 5.2
+   },
+   "fim": {
+    "x": 13.35,
+    "y": 5.2
+   },
+   "centro": {
+    "x": 4.15,
+    "y": 5.2
+   },
+   "raio_m": 0,
+   "altura_m": 1.9,
+   "separa_recintos": [
+    "curral_02"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_c02_rem",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 13.35,
+    "y": 5.2
+   },
+   "fim": {
+    "x": 13.35,
+    "y": 16.0
+   },
+   "centro": {
+    "x": 13.35,
+    "y": 5.2
+   },
+   "raio_m": 0,
+   "altura_m": 1.9,
+   "separa_recintos": [
+    "curral_02",
+    "remanga_01"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_meio_esq",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 4.15,
+    "y": 16.0
+   },
+   "fim": {
+    "x": 13.35,
+    "y": 16.0
+   },
+   "centro": {
+    "x": 4.15,
+    "y": 16.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.9,
+   "separa_recintos": [
+    "curral_02",
+    "curral_01"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_meio_dir",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 13.35,
+    "y": 16.0
+   },
+   "fim": {
+    "x": 23.35,
+    "y": 16.0
+   },
+   "centro": {
+    "x": 13.35,
+    "y": 16.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.6,
+   "separa_recintos": [
+    "remanga_01",
+    "curral_01",
+    "curral_acesso"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_c01_acesso",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 15.35,
+    "y": 16.0
+   },
+   "fim": {
+    "x": 15.35,
+    "y": 24.0
+   },
+   "centro": {
+    "x": 15.35,
+    "y": 16.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.9,
+   "separa_recintos": [
+    "curral_01",
+    "corredor_acesso",
+    "curral_acesso"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_topo_rem",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 13.35,
+    "y": 5.2
+   },
+   "fim": {
+    "x": 20.35,
+    "y": 5.2
+   },
+   "centro": {
+    "x": 13.35,
+    "y": 5.2
+   },
+   "raio_m": 0,
+   "altura_m": 1.6,
+   "separa_recintos": [
+    "remanga_01"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_rem_canto",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 20.35,
+    "y": 5.2
+   },
+   "fim": {
+    "x": 23.35,
+    "y": 8.2
+   },
+   "centro": {
+    "x": 20.35,
+    "y": 8.2
+   },
+   "raio_m": 3.0,
+   "altura_m": 1.6,
+   "separa_recintos": [
+    "remanga_01"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_rem_dir",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 23.35,
+    "y": 8.2
+   },
+   "fim": {
+    "x": 23.35,
+    "y": 16.0
+   },
+   "centro": {
+    "x": 23.35,
+    "y": 8.2
+   },
+   "raio_m": 0,
+   "altura_m": 1.6,
+   "separa_recintos": [
+    "remanga_01"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_ac_dir",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 23.35,
+    "y": 16.0
+   },
+   "fim": {
+    "x": 23.35,
+    "y": 21.0
+   },
+   "centro": {
+    "x": 23.35,
+    "y": 16.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.9,
+   "separa_recintos": [
+    "curral_acesso"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_ac_canto",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 23.35,
+    "y": 21.0
+   },
+   "fim": {
+    "x": 20.35,
+    "y": 24.0
+   },
+   "centro": {
+    "x": 20.35,
+    "y": 21.0
+   },
+   "raio_m": 3.0,
+   "altura_m": 1.9,
+   "separa_recintos": [
+    "curral_acesso"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_ac_baixo",
+   "tipo": "cerca_regua",
+   "inicio": {
+    "x": 15.35,
+    "y": 24.0
+   },
+   "fim": {
+    "x": 20.35,
+    "y": 24.0
+   },
+   "centro": {
+    "x": 15.35,
+    "y": 24.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.9,
+   "separa_recintos": [
+    "curral_acesso"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_op_cima",
+   "tipo": "meia_parede",
+   "inicio": {
+    "x": 0,
+    "y": 7.0
+   },
+   "fim": {
+    "x": 2.1,
+    "y": 7.0
+   },
+   "centro": {
+    "x": 0,
+    "y": 7.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.8,
+   "separa_recintos": [
+    "operacional"
+   ],
+   "origem": "estimado"
+  },
+  {
+   "id": "c_op_esq",
+   "tipo": "meia_parede",
+   "inicio": {
+    "x": 0,
+    "y": 7.0
+   },
+   "fim": {
+    "x": 0,
+    "y": 15.2
+   },
+   "centro": {
+    "x": 0,
+    "y": 7.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.8,
+   "separa_recintos": [
+    "operacional",
+    "farmacia"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_op_dir",
+   "tipo": "meia_parede",
+   "inicio": {
+    "x": 1.85,
+    "y": 10.2
+   },
+   "fim": {
+    "x": 1.85,
+    "y": 15.2
+   },
+   "centro": {
+    "x": 1.85,
+    "y": 10.2
+   },
+   "raio_m": 0,
+   "altura_m": 1.8,
+   "separa_recintos": [
+    "operacional",
+    "farmacia",
+    "andaime"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_farm_cima",
+   "tipo": "meia_parede",
+   "inicio": {
+    "x": 0,
+    "y": 13.2
+   },
+   "fim": {
+    "x": 1.85,
+    "y": 13.2
+   },
+   "centro": {
+    "x": 0,
+    "y": 13.2
+   },
+   "raio_m": 0,
+   "altura_m": 1.8,
+   "separa_recintos": [
+    "operacional",
+    "farmacia"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_farm_baixo",
+   "tipo": "meia_parede",
+   "inicio": {
+    "x": 0,
+    "y": 15.2
+   },
+   "fim": {
+    "x": 1.85,
+    "y": 15.2
+   },
+   "centro": {
+    "x": 0,
+    "y": 15.2
+   },
+   "raio_m": 0,
+   "altura_m": 1.8,
+   "separa_recintos": [
+    "farmacia",
+    "area_tropa"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_andaime_fora",
+   "tipo": "guarda_corpo",
+   "inicio": {
+    "x": 1.85,
+    "y": 15.2
+   },
+   "fim": {
+    "x": 1.85,
+    "y": 20.0
+   },
+   "centro": {
+    "x": 1.85,
+    "y": 15.2
+   },
+   "raio_m": 0,
+   "altura_m": 1.0,
+   "separa_recintos": [
+    "andaime",
+    "area_tropa"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_andaime_degrau",
+   "tipo": "guarda_corpo",
+   "inicio": {
+    "x": 1.85,
+    "y": 20.0
+   },
+   "fim": {
+    "x": 2.3,
+    "y": 20.0
+   },
+   "centro": {
+    "x": 1.85,
+    "y": 20.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.0,
+   "separa_recintos": [
+    "andaime"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_andaime_fora2",
+   "tipo": "guarda_corpo",
+   "inicio": {
+    "x": 2.3,
+    "y": 20.0
+   },
+   "fim": {
+    "x": 2.3,
+    "y": 21.5
+   },
+   "centro": {
+    "x": 2.3,
+    "y": 20.0
+   },
+   "raio_m": 0,
+   "altura_m": 1.0,
+   "separa_recintos": [
+    "andaime"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_andaime_curva",
+   "tipo": "guarda_corpo",
+   "inicio": {
+    "x": 5.85,
+    "y": 25.05
+   },
+   "fim": {
+    "x": 2.3,
+    "y": 21.5
+   },
+   "centro": {
+    "x": 5.85,
+    "y": 21.5
+   },
+   "raio_m": 3.55,
+   "altura_m": 1.0,
+   "separa_recintos": [
+    "andaime"
+   ],
+   "origem": "deduzido"
+  },
+  {
+   "id": "c_andaime_baixo",
+   "tipo": "guarda_corpo",
+   "inicio": {
+    "x": 5.85,
+    "y": 25.05
+   },
+   "fim": {
+    "x": 14.4,
+    "y": 25.05
+   },
+   "centro": {
+    "x": 5.85,
+    "y": 25.05
+   },
+   "raio_m": 0,
+   "altura_m": 1.0,
+   "separa_recintos": [
+    "andaime"
+   ],
+   "origem": "deduzido"
+  }
+ ],
+ "porteiras": [
+  {
+   "id": "p_lat_balanca_esq",
+   "dobradica": {
+    "x": 3.35,
+    "y": 7.0
+   },
+   "extremidade": {
+    "x": 3.35,
+    "y": 5.2
+   },
+   "largura_m": 1.8,
+   "tipo": "com_frestas",
+   "cor_na_planta": "vermelha",
+   "abre_para_recinto": "",
+   "conecta_recintos": [
+    "passagem_embarque"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_lat_balanca_dir",
+   "dobradica": {
+    "x": 4.15,
+    "y": 7.0
+   },
+   "extremidade": {
+    "x": 4.15,
+    "y": 5.2
+   },
+   "largura_m": 1.8,
+   "tipo": "com_frestas",
+   "cor_na_planta": "vermelha",
+   "abre_para_recinto": "curral_02",
+   "conecta_recintos": [
+    "passagem_embarque",
+    "curral_02"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_lat_tronco",
+   "dobradica": {
+    "x": 4.15,
+    "y": 10.2
+   },
+   "extremidade": {
+    "x": 4.15,
+    "y": 11.6
+   },
+   "largura_m": 1.4,
+   "tipo": "com_frestas",
+   "cor_na_planta": "vermelha",
+   "abre_para_recinto": "curral_02",
+   "conecta_recintos": [
+    "tronco",
+    "curral_02"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_c02_rem_topo",
+   "dobradica": {
+    "x": 13.35,
+    "y": 5.2
+   },
+   "extremidade": {
+    "x": 13.35,
+    "y": 7.2
+   },
+   "largura_m": 2.0,
+   "tipo": "com_frestas",
+   "cor_na_planta": "vermelha",
+   "abre_para_recinto": "curral_02",
+   "conecta_recintos": [
+    "curral_02",
+    "remanga_01"
+   ],
+   "origem": "estimado"
+  },
+  {
+   "id": "p_rem_entrada",
+   "dobradica": {
+    "x": 17.35,
+    "y": 5.2
+   },
+   "extremidade": {
+    "x": 20.35,
+    "y": 5.2
+   },
+   "largura_m": 3.0,
+   "tipo": "com_frestas",
+   "cor_na_planta": "vermelha",
+   "abre_para_recinto": "remanga_01",
+   "conecta_recintos": [
+    "remanga_01"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_c01_c02",
+   "dobradica": {
+    "x": 11.35,
+    "y": 16.0
+   },
+   "extremidade": {
+    "x": 13.35,
+    "y": 16.0
+   },
+   "largura_m": 2.0,
+   "tipo": "com_frestas",
+   "cor_na_planta": "vermelha",
+   "abre_para_recinto": "curral_02",
+   "conecta_recintos": [
+    "curral_01",
+    "curral_02"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_apartador",
+   "dobradica": {
+    "x": 13.35,
+    "y": 16.0
+   },
+   "extremidade": {
+    "x": 15.35,
+    "y": 16.0
+   },
+   "largura_m": 2.0,
+   "tipo": "com_frestas",
+   "cor_na_planta": "vermelha",
+   "abre_para_recinto": "curral_01",
+   "conecta_recintos": [
+    "remanga_01",
+    "curral_01"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_rem_acesso",
+   "dobradica": {
+    "x": 23.35,
+    "y": 16.0
+   },
+   "extremidade": {
+    "x": 21.35,
+    "y": 16.0
+   },
+   "largura_m": 2.0,
+   "tipo": "com_frestas",
+   "cor_na_planta": "vermelha",
+   "abre_para_recinto": "remanga_01",
+   "conecta_recintos": [
+    "remanga_01",
+    "curral_acesso"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_embute_corredor",
+   "dobradica": {
+    "x": 5.85,
+    "y": 21.5
+   },
+   "extremidade": {
+    "x": 5.85,
+    "y": 24.0
+   },
+   "largura_m": 2.5,
+   "tipo": "fechada",
+   "cor_na_planta": "azul",
+   "abre_para_recinto": "corredor_acesso",
+   "conecta_recintos": [
+    "seringa_embute",
+    "corredor_acesso"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_corredor_c01",
+   "dobradica": {
+    "x": 13.35,
+    "y": 21.5
+   },
+   "extremidade": {
+    "x": 15.35,
+    "y": 21.5
+   },
+   "largura_m": 2.0,
+   "tipo": "fechada",
+   "cor_na_planta": "azul",
+   "abre_para_recinto": "curral_01",
+   "conecta_recintos": [
+    "corredor_acesso",
+    "curral_01"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_corredor_acesso",
+   "dobradica": {
+    "x": 15.35,
+    "y": 21.5
+   },
+   "extremidade": {
+    "x": 15.35,
+    "y": 24.0
+   },
+   "largura_m": 2.5,
+   "tipo": "fechada",
+   "cor_na_planta": "azul",
+   "abre_para_recinto": "curral_acesso",
+   "conecta_recintos": [
+    "corredor_acesso",
+    "curral_acesso"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_operador",
+   "dobradica": {
+    "x": 16.35,
+    "y": 24.0
+   },
+   "extremidade": {
+    "x": 15.35,
+    "y": 24.0
+   },
+   "largura_m": 1.0,
+   "tipo": "com_frestas",
+   "cor_na_planta": "vermelha",
+   "abre_para_recinto": "curral_acesso",
+   "conecta_recintos": [
+    "curral_acesso"
+   ],
+   "origem": "cota"
+  },
+  {
+   "id": "p_acesso_entrada",
+   "dobradica": {
+    "x": 17.35,
+    "y": 24.0
+   },
+   "extremidade": {
+    "x": 20.35,
+    "y": 24.0
+   },
+   "largura_m": 3.0,
+   "tipo": "com_frestas",
+   "cor_na_planta": "vermelha",
+   "abre_para_recinto": "curral_acesso",
+   "conecta_recintos": [
+    "curral_acesso"
+   ],
+   "origem": "cota"
+  }
+ ],
+ "equipamentos": [
+  {
+   "id": "e_bebedouro_1",
+   "tipo": "bebedouro",
+   "posicao": {
+    "x": 8.35,
+    "y": 16.0
+   },
+   "comprimento_m": 1.85,
+   "largura_m": 0.55,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "curral_02",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_bebedouro_2",
+   "tipo": "bebedouro",
+   "posicao": {
+    "x": 19.35,
+    "y": 16.0
+   },
+   "comprimento_m": 1.85,
+   "largura_m": 0.55,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "remanga_01",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_balanca",
+   "tipo": "balanca",
+   "posicao": {
+    "x": 3.75,
+    "y": 8.6
+   },
+   "comprimento_m": 3.2,
+   "largura_m": 0.8,
+   "altura_m": 0,
+   "rotacao_graus": 90,
+   "recinto": "balanca",
+   "origem": "cota"
+  },
+  {
+   "id": "e_tronco",
+   "tipo": "tronco_contencao",
+   "posicao": {
+    "x": 3.75,
+    "y": 10.9
+   },
+   "comprimento_m": 1.4,
+   "largura_m": 0.8,
+   "altura_m": 0,
+   "rotacao_graus": 90,
+   "recinto": "tronco",
+   "origem": "cota"
+  },
+  {
+   "id": "e_rampa",
+   "tipo": "rampa_embarcadouro",
+   "posicao": {
+    "x": 3.75,
+    "y": 2.6
+   },
+   "comprimento_m": 5.2,
+   "largura_m": 0.8,
+   "altura_m": 1.2,
+   "rotacao_graus": 90,
+   "recinto": "embarcadouro",
+   "origem": "cota"
+  },
+  {
+   "id": "e_escada_cima",
+   "tipo": "escada",
+   "posicao": {
+    "x": 2.28,
+    "y": 10.65
+   },
+   "comprimento_m": 0.9,
+   "largura_m": 0.75,
+   "altura_m": 1.0,
+   "rotacao_graus": 90,
+   "recinto": "andaime",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_escada_baixo",
+   "tipo": "escada",
+   "posicao": {
+    "x": 14.9,
+    "y": 24.52
+   },
+   "comprimento_m": 1.0,
+   "largura_m": 0.95,
+   "altura_m": 1.0,
+   "rotacao_graus": 0,
+   "recinto": "andaime",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_pia",
+   "tipo": "pia",
+   "posicao": {
+    "x": 0.35,
+    "y": 8.6
+   },
+   "comprimento_m": 1.1,
+   "largura_m": 0.45,
+   "altura_m": 0,
+   "rotacao_graus": 90,
+   "recinto": "operacional",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_bancada",
+   "tipo": "bancada",
+   "posicao": {
+    "x": 0.35,
+    "y": 7.6
+   },
+   "comprimento_m": 0.8,
+   "largura_m": 0.5,
+   "altura_m": 0,
+   "rotacao_graus": 90,
+   "recinto": "operacional",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_mesa",
+   "tipo": "outro",
+   "posicao": {
+    "x": 1.0,
+    "y": 12.0
+   },
+   "comprimento_m": 1.8,
+   "largura_m": 0.7,
+   "altura_m": 0,
+   "rotacao_graus": 90,
+   "recinto": "operacional",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_caminhonete",
+   "tipo": "veiculo_referencia",
+   "posicao": {
+    "x": 1.05,
+    "y": 1.94
+   },
+   "comprimento_m": 5.2,
+   "largura_m": 2.0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_toco_barracao_1",
+   "tipo": "toco_barracao",
+   "posicao": {
+    "x": 0.0,
+    "y": 7.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_toco_barracao_2",
+   "tipo": "toco_barracao",
+   "posicao": {
+    "x": 6.0,
+    "y": 7.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_toco_barracao_3",
+   "tipo": "toco_barracao",
+   "posicao": {
+    "x": 0.0,
+    "y": 11.33
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_toco_barracao_4",
+   "tipo": "toco_barracao",
+   "posicao": {
+    "x": 6.0,
+    "y": 11.33
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_toco_barracao_5",
+   "tipo": "toco_barracao",
+   "posicao": {
+    "x": 0.0,
+    "y": 15.67
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_toco_barracao_6",
+   "tipo": "toco_barracao",
+   "posicao": {
+    "x": 6.0,
+    "y": 15.67
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_toco_barracao_7",
+   "tipo": "toco_barracao",
+   "posicao": {
+    "x": 0.0,
+    "y": 20.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_toco_barracao_8",
+   "tipo": "toco_barracao",
+   "posicao": {
+    "x": 6.0,
+    "y": 20.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "estimado"
+  },
+  {
+   "id": "e_toco_p_lat_balanca_esq",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 3.35,
+    "y": 7.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_lat_balanca_dir",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 4.15,
+    "y": 7.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_lat_tronco",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 4.15,
+    "y": 10.2
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_c02_rem_topo",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 13.35,
+    "y": 5.2
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_rem_entrada",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 17.35,
+    "y": 5.2
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_c01_c02",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 11.35,
+    "y": 16.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_apartador",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 13.35,
+    "y": 16.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_rem_acesso",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 23.35,
+    "y": 16.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_embute_corredor",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 5.85,
+    "y": 21.5
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_corredor_c01",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 13.35,
+    "y": 21.5
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_corredor_acesso",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 15.35,
+    "y": 21.5
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_operador",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 16.35,
+    "y": 24.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  },
+  {
+   "id": "e_toco_p_acesso_entrada",
+   "tipo": "toco_dobradica",
+   "posicao": {
+    "x": 17.35,
+    "y": 24.0
+   },
+   "comprimento_m": 0,
+   "largura_m": 0,
+   "altura_m": 0,
+   "rotacao_graus": 0,
+   "recinto": "",
+   "origem": "deduzido"
+  }
+ ],
+ "cobertura": [
+  {
+   "descricao": "Projeção do barracão 6,0x13,0m",
+   "poligono": [
+    {
+     "x": 0,
+     "y": 7.0
+    },
+    {
+     "x": 6.0,
+     "y": 7.0
+    },
+    {
+     "x": 6.0,
+     "y": 20.0
+    },
+    {
+     "x": 0,
+     "y": 20.0
+    }
+   ],
+   "largura_m": 6.0,
+   "comprimento_m": 13.0,
+   "origem": "texto"
+  }
+ ],
+ "legenda": {
+  "alturas": [
+   {
+    "elemento": "Parede curral",
+    "altura_m": 1.9
+   },
+   {
+    "elemento": "Parede tronco coletivo",
+    "altura_m": 1.7
+   },
+   {
+    "elemento": "Palanque/viga da carretilha",
+    "altura_m": 1.9
+   },
+   {
+    "elemento": "Altura de meia parede, área de serviço e veterinário",
+    "altura_m": 1.8
+   },
+   {
+    "elemento": "Parede de remanga",
+    "altura_m": 1.6
+   },
+   {
+    "elemento": "Andaime lateral",
+    "altura_m": 1.0
+   },
+   {
+    "elemento": "Rampa do embarcador",
+    "altura_m": 1.2
+   }
+  ],
+  "convencoes": [
+   {
+    "simbolo": "linha azul",
+    "significado": "Porteiras fechadas"
+   },
+   {
+    "simbolo": "linha vermelha",
+    "significado": "Porteiras com frestas"
+   },
+   {
+    "simbolo": "linha cinza escura",
+    "significado": "Cerca de régua fechadas"
+   },
+   {
+    "simbolo": "linha cinza",
+    "significado": "Cerca de régua"
+   },
+   {
+    "simbolo": "círculo verde",
+    "significado": "Tocos barracão"
+   },
+   {
+    "simbolo": "círculo cinza",
+    "significado": "Tocos tronco/andaimes"
+   },
+   {
+    "simbolo": "círculo vermelho",
+    "significado": "Tocos dobradiças porteiras"
+   },
+   {
+    "simbolo": "retângulo azul tracejado",
+    "significado": "Projeção do barracão 6,0x13,0m"
+   }
+  ],
+  "observacoes": [
+   "Recomendo que toda parte interna seja 100% fechada, incluindo porteiras, porque a ausência de frestas não chama a atenção do animal para fora, evitando estresse e acidentes, além de proporcionar fluxo constante no manejo.",
+   "Inclinação de 1% do corredor de acesso é recomendado para melhor escoamento de resíduos dos animais, como: fezes e urina.",
+   "Seta \"APARTADOR BEZERROS\" na porteira entre a remanga 01 e o curral 01.",
+   "Seta \"PORTEIRA OPERADOR\" na porteira pequena do curral de acesso."
+  ]
+ },
+ "incertezas": [
+  {
+   "elemento": "cadeia direita x cadeia esquerda",
+   "gravidade": "media",
+   "descricao": "A cadeia da direita (0,80+3,00+4,00+3,00+2,00+3,00+3,00) soma 18,80 m do topo dos currais ao fundo do curral de acesso; a da esquerda (1,80+6,20+2,00+5,00+1,50+2,50) soma 19,00 m. Usei 18,80, que bate também com 8,80+2,00 (cerca entre o curral 02 e a remanga), com 1,80+3,20+1,40+8,40 e com a cobertura de 13,0 m; a área de tropa fica com 4,80 m em vez de 5,00."
+  },
+  {
+   "elemento": "cadeia base",
+   "gravidade": "baixa",
+   "descricao": "A cota lida como \"1.0\" (entre 2,30 e 2,50) está cortada; a soma dá 23,30 contra 23,35 declarado. Usei 1,05 (largura do andaime na curva)."
+  },
+  {
+   "elemento": "cadeia interna da linha do meio",
+   "gravidade": "baixa",
+   "descricao": "O primeiro valor aparece como \"2.20\" meio coberto por uma linha; pela cota de cima (3,20) e pela soma até a borda (19,20), é 3,20."
+  },
+  {
+   "elemento": "cota total esquerda",
+   "gravidade": "baixa",
+   "descricao": "A cota de 20,00 vai do topo dos currais à borda de baixo do andaime; com 18,80 + 1,05 dá 19,85."
+  },
+  {
+   "elemento": "curral_02",
+   "gravidade": "media",
+   "descricao": "Área declarada 104,37 m² (igual à da remanga 01); pelas cotas (9,20 × 10,80) dá 99,36 m². O mesmo número nas duas pode ser cópia do rótulo."
+  },
+  {
+   "elemento": "curral_01",
+   "gravidade": "media",
+   "descricao": "Área declarada 66,62 m²; pelas cotas dá cerca de 60 m². Pode incluir o vão de 2,00 m entre o curral 02 e a remanga ou a seringa/embute."
+  },
+  {
+   "elemento": "embarcadouro",
+   "gravidade": "baixa",
+   "descricao": "A cota de 5,20 no desenho mede cerca de 4,9 m; usei 5,20 (cota)."
+  },
+  {
+   "elemento": "p_lat_balanca_esq, p_lat_balanca_dir",
+   "gravidade": "media",
+   "descricao": "Duas folhas vermelhas de 1,80 m com dobradiça nos cantos de cima da balança, desenhadas abertas a 45°. Li como porteiras laterais da passagem entre a balança e o embarcadouro (a da direita abre para o curral 02); a da esquerda abre para fora."
+  },
+  {
+   "elemento": "p_c01_c02, vão entre curral 02 e remanga",
+   "gravidade": "media",
+   "descricao": "A folha da porteira entre o curral 01 e o curral 02 está desenhada com cerca de 2,8 m, encostando na cerca do curral 02/remanga a 8,80 m do topo; pode ser uma porteira de manobra que também fecha o vão de 2,00 m entre o curral 02 e a remanga."
+  },
+  {
+   "elemento": "p_rem_entrada, p_acesso_entrada",
+   "gravidade": "baixa",
+   "descricao": "As cotas dão 3,00 m entre a dobradiça e o começo da curva, mas a folha desenhada mede cerca de 2,4 m."
+  },
+  {
+   "elemento": "p_c02_rem_topo",
+   "gravidade": "baixa",
+   "descricao": "Largura sem cota; a folha desenhada mede cerca de 2,00 m."
+  },
+  {
+   "elemento": "cobertura",
+   "gravidade": "baixa",
+   "descricao": "A planta só traz a projeção do barracão; o tipo do telhado não está informado."
+  },
+  {
+   "elemento": "equipamentos",
+   "gravidade": "baixa",
+   "descricao": "Os tocos cinza (tronco/andaime) não foram listados um a um; bebedouros, escadas, pia, bancada e mesa têm posição e tamanho pela proporção do desenho."
+  },
+  {
+   "elemento": "cercas",
+   "gravidade": "baixa",
+   "descricao": "Os tipos de cerca seguem o traço da planta e a legenda: seringa, embute e fundo do corredor como parede fechada (tronco coletivo, 1,70); currais em régua (1,90); remanga em régua (1,60)."
+  }
+ ]
+}
