@@ -194,6 +194,37 @@ public sealed class ServicoAutonomia(Frases frases)
         return (comida, agua, primeira is null ? null : Preencher(Textos.Primeiro, ("nome", primeira.Nome)));
     }
 
+    /// <summary>
+    /// A resposta curta da tela, um lado para a comida e outro para a água: o número de dias em destaque, as datas embaixo
+    /// e "acaba primeiro" no lado que acaba antes. Sem dado, "Falta lançar" e o que lançar. As frases inteiras do cartão
+    /// (<see cref="FrasesDoCartao"/>) continuam no Início.
+    /// </summary>
+    public IReadOnlyList<LadoDaResposta> Resposta(AutonomiaDaFazenda a, DateOnly hoje)
+    {
+        var primeira = new[] { a.Comida, a.Agua }.Where(f => f?.De is not null && !f.NaoAcaba).MinBy(f => f!.De);
+        return [Lado(TipoFonte.Comida, a.Comida, primeira, hoje), Lado(TipoFonte.Agua, a.Agua, primeira, hoje)];
+    }
+
+    private LadoDaResposta Lado(TipoFonte tipo, FonteDaFazenda? f, FonteDaFazenda? primeira, DateOnly hoje)
+    {
+        var rotulo = tipo == TipoFonte.Comida ? Textos.LadoComida : Textos.LadoAgua;
+        if (f is null)
+            return new(tipo, rotulo, Textos.DestaqueFalta, tipo == TipoFonte.Comida ? Textos.DetalheFaltaComida : Textos.DetalheFaltaAgua, null,
+                SituacaoDaResposta.Pendente);
+        if (f.NaoAcaba) return new(tipo, rotulo, Textos.DestaqueNaoAcaba, Textos.DetalheNaoAcaba, null, SituacaoDaResposta.Folga);
+        if (f.De is not { } de) return new(tipo, rotulo, Datas.Maiuscula(Textos.MaisDeUmAno), null, null, SituacaoDaResposta.Folga);
+        var ate = f.Ate ?? de;
+        // O ano vai uma vez só, no fim ("12 jan a 18 jan 2027"), e só quando não é o ano de hoje
+        var (dDe, dAte) = (Math.Max(0, de.DayNumber - hoje.DayNumber), Math.Max(0, ate.DayNumber - hoje.DayNumber));
+        var nota = ReferenceEquals(f, primeira) ? Preencher(Textos.AcabaPrimeiro, ("nome", f.Nome)) : null;
+        var situacao = dDe < DiasUrgente ? SituacaoDaResposta.Urgente : dDe < DiasAtencao ? SituacaoDaResposta.Atencao : SituacaoDaResposta.Folga;
+        if (dAte == 0) return new(tipo, rotulo, Textos.DestaqueJaAcabou, Textos.DetalheJaAcabou, nota, SituacaoDaResposta.Urgente);
+        return dDe == dAte
+            ? new(tipo, rotulo, Preencher(Textos.DestaqueUmDia, ("dias", dAte)), Preencher(Textos.DetalheUmDia, ("data", Datas.Curta(ate, hoje))), nota, situacao)
+            : new(tipo, rotulo, Preencher(Textos.DestaqueDias, ("de", dDe), ("ate", dAte)),
+                Preencher(Textos.DetalheDias, ("dataDe", Datas.Curta(de, de.Year == ate.Year ? ate : hoje)), ("dataAte", Datas.Curta(ate, hoje))), nota, situacao);
+    }
+
     /// <summary>A comida ou a água que acaba em menos de <see cref="DiasAtencao"/> dias (pela data mais cedo).</summary>
     public IReadOnlyList<PontoDeAtencao> Pontos(AutonomiaDaFazenda a, DateOnly hoje)
     {

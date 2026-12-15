@@ -21,11 +21,12 @@ public sealed record SeSecarDto(string Fonte, IReadOnlyList<string> Lotes, int A
 public sealed record MemoriaDaAutonomiaDto(DateOnly Data, string Dia, string Comida, string Agua);
 
 /// <summary>
-/// A tela Autonomia: a resposta (frases do cartão e os complementos que acabam antes), o que falta lançar, as secas longas,
+/// A tela Autonomia: a resposta (frases do cartão, a resposta curta da tela, um lado para a comida e outro para a água, e
+/// os complementos que acabam antes), o que falta lançar, as secas longas,
 /// "e se a chuva demorar", o balanço por fonte, "se uma fonte secar" e a memória da conta. <see cref="PodeSimular"/>: quem
 /// grava e vê dinheiro (o botão do simulador e o "ver o que falta lançar").
 /// </summary>
-public sealed record AutonomiaDto(DateOnly Hoje, AutonomiaDoCartaoDto Frases, IReadOnlyList<FonteNaTelaDto> ComplementosAntes, IReadOnlyList<string> Falta,
+public sealed record AutonomiaDto(DateOnly Hoje, AutonomiaDoCartaoDto Frases, IReadOnlyList<LadoDaResposta> Resposta, IReadOnlyList<FonteNaTelaDto> ComplementosAntes, IReadOnlyList<string> Falta,
     IReadOnlyList<SecaLongaDto> SecasLongas, IReadOnlyList<string> Chance, IReadOnlyList<FonteNaTelaDto> Fontes, string ResumoDoBalanco,
     IReadOnlyList<SeSecarDto> SeSecar, string? ResumoSeSecar, IReadOnlyList<MemoriaDaAutonomiaDto> Memoria, string? ResumoDaMemoria,
     bool PodeSimular, bool SoLeitura, string? EmNomeDe);

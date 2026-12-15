@@ -1527,6 +1527,23 @@ public sealed class FrasesAutonomia
     public string FaltaBotao { get; init; } = "";
     public string DetalhesTitulo { get; init; } = "";
     public string Simular { get; init; } = "";
+    public string LadoComida { get; init; } = "";
+    public string LadoAgua { get; init; } = "";
+    public string DestaqueFalta { get; init; } = "";
+    public string DetalheFaltaComida { get; init; } = "";
+    public string DetalheFaltaAgua { get; init; } = "";
+    public string DestaqueNaoAcaba { get; init; } = "";
+    public string DetalheNaoAcaba { get; init; } = "";
+    public string DestaqueJaAcabou { get; init; } = "";
+    public string DetalheJaAcabou { get; init; } = "";
+    public string DestaqueDias { get; init; } = "";
+    public string DetalheDias { get; init; } = "";
+    public string DestaqueUmDia { get; init; } = "";
+    public string DetalheUmDia { get; init; } = "";
+    public string AcabaPrimeiro { get; init; } = "";
+    public string FaltaResumo { get; init; } = "";
+    public string FaltaResumoUma { get; init; } = "";
+    public string ESeTitulo { get; init; } = "";
 }
 
 /// <summary>Água do lote: o cartão na tela do lote, a tela Água do lote e o aviso depois de salvar. Ver <see cref="ServicoAguaDoLote"/>.</summary>

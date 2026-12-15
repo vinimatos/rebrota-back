@@ -64,7 +64,7 @@ public sealed class AutonomiaQueryHandler(ContextoDaFazenda contexto, AutonomiaD
         string Periodo(DateOnly? de, DateOnly? ate, string? quem) =>
             (de is null ? "—" : ate is null || ate == de ? Data(de) : $"{Data(de)} a {Data(ate)}") + (quem is { } q ? $" ({q})" : "");
 
-        return BaseResult<AutonomiaDto>.CreateSuccess(new(hoje, new AutonomiaDoCartaoDto(comida, agua, primeiro),
+        return BaseResult<AutonomiaDto>.CreateSuccess(new(hoje, new AutonomiaDoCartaoDto(comida, agua, primeiro), regra.Resposta(conta, hoje),
             [.. conta.ComplementosAntes.Select(Fonte)], conta.Falta, secas,
             [.. ServicoChanceDeFaltar.Calcular(conta, historico, hoje).Select(c => chance.Frase(c, hoje))],
             [.. fontes.Select(Fonte)], resumoBalanco,
