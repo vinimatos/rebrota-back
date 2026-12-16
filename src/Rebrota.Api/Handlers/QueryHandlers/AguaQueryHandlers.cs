@@ -75,13 +75,81 @@ public sealed class MarcarRepresaQueryHandler(ContextoDaFazenda contexto, Reposi
     }
 }
 
+/// <summary>
+/// Qualidade da água: as análises de laboratório (como vieram no laudo), a ficha e o sal de cada fonte, com o que fazer e
+/// o porquê (Embrapa), e os pastos com parte a mais de 300 m da água marcada no mapa.
+/// </summary>
 public sealed class QualidadeAguaQueryHandler(ContextoDaFazenda contexto, Relogio relogio, RepositorioVendaEComida analises,
-    RepositorioAreas areas, RepositorioManutencao manutencao) : IRequestHandler<QualidadeAguaQuery, BaseResult<QualidadeAguaDto>>
+    RepositorioAreas areas, RepositorioManutencao manutencao, RepositorioQualidadeAgua qualidade, Frases frases)
+    : IRequestHandler<QualidadeAguaQuery, BaseResult<QualidadeAguaDto>>
 {
-    public async Task<BaseResult<QualidadeAguaDto>> Handle(QualidadeAguaQuery request, CancellationToken cancelamento) =>
-        BaseResult<QualidadeAguaDto>.CreateSuccess(new QualidadeAguaDto(relogio.Hoje, contexto.SoLeitura,
-            await analises.AnalisesAsync(contexto.Id, cancelamento), await FontesAsync(areas, manutencao, contexto.Id, cancelamento), Guid.NewGuid()),
-            "Qualidade da água.");
+    public async Task<BaseResult<QualidadeAguaDto>> Handle(QualidadeAguaQuery request, CancellationToken cancelamento)
+    {
+        var id = contexto.Id;
+        var f = frases.QualidadeAgua;
+        var fontes = await FontesAsync(areas, manutencao, id, cancelamento);
+        var fichas = await qualidade.FichasAsync(id, cancelamento);
+        var medidas = await qualidade.MedidasAsync(id, cancelamento);
+        var lotes = contexto.VeGado ? await qualidade.LotesAsync(id, cancelamento) : [];
+        var longe = await qualidade.PastosLongeDaAguaAsync(id, RegraQualidadeAgua.DistanciaMaximaM, cancelamento);
+
+        var naTela = fontes.Select(fonte =>
+        {
+            var lida = FonteDoLote.Ler(fonte.Valor)!.Value;
+            var represa = lida.Represa is not null;
+            var ficha = fichas.FirstOrDefault(x => x.AreaId == lida.Represa && x.EstruturaId == lida.Estrutura)?.Ficha;
+            var bebem = lotes.Where(l => l.Fontes.Contains(lida)).ToList();
+            var dela = medidas.Where(m => m.AreaId == lida.Represa && m.EstruturaId == lida.Estrutura)
+                .Select(m => Sal(m, bebem, f)).ToList();
+            return new FonteNaQualidadeDto(fonte.Valor, fonte.Nome, represa,
+                ficha is null ? null : new FichaDaFonteDto(ficha.Data, RegraQualidadeAgua.Respostas(ficha),
+                    [.. RegraQualidadeAgua.Avisos(ficha, represa, f.Avisos).Select(a => new AvisoDaFonteDto(a.Codigo, a.Titulo, a.OQueFazer, a.Porque, a.Urgente))]),
+                dela,
+                bebem.Count == 0 ? null : Frases.Preencher(f.BebemAqui, ("lotes", Lista(bebem.Select(l => l.Nome)))));
+        }).ToList();
+
+        var dto = new QualidadeAguaDto(relogio.Hoje, contexto.SoLeitura, await analises.AnalisesAsync(id, cancelamento), fontes, Guid.NewGuid(),
+            naTela,
+            [.. f.Perguntas.Select(p => new PerguntaFichaDto(p.Chave, p.Texto, p.SoRepresa, p.SoComBebedouro,
+                [.. p.Opcoes.Select(o => new OpcaoDto(o.Valor, o.Texto))]))],
+            [.. f.Unidades.Select(u => new OpcaoDto(u.Valor, u.Texto))],
+            Longe(longe, f),
+            new TextosQualidadeDto(f.Subtitulo, f.FichaTitulo, f.FichaResponder, f.FichaDe, f.FichaTudoCerto, f.SalTitulo, f.SalSemMedida,
+                f.SalComoMedir, f.ReferenciasTitulo),
+            [.. f.Referencias.Select(r => new LinkDto(r.Titulo, r.Link))]);
+        return BaseResult<QualidadeAguaDto>.CreateSuccess(dto, "Qualidade da água.");
+    }
+
+    /// <summary>A medida com a faixa, o que ela quer dizer e, quando cabe, a troca aos poucos e os lotes que pedem cuidado.</summary>
+    public static SalDaFonteDto Sal(MedidaSal m, IReadOnlyList<LoteNaFonte> bebem, FrasesQualidadeAgua f)
+    {
+        var faixa = RegraQualidadeAgua.Faixa(m.Valor, m.Unidade);
+        var sensiveis = RegraQualidadeAgua.PedeCuidadoComVacaEBezerro(faixa, m.Unidade)
+            ? bebem.Where(l => RegraQualidadeAgua.CategoriaSensivel(l.Categoria)).Select(l => l.Nome).ToList()
+            : [];
+        return new SalDaFonteDto(m.Id, m.Data, RegraQualidadeAgua.Leitura(m.Valor, m.Unidade), new SeloDto(faixa.Banco(), f.Faixas.Da(faixa)),
+            RegraQualidadeAgua.Texto(faixa, m.Unidade, f),
+            RegraQualidadeAgua.TrocarAosPoucos(faixa) ? f.AosPoucos : null,
+            sensiveis.Count == 0 ? null : Frases.Preencher(f.CuidadoCom, ("lotes", Lista(sensiveis))));
+    }
+
+    private static LongeDaAguaDto Longe(IReadOnlyList<PastoLongeDaAgua>? longe, FrasesQualidadeAgua f)
+    {
+        var metros = ("metros", (object)RegraQualidadeAgua.DistanciaMaximaM);
+        if (longe is null) return new LongeDaAguaDto(f.LongeTitulo, f.LongeSemPontos, [], null, null, null);
+        if (longe.Count == 0) return new LongeDaAguaDto(f.LongeTitulo, Frases.Preencher(f.LongeTudoPerto, metros), [], null, null, f.LongeConta);
+        return new LongeDaAguaDto(f.LongeTitulo, null,
+            [.. longe.Select(p => new PastoLongeDto(p.AreaId, Frases.Preencher(f.LongeLinha, ("pasto", p.Nome),
+                ("tarefas", Numeros.UmaCasa(p.TarefasLonge)), metros)))],
+            f.LongeOQueFazer, Frases.Preencher(f.LongePorque, metros), f.LongeConta);
+    }
+
+    /// <summary>"A, B e C".</summary>
+    private static string Lista(IEnumerable<string> nomes)
+    {
+        var l = nomes.ToList();
+        return l.Count <= 1 ? string.Concat(l) : $"{string.Join(", ", l[..^1])} e {l[^1]}";
+    }
 
     /// <summary>As fontes: "r:{área}" para represa, "e:{estrutura}" para a fonte da manutenção.</summary>
     public static async Task<IReadOnlyList<FonteDeAguaDto>> FontesAsync(RepositorioAreas areas, RepositorioManutencao manutencao, Guid fazendaId,

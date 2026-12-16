@@ -154,10 +154,78 @@ public sealed class MarcarRepresaCommandHandler(ContextoDaFazenda contexto, Repo
 
 /// <summary>Qualidade da água: o que o laboratório mediu e concluiu, guardado como veio no laudo (porta do <c>Fazenda/QualidadeAgua</c>).</summary>
 public sealed class QualidadeAguaCommandHandlers(ContextoDaFazenda contexto, RepositorioVendaEComida analises, RepositorioAreas areas,
-    RepositorioManutencao manutencao, IUsuarioAtual usuario, Relogio relogio, Frases frases) :
+    RepositorioManutencao manutencao, RepositorioQualidadeAgua qualidade, IUsuarioAtual usuario, Relogio relogio, Frases frases) :
     IRequestHandler<RegistrarAnaliseAguaCommand, BaseResult<AvisoDto>>,
-    IRequestHandler<ExcluirAnaliseAguaCommand, BaseResult<AvisoDto>>
+    IRequestHandler<ExcluirAnaliseAguaCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<SalvarFichaFonteCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<RegistrarMedidaSalCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<ExcluirMedidaSalCommand, BaseResult<AvisoDto>>
 {
+    /// <summary>A ficha lançada sem sinal pode chegar dias depois; mais antiga que isto é engano na data.</summary>
+    private const int DiasParaTras = 60;
+
+    public async Task<BaseResult<AvisoDto>> Handle(SalvarFichaFonteCommand request, CancellationToken cancelamento)
+    {
+        var hoje = relogio.Hoje;
+        var data = request.Data ?? hoje;
+        var fonte = await FonteAsync(request.Fonte, cancelamento);
+        var erros = new Erros()
+            .Se(fonte is null, "fonte", "Escolha de qual água é a ficha.")
+            .Se(data > hoje || data < hoje.AddDays(-DiasParaTras), "data", "Informe o dia em que viu a água (até hoje).");
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        var f = frases.QualidadeAgua;
+        var represa = fonte!.Value.Represa is not null;
+        var (ficha, errosFicha) = RegraQualidadeAgua.Ler(data, request.Respostas, represa, f);
+        foreach (var (chave, mensagem) in errosFicha) erros.Add(chave == "respostas" ? chave : $"respostas.{chave}", mensagem);
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        await qualidade.SalvarFichaAsync(contexto.Id, fonte.Value.Represa, fonte.Value.Estrutura, ficha!, usuario.Id, cancelamento);
+        var avisos = RegraQualidadeAgua.Avisos(ficha!, represa, f.Avisos).Count;
+        var titulo = avisos switch
+        {
+            0 => f.FichaGuardada,
+            1 => f.FichaGuardadaUmAviso,
+            _ => Frases.Preencher(f.FichaGuardadaAvisos, ("n", avisos)),
+        };
+        return BaseResult<AvisoDto>.CreateSuccess(new(titulo), titulo);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(RegistrarMedidaSalCommand request, CancellationToken cancelamento)
+    {
+        var hoje = relogio.Hoje;
+        var fonte = await FonteAsync(request.Fonte, cancelamento);
+        var valor = Numeros.Ler(request.Valor);
+        var unidade = ValoresBanco.TentarDoBanco<UnidadeSal>(request.Unidade, out var u) ? u : (UnidadeSal?)null;
+        var limite = unidade switch { UnidadeSal.UsCm => 120000m, UnidadeSal.MsCm => 120m, _ => 80000m };
+        var erros = new Erros()
+            .Se(fonte is null, "fonte", "Escolha de qual água é a medida.")
+            .Se(request.Data is null || request.Data > hoje || request.Data < hoje.AddDays(-DiasParaTras), "data", "Informe o dia da medida (até hoje).")
+            .Se(unidade is null, "unidade", "Escolha a unidade que aparece no medidor.")
+            .Se(valor is null or < 0, "valor", "Informe o número que aparece no medidor.")
+            .Se(valor > limite, "valor", "Número alto demais para água: confira a leitura e a unidade.");
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+        var lida = fonte!.Value;
+        if (!await qualidade.RegistrarMedidaAsync(contexto.Id, lida.Represa, lida.Estrutura, request.Data!.Value, Math.Round(valor!.Value, 2),
+                unidade!.Value, usuario.Id, request.Envio, cancelamento))
+            return BaseResult<AvisoDto>.CreateSuccess(new(frases.SemSinal.JaRegistrado, JaRegistrado: true), frases.SemSinal.JaRegistrado);
+        var f = frases.QualidadeAgua;
+        var faixa = RegraQualidadeAgua.Faixa(valor.Value, unidade.Value);
+        var titulo = $"{f.SalGuardada} {f.Faixas.Da(faixa)}.";
+        return BaseResult<AvisoDto>.CreateSuccess(new(titulo, RegraQualidadeAgua.Texto(faixa, unidade.Value, f), Destaque: f.Faixas.Da(faixa)), titulo);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(ExcluirMedidaSalCommand request, CancellationToken cancelamento) =>
+        await qualidade.ExcluirMedidaAsync(contexto.Id, request.MedidaId, usuario.Id, cancelamento)
+            ? BaseResult<AvisoDto>.CreateSuccess(new(frases.QualidadeAgua.SalExcluida), frases.QualidadeAgua.SalExcluida)
+            : BaseResult<AvisoDto>.NaoEncontrado("Medida não encontrada.");
+
+    /// <summary>A fonte escolhida, se é desta fazenda (represa ativa ou fonte da manutenção); nula: não é.</summary>
+    private async Task<FonteDoLote?> FonteAsync(string? valor, CancellationToken cancelamento)
+    {
+        if (string.IsNullOrEmpty(valor)) return null;
+        var fontes = await QualidadeAguaQueryHandler.FontesAsync(areas, manutencao, contexto.Id, cancelamento);
+        return fontes.Any(f => f.Valor == valor) ? FonteDoLote.Ler(valor) : null;
+    }
+
     public async Task<BaseResult<AvisoDto>> Handle(RegistrarAnaliseAguaCommand request, CancellationToken cancelamento)
     {
         var hoje = relogio.Hoje;

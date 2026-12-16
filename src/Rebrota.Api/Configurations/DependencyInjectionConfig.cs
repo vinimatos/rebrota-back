@@ -77,6 +77,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<RepositorioPrivacidade>();
         services.AddScoped<RepositorioProcessamentos>();
         services.AddScoped<RepositorioProtocolo>();
+        services.AddScoped<RepositorioQualidadeAgua>();
         services.AddScoped<RepositorioReproducao>();
         services.AddScoped<RepositorioRetornos>();
         services.AddScoped<RepositorioSaude>();

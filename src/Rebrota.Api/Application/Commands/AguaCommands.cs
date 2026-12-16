@@ -42,3 +42,16 @@ public sealed record RegistrarAnaliseAguaCommand(string? Fonte, DateOnly? Data, 
 
 /// <summary>Exclui uma análise (de forma lógica).</summary>
 public sealed record ExcluirAnaliseAguaCommand(long AnaliseId) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>
+/// A ficha da fonte no dia (uma por dia: a de novo no mesmo dia troca). <see cref="Respostas"/>: chave da pergunta →
+/// valor da resposta ("gadoEntra" → "sim"); a que não veio fica sem resposta.
+/// </summary>
+public sealed record SalvarFichaFonteCommand(string? Fonte, DateOnly? Data, IReadOnlyDictionary<string, string?>? Respostas)
+    : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Guarda a leitura do medidor de sal (como apareceu na tela: "1.200"), com a unidade.</summary>
+public sealed record RegistrarMedidaSalCommand(string? Fonte, DateOnly? Data, string? Valor, string? Unidade, Guid? Envio) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Exclui uma medida do sal (de forma lógica).</summary>
+public sealed record ExcluirMedidaSalCommand(long MedidaId) : IRequest<BaseResult<AvisoDto>>;

@@ -98,7 +98,7 @@ public sealed class AguaController(IMediator mediator) : RebrotaControllerBase(m
     public Task<ActionResult<BaseResult<AvisoDto>>> Marcar(Guid fazendaId, Guid represaId, [FromBody] PontoRequest corpo, CancellationToken cancelamento) =>
         Responder(new MarcarRepresaCommand(represaId, corpo.Latitude, corpo.Longitude), cancelamento);
 
-    /// <summary>As análises de laboratório guardadas e as fontes que podem ter análise.</summary>
+    /// <summary>As análises de laboratório, a ficha e o sal de cada fonte e os pastos longe da água.</summary>
     [HttpGet("qualidade")]
     [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true)]
     public Task<ActionResult<BaseResult<QualidadeAguaDto>>> Qualidade(Guid fazendaId, CancellationToken cancelamento) =>
@@ -110,6 +110,24 @@ public sealed class AguaController(IMediator mediator) : RebrotaControllerBase(m
     public Task<ActionResult<BaseResult<AvisoDto>>> RegistrarAnalise(Guid fazendaId, [FromBody] AnaliseAguaRequest corpo, CancellationToken cancelamento) =>
         Responder(new RegistrarAnaliseAguaCommand(corpo.Fonte, corpo.Data, corpo.Laboratorio, corpo.Salinidade, corpo.Ph, corpo.Solidos,
             corpo.Conclusao, corpo.Observacao, corpo.Envio), cancelamento);
+
+    /// <summary>A ficha da fonte no dia (o que se vê na beira da água). Responder de novo no mesmo dia troca a do dia.</summary>
+    [HttpPut("qualidade/ficha")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "respondeu a ficha de uma fonte de água")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> Ficha(Guid fazendaId, [FromBody] FichaFonteRequest corpo, CancellationToken cancelamento) =>
+        Responder(new SalvarFichaFonteCommand(corpo.Fonte, corpo.Data, corpo.Respostas), cancelamento);
+
+    /// <summary>Guarda a leitura do medidor de sal. Funciona sem sinal (campo <c>envio</c>).</summary>
+    [HttpPost("qualidade/sal")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "mediu o sal da água")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> Sal(Guid fazendaId, [FromBody] MedidaSalRequest corpo, CancellationToken cancelamento) =>
+        Responder(new RegistrarMedidaSalCommand(corpo.Fonte, corpo.Data, corpo.Valor, corpo.Unidade, corpo.Envio), cancelamento);
+
+    /// <summary>Exclui uma medida do sal.</summary>
+    [HttpDelete("qualidade/sal/{medidaId:long}")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "excluiu uma medida do sal da água")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> ExcluirSal(Guid fazendaId, long medidaId, CancellationToken cancelamento) =>
+        Responder(new ExcluirMedidaSalCommand(medidaId), cancelamento);
 
     /// <summary>Exclui uma análise.</summary>
     [HttpDelete("qualidade/{analiseId:long}")]

@@ -4804,5 +4804,120 @@
     "quemMetNorway": "da Noruega (Yr)",
     "quemOpenMeteo": "do centro europeu de meteorologia",
     "quemDuas": "da Noruega (Yr) e do centro europeu"
+  },
+  "qualidadeAgua": {
+    "_comentario": "Ficha da fonte de água e medida do sal (tela Qualidade da água). Base: Embrapa, 'Água na pecuária – requerimento animal e gerenciamento das fontes' (livro Manejo da água na pecuária, cap. 5), e Embrapa Semiárido, 'A água nos sistemas de produção de caprinos e ovinos' (tabela do sal de Runyan e Bader, 1994, e critério de Bagley e outros, 1997). Cada aviso diz o que fazer e o porquê, só com o que está nessas fontes. Marcas: {pasto}, {tarefas}, {lotes}, {data}, {n}, {metros}.",
+    "subtitulo": "Água que tem não é sempre água boa para o gado. Responda a ficha de cada água e meça o sal.",
+    "perguntas": [
+      { "chave": "gadoEntra", "texto": "O gado entra na represa para beber?", "soRepresa": true, "soComBebedouro": false,
+        "opcoes": [ { "valor": "sim", "texto": "Sim, entra" }, { "valor": "nao", "texto": "Não entra" } ] },
+      { "chave": "cor", "texto": "Como está a cor da água?", "soRepresa": false, "soComBebedouro": false,
+        "opcoes": [ { "valor": "limpa", "texto": "Limpa" }, { "valor": "barrenta", "texto": "Barrenta, marrom" }, { "valor": "verde", "texto": "Verde, com limo" } ] },
+      { "chave": "bichoMorto", "texto": "Tem bicho morto na água ou no bebedouro?", "soRepresa": false, "soComBebedouro": false,
+        "opcoes": [ { "valor": "sim", "texto": "Tem" }, { "valor": "nao", "texto": "Não tem" } ] },
+      { "chave": "bebedouro", "texto": "E o bebedouro que recebe esta água?", "soRepresa": false, "soComBebedouro": false,
+        "opcoes": [ { "valor": "limpo", "texto": "Limpo" }, { "valor": "sujo", "texto": "Sujo ou com limo" }, { "valor": "nao_tem", "texto": "Não tem bebedouro" } ] },
+      { "chave": "piso", "texto": "Tem cascalho ou cimento em volta do bebedouro?", "soRepresa": false, "soComBebedouro": true,
+        "opcoes": [ { "valor": "sim", "texto": "Tem" }, { "valor": "nao", "texto": "Não tem, é terra" } ] },
+      { "chave": "sombra", "texto": "Tem sombra para o gado perto da água?", "soRepresa": false, "soComBebedouro": false,
+        "opcoes": [ { "valor": "sim", "texto": "Tem" }, { "valor": "nao", "texto": "Não tem" } ] }
+    ],
+    "fichaTitulo": "Ficha da água",
+    "fichaResponder": "Responda a ficha desta água: são seis perguntas sobre o que dá para ver na beira dela.",
+    "fichaDe": "Ficha de {data}.",
+    "fichaTudoCerto": "Nada a corrigir pelo que foi visto na ficha.",
+    "fichaGuardada": "Ficha guardada.",
+    "fichaGuardadaAvisos": "Ficha guardada. {n} coisas para cuidar nesta água.",
+    "fichaGuardadaUmAviso": "Ficha guardada. Uma coisa para cuidar nesta água.",
+    "avisos": {
+      "bichoMorto": {
+        "titulo": "Bicho morto na água",
+        "oQueFazer": "Tire o bicho morto hoje. Se estiver no bebedouro, esvazie, lave e desinfete antes de encher de novo.",
+        "porque": "Carcaça na água ou no bebedouro aumenta muito o risco de botulismo no rebanho."
+      },
+      "gadoEntra": {
+        "titulo": "O gado entra na represa",
+        "oQueFazer": "Cerque a represa e leve a água para um bebedouro.",
+        "porque": "Dentro da água, o gado suja a represa inteira com urina e fezes, que levam vermes e bactérias, e pode ter problema de casco. Há estudos em que o bezerro que bebia água boa ganhou até 9% mais peso que o que bebia na lagoa."
+      },
+      "corVerde": {
+        "titulo": "Água verde, com alga",
+        "oQueFazer": "Leve uma amostra ao laboratório e diga que a água está verde. Na represa, arejar a água e fazer a sujeira assentar (decantar) diminui a alga.",
+        "porque": "A alga deixa a água com gosto ruim, e algumas (as algas azuis) soltam veneno. Na seca, com a represa baixa, a alga aumenta. Tratar a água da lagoa assim fez o gado beber e comer mais, com mais de 100 gramas por dia de ganho em gado adulto."
+      },
+      "corBarrenta": {
+        "titulo": "Água barrenta",
+        "oQueFazer": "Veja se o gado está pisando dentro ou na beira da água. Cerque e dê a água num bebedouro, com piso firme em volta.",
+        "porque": "O gado, principalmente o bezerro desmamado, sente o gosto e o cheiro e pode beber menos água suja. Bebendo menos, ele come menos e ganha menos peso."
+      },
+      "bebedouroSujo": {
+        "titulo": "Bebedouro sujo",
+        "oQueFazer": "Esvazie e esfregue. Depois desinfete com 1 parte de água sanitária para 32 de água (1 copo para 32 copos), deixe 15 minutos e enxágue bem.",
+        "porque": "Bebedouro limpo mantém a água boa, e o gado bebe mais quando a água é boa."
+      },
+      "semBebedouro": {
+        "titulo": "Sem bebedouro",
+        "oQueFazer": "Dê esta água num bebedouro. Bebedouro móvel, de bombona de plástico, é barato e dá para fazer na fazenda.",
+        "porque": "No bebedouro dá para limpar e desinfetar, e a água não fica parada criando mosquito."
+      },
+      "semPiso": {
+        "titulo": "Sem piso em volta do bebedouro",
+        "oQueFazer": "Ponha cascalho ou cimento áspero em volta do bebedouro, com espaço só para o gado pôr as patas da frente.",
+        "porque": "Sem piso, o pisoteio faz lama e junta fezes perto da água. Com espaço só para as patas da frente, o gado não vira de costas para o bebedouro. Cimento liso faz o gado escorregar."
+      },
+      "semSombra": {
+        "titulo": "Sem sombra perto da água",
+        "oQueFazer": "Faça sombra perto da água: árvore ou sombrite.",
+        "porque": "Com sombra, o gado precisa de menos água no calor e não entra na represa para se refrescar."
+      }
+    },
+    "salTitulo": "Sal da água",
+    "salSemMedida": "Ainda sem medida do sal. Um medidor de bolso (condutivímetro) mede na hora, na beira da água.",
+    "salComoMedir": "Encha um copo limpo com a água, ponha a ponta do medidor e espere o número parar. Anote o número e a unidade que aparecem na tela.",
+    "salGuardada": "Medida guardada.",
+    "salExcluida": "Medida excluída.",
+    "unidades": [
+      { "valor": "us_cm", "texto": "µS/cm (condutividade)" },
+      { "valor": "ms_cm", "texto": "mS/cm ou dS/m (condutividade)" },
+      { "valor": "ppm", "texto": "ppm ou mg/L (sólidos, TDS)" }
+    ],
+    "faixas": {
+      "excelente": "Excelente",
+      "muitoBoa": "Muito boa",
+      "serveParaOGado": "Serve para o gado",
+      "limitada": "Uso limitado",
+      "muitoLimitada": "Uso muito limitado",
+      "naoUse": "Não use"
+    },
+    "pelaCondutividade": {
+      "excelente": "Pode dar para todo o gado.",
+      "muitoBoa": "Pode dar para todo o gado. Animal que não está acostumado com esta água pode ter diarreia passageira.",
+      "serveParaOGado": "Serve para o gado, mas animal que não está acostumado pode estranhar no começo e ter diarreia passageira.",
+      "limitada": "Razoável para gado de corte e de leite. Evite para vaca prenhe e vaca dando leite.",
+      "muitoLimitada": "Risco para vaca prenhe, vaca dando leite e animal novo. Só em último caso, para gado adulto.",
+      "naoUse": "Água salgada demais: não serve para nenhum animal."
+    },
+    "pelosSolidos": {
+      "excelente": "Pode dar para todo o gado.",
+      "muitoBoa": "Serve para o gado. Animal que não está acostumado pode estranhar e ter diarreia passageira.",
+      "serveParaOGado": "Serve para o gado, mas evite para vaca no fim da prenhez e vaca dando leite.",
+      "muitoLimitada": "Evite. Só em último caso, para gado adulto sem estresse. Não dê para vaca prenhe, vaca dando leite nem animal novo, nem no calor forte.",
+      "naoUse": "Água salgada demais: não dê ao gado."
+    },
+    "aosPoucos": "Ao passar o gado para esta água, faça aos poucos: a troca de repente faz o gado beber e comer menos e pode dar diarreia.",
+    "bebemAqui": "Bebem aqui: {lotes}.",
+    "cuidadoCom": "Atenção com {lotes}: vaca prenhe, vaca dando leite e animal novo sentem mais o sal.",
+    "longeTitulo": "Pastos longe da água",
+    "longeLinha": "{pasto}: {tarefas} tarefas ficam a mais de {metros} m da água.",
+    "longeOQueFazer": "Leve um bebedouro para mais perto. Na cerca entre dois pastos, um bebedouro serve os dois.",
+    "longePorque": "O gado vai atrás de água várias vezes por dia. Andando muito, ganha menos peso. O ideal é ter água a no máximo {metros} m de qualquer parte do pasto.",
+    "longeConta": "A conta usa as represas e as fontes e bebedouros marcados no mapa. Falta alguma? Marque o lugar na Manutenção.",
+    "longeSemPontos": "Marque no mapa onde ficam as fontes de água e os bebedouros (na Manutenção) para ver se algum pasto fica longe da água.",
+    "longeTudoPerto": "Todos os pastos têm água a até {metros} m, pelas águas marcadas no mapa.",
+    "referenciasTitulo": "De onde vêm estas orientações",
+    "referencias": [
+      { "titulo": "Embrapa: Água na pecuária – requerimento animal e gerenciamento das fontes", "link": "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1152759/1/LivroAguanaPecuaria-5.pdf" },
+      { "titulo": "Embrapa Semiárido: A água nos sistemas de produção de caprinos e ovinos (tabela do sal)", "link": "https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/916896/1/03Aaguanossistemasdeproducaodecaprinoseovinos.pdf.pdf" }
+    ]
   }
 }
