@@ -29,6 +29,11 @@ só com os outros anos.
 O radar só serve se o "radar" ou o "radar_chuva" errarem menos que a "chuva" e a "epoca" e acertarem mais o sentido
 (secando ou verdejando) quando o verde mudou de verdade (0,03 ou mais).
 
+O segundo teste pergunta se a umidade anuncia o verde: num dia com radar e foto boa (até 3 dias), adivinhar a foto
+boa de 10 a 30 dias depois com a época, a época mais a chuva dos 10 e dos 30 dias antes, a época mais a umidade do
+radar (o VV do dia e quanto o VV e o VH mudaram desde a passagem anterior) e tudo junto. Se a umidade errar menos que
+a chuva, ela diz ao produtor algo que a chuva sozinha não diz ("vem verde por aí").
+
 Uso:
   python estudo_radar.py ler FazCampoFormoso.kml --inicio 2017-01-01 --saida estudo
   python estudo_radar.py analisar --saida estudo        # lê estudo/serie_cenas.csv, serie_chuva.csv e radar_cenas.csv
@@ -288,13 +293,16 @@ def prever(teste, colunas, coef):
     return teste["ndvi_t0"].to_numpy() + x @ coef
 
 
-def teste_ano_a_ano(casos, fotos):
+def teste_ano_a_ano(casos, fotos, modelos=None):
     """Cada ano testado com os modelos (e o normal da época) aprendidos só nos outros anos."""
+    modelos = MODELOS if modelos is None else modelos
     casos = casos.copy()
     casos["ano"] = casos["t"].dt.year
-    for c in ("chuva_periodo", "chuva_3d_t", "chuva_3d_r0"):
-        casos[c + "_log"] = np.log1p(casos[c])
-    casos["chuva_log"] = casos["chuva_periodo_log"]
+    for col in {c for cols in modelos.values() for c in cols}:
+        if col.endswith("_log") and col not in casos and col[:-4] in casos:
+            casos[col] = np.log1p(casos[col[:-4]])  # chuva em log: 50 mm não vale 10 vezes 5 mm
+    if "chuva_periodo" in casos:
+        casos["chuva_log"] = np.log1p(casos["chuva_periodo"])
     saidas = []
     for ano in sorted(casos["ano"].unique()):
         teste = casos[casos["ano"] == ano].copy()
@@ -305,7 +313,7 @@ def teste_ano_a_ano(casos, fotos):
                            for z, t, t0 in zip(df["zona"], df["t"], df["t0"])]
         teste["persistencia"] = teste["ndvi_t0"]
         teste["epoca_prev"] = teste["ndvi_t0"] + teste["epoca"]
-        for nome, colunas in MODELOS.items():
+        for nome, colunas in modelos.items():
             teste[nome] = np.nan
             for zona in teste["zona"].unique():
                 tr = treino[(treino["zona"] == zona)].dropna(subset=colunas)
@@ -321,10 +329,10 @@ NOMES = {"persistencia": "Nada mudou", "epoca_modelo": "Época", "chuva": "Époc
          "radar": "Época + radar", "radar_chuva": "Época + radar + chuva"}
 
 
-def placar(res, filtro=None):
+def placar(res, filtro=None, nomes=None):
     """Erro médio (MAE) e acerto do sentido quando o verde mudou de verdade, nos casos que todos os modelos têm."""
     r = res if filtro is None else res[filtro]
-    nomes = {c: n for c, n in NOMES.items() if c in r and r[c].notna().any()}  # sem a chuva, ficam só os outros
+    nomes = {c: n for c, n in (NOMES if nomes is None else nomes).items() if c in r and r[c].notna().any()}  # sem a chuva, ficam só os outros
     r = r.dropna(subset=list(nomes))
     linhas = []
     real = r["ndvi_t"] - r["ndvi_t0"]
@@ -335,6 +343,65 @@ def placar(res, filtro=None):
         linhas.append({"modelo": nome, "casos": len(r), "erro_medio": float((r[col] - r["ndvi_t"]).abs().mean()),
                        "casos_que_mudaram": int(mudou.sum()), "acerto_do_sentido": sentido})
     return pd.DataFrame(linhas)
+
+
+# Segundo teste: a umidade de hoje anuncia o verde de daqui a 10 a 30 dias? Parte de um dia com radar e foto boa
+# (até 3 dias) e tenta adivinhar a foto boa de 10 a 30 dias depois. Só entra o que se sabe no dia do radar: a foto,
+# a chuva até a véspera e o radar (o de hoje e a mudança desde a passagem anterior, que vem 6 a 12 dias antes).
+ANTECIPA_MIN, ANTECIPA_MAX = 10, 30
+DIAS_RADAR_ANTERIOR = 24
+
+MODELOS_ANTECIPA = {
+    "epoca_aj": ["epoca", "ndvi_t0"],
+    "chuva": ["epoca", "ndvi_t0", "chuva_10d_log", "chuva_30d_log"],
+    "umidade": ["epoca", "ndvi_t0", "vv_r", "d_vv", "d_vh"],
+    "tudo": ["epoca", "ndvi_t0", "vv_r", "d_vv", "d_vh", "chuva_10d_log", "chuva_30d_log"],
+}
+NOMES_ANTECIPA = {"persistencia": "Nada mudou", "epoca_aj": "Época", "chuva": "Época + chuva",
+                  "umidade": "Época + umidade do radar", "tudo": "Época + umidade + chuva"}
+
+
+def montar_casos_antecipa(fotos, radar, chuva):
+    casos = []
+    for zona, rz in radar.groupby("zona"):
+        fz = fotos[fotos["zona"] == zona].set_index("data").sort_index()
+        if fz.empty:
+            continue
+        rz = rz.set_index("data").sort_index()
+        anterior = rz.shift(1)
+        dias_anterior = rz.index.to_series().diff().dt.days
+        for r, rt in rz.iterrows():
+            if not (dias_anterior[r] <= DIAS_RADAR_ANTERIOR):
+                continue
+            dif = np.abs((fz.index - r).days)
+            if dif.min() > DIAS_PAR:
+                continue
+            b = fz.index[int(dif.argmin())]
+            for f in fz.index[(fz.index >= b + pd.Timedelta(days=ANTECIPA_MIN)) & (fz.index <= b + pd.Timedelta(days=ANTECIPA_MAX))]:
+                ra = anterior.loc[r]
+                casos.append({
+                    "zona": zona, "t0": b, "t": f, "radar": r, "gap": (f - b).days,
+                    "ndvi_t0": fz.loc[b, "ndvi"], "ndvi_t": fz.loc[f, "ndvi"],
+                    "vv_r": rt["vv_db"], "vh_r": rt["vh_db"],
+                    "d_vv": rt["vv_db"] - ra["vv_db"], "d_vh": rt["vh_db"] - ra["vh_db"],
+                    "chuva_10d": soma_chuva(chuva, r - pd.Timedelta(days=10), r - pd.Timedelta(days=1)),
+                    "chuva_30d": soma_chuva(chuva, r - pd.Timedelta(days=30), r - pd.Timedelta(days=1)),
+                })
+    return pd.DataFrame(casos)
+
+
+def placares_antecipa(res):
+    chuvoso = res["t"].dt.month.isin([11, 12, 1, 2, 3, 4])
+    linhas = []
+    for zona in sorted(res["zona"].unique()):
+        z = res["zona"] == zona
+        for periodo, sel in (("ano todo", z), ("chuva (nov a abr)", z & chuvoso), ("seca (mai a out)", z & ~chuvoso),
+                             ("chão molhou (VV subiu 1 dB ou mais)", z & (res["d_vv"] >= 1))):
+            p = placar(res, sel, NOMES_ANTECIPA)
+            p.insert(0, "periodo", periodo)
+            p.insert(0, "zona", zona)
+            linhas.append(p)
+    return pd.concat(linhas, ignore_index=True)
 
 
 def correlacoes(fotos, radar, chuva):
@@ -431,6 +498,11 @@ def etapa_analisar(a):
     placares.to_csv(os.path.join(a.saida, "estudo_radar_placar.csv"), index=False, float_format="%.4f")
     graficos(fotos, radar, a.saida)
 
+    antecipa = teste_ano_a_ano(montar_casos_antecipa(fotos, radar, chuva), fotos, MODELOS_ANTECIPA)
+    placar_antecipa = placares_antecipa(antecipa)
+    antecipa.to_csv(os.path.join(a.saida, "estudo_radar_antecipa_casos.csv"), index=False, float_format="%.4f")
+    placar_antecipa.to_csv(os.path.join(a.saida, "estudo_radar_antecipa_placar.csv"), index=False, float_format="%.4f")
+
     pd.set_option("display.width", 200)
     print("\nRadar x verde (pares foto boa e radar até 3 dias):")
     print(corr.to_string(index=False, float_format=lambda v: f"{v:.2f}"))
@@ -438,6 +510,8 @@ def etapa_analisar(a):
     print(molhado.to_string(index=False, float_format=lambda v: f"{v:.2f}"))
     print(f"\nCasos do teste (última foto boa de {GAP_MIN} a {GAP_MAX} dias antes do radar): {len(res)}")
     print(placares.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+    print(f"\nA umidade de hoje anuncia o verde de {ANTECIPA_MIN} a {ANTECIPA_MAX} dias depois? Casos: {len(antecipa)}")
+    print(placar_antecipa.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
     return 0
 
 
