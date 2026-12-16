@@ -39,11 +39,26 @@ public sealed class IngredientesNoBancoTestes(BancoDeTeste banco) : IClassFixtur
         Assert.Equal(DietaTestes.Catalogo.Keys.Order(), catalogo.Select(c => c.Codigo).Order());
         foreach (var item in catalogo)
         {
-            var (nome, classe, composicao) = DietaTestes.Catalogo[item.Codigo];
-            Assert.Equal((nome, classe, composicao), (item.Nome, item.Classe, item.Composicao));
-            Assert.True(item.AValidar);
+            var (nome, classe, _) = DietaTestes.Catalogo[item.Codigo];
+            Assert.Equal((nome, classe, Publicado[item.Codigo]), (item.Nome, item.Classe, item.Composicao));
+            // Só o feno de buffel: nenhuma tabela publicada traz o NDT do feno
+            Assert.Equal(item.Codigo == "feno_buffel", item.AValidar);
         }
     }
+
+    /// <summary>A composição das tabelas publicadas (migration 0108: Valadares Filho et al., 2006, pela Embrapa).</summary>
+    private static readonly Dictionary<string, ComposicaoIngrediente> Publicado = new()
+    {
+        ["palma"] = new(10.2m, 4.95m, 65.04m, 32.06m, 0.98m),
+        ["silagem_sorgo"] = new(30.82m, 6.69m, 57.23m, 61.41m, 1.1m),
+        ["feno_buffel"] = new(93.28m, 4.92m, 51.5m, 77.3m, 1.4m),
+        ["milho_moido"] = new(87.64m, 9.11m, 87.24m, 13.98m, 4.07m),
+        ["sorgo_grao"] = new(87.9m, 9.54m, 80.35m, 14.21m, 3.03m),
+        ["farelo_soja"] = new(88.61m, 48.78m, 81.54m, 14.62m, 1.71m),
+        ["caroco_algodao"] = new(90.64m, 22.62m, 81.92m, 46.04m, 18.9m),
+        ["ureia"] = new(99m, 281m, 0m, 0m, 0m),
+        ["mineral"] = new(98m, 0m, 0m, 0m, 0m),
+    };
 
     [FatoComBanco]
     public async Task AdicionarDoCatalogo_CopiaAComposicao_MesmoEnvioNaoRepete_NomeNaoRepete()
@@ -58,7 +73,7 @@ public sealed class IngredientesNoBancoTestes(BancoDeTeste banco) : IClassFixtur
         Assert.Equal(ResultadoIngrediente.NaoEncontrado, (await Ingredientes.AdicionarDoCatalogoAsync(fazenda, "nao_existe", usuario, Guid.NewGuid())).Resultado);
 
         var palma = Assert.Single(await Ingredientes.ListarAsync(fazenda));
-        Assert.Equal(("palma", "Palma forrageira", ClasseIngrediente.Palma, new ComposicaoIngrediente(11m, 5m, 65m, 26m, 2m), (string?)null),
+        Assert.Equal(("palma", "Palma forrageira", ClasseIngrediente.Palma, new ComposicaoIngrediente(10.2m, 4.95m, 65.04m, 32.06m, 0.98m), (string?)null),
             (palma.Codigo, palma.Nome, palma.Classe, palma.Composicao, palma.Laudo));
         Assert.Equal("Cássio", palma.Rastro.CriadoPor);
     }
@@ -80,11 +95,11 @@ public sealed class IngredientesNoBancoTestes(BancoDeTeste banco) : IClassFixtur
         var alteracao = Assert.Single(await Alteracoes.ListarAsync(fazenda, [RegistroAlterado.Ingrediente], id.Value));
         Assert.Equal(OperacaoAlteracao.Corrigiu, alteracao.Operacao);
         var mudancas = ServicoAlteracoes.Mudancas(alteracao, new DateOnly(2026, 12, 3)).Select(m => $"{m.Campo}: {m.Antes} → {m.Depois}");
-        Assert.Equal(["Nome: Silagem de sorgo → Silagem de sorgo da roça", "Matéria seca: 31% → 29%", "Proteína bruta: 7% → 6,2%",
-            "Energia (NDT): 58,5% → 57%", "Fibra (FDN): 55% → 58%", "Gordura (EE): 3% → 2,5%",
+        Assert.Equal(["Nome: Silagem de sorgo → Silagem de sorgo da roça", "Matéria seca: 30,8% → 29%", "Proteína bruta: 6,7% → 6,2%",
+            "Energia (NDT): 57,2% → 57%", "Fibra (FDN): 61,4% → 58%", "Gordura (EE): 1,1% → 2,5%",
             "De onde vêm os números: a tabela → Laudo do laboratório, safra 2026"], mudancas);
 
-        Assert.Equal(31m, (await Ingredientes.CatalogoAsync()).Single(c => c.Codigo == "silagem_sorgo").Composicao.MsPct);
+        Assert.Equal(30.82m, (await Ingredientes.CatalogoAsync()).Single(c => c.Codigo == "silagem_sorgo").Composicao.MsPct);
         await using var c = await banco.Fabrica.AbrirAsync();
         var erro = await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteAsync(
             "SELECT set_config('rebrota.usuario', @usuario::text, false); UPDATE ingrediente SET codigo = 'palma' WHERE id = @id",

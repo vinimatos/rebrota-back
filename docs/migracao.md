@@ -321,6 +321,33 @@ mede sem técnico, sempre com o que fazer e o porquê tirados de documento da Em
 - O laudo do laboratório continua como veio, sem conta do app em cima. Ficaram de fora, para depois: o aviso de seca
   pelo nível da represa e o tamanho do bebedouro para o lote.
 
+## Catálogo dos alimentos conferido com as tabelas publicadas (16/12/2026)
+
+O catálogo (`ingrediente_catalogo`) deixa de ser o meio das faixas do documento "Gado Confinado no Semiárido Nordestino"
+e passa a ter a composição das tabelas publicadas, com a fonte de cada número (migration
+`0108_alimentos_conferidos_nas_tabelas.sql`; os links estão no comentário dela):
+
+| Alimento | MS | PB | NDT | FDN | EE | De onde |
+|---|---|---|---|---|---|---|
+| Palma forrageira | 10,2 | 4,95 | 65,04 | 32,06 | 0,98 | Tabela brasileira (Valadares Filho et al., 2006) na Embrapa Semiárido (Pereira et al., 2007); EE: Tosto et al. (Embrapa Semiárido, 2007) |
+| Silagem de sorgo | 30,82 | 6,69 | 57,23 | 61,41 | 1,1 | Tabela brasileira em "Alimentos para gado de leite" (2009); EE: Embrapa Agroindústria de Alimentos, BPD 35 (2020) |
+| Feno de capim buffel | 93,28 | 4,92 | 51,5 | 77,3 | 1,4 | Tabela brasileira na Embrapa Semiárido; EE: Embrapa Semiárido, Doc. 259; **NDT do documento** |
+| Milho grão moído | 87,64 | 9,11 | 87,24 | 13,98 | 4,07 | Tabela brasileira (Embrapa Semiárido, 2007, e "Alimentos para gado de leite") |
+| Sorgo grão moído | 87,9 | 9,54 | 80,35 | 14,21 | 3,03 | idem |
+| Farelo de soja | 88,61 | 48,78 | 81,54 | 14,62 | 1,71 | idem |
+| Caroço de algodão | 90,64 | 22,62 | 81,92 | 46,04 | 18,9 | Tabela brasileira em "Alimentos para gado de leite" (cap. do caroço) |
+| Ureia pecuária | 99 | 281 | 0 | 0 | 0 | Embrapa Rondônia, Doc. 167 (2020) |
+| Núcleo ou sal mineral | 98 | 0 | 0 | 0 | 0 | rótulo do fabricante |
+
+- Sai o "a validar" de todos, menos do feno de capim buffel: nenhuma tabela publicada consultada traz o NDT do feno
+  (a da Embrapa Semiárido deixa o campo vazio), e ele continua o do documento (48 a 55%).
+- A migration só muda o que a área técnica não corrigiu (`atualizado_em` nulo) e não mexe nas cópias das fazendas.
+- A dieta-exemplo do documento continua com o mesmo resultado (só o aviso da proteína abaixo da faixa: 11,4% contra
+  11,2%). Os testes da conta (`DietaTestes`) seguem com a composição do documento; `IngredientesNoBancoTestes` confere o
+  banco contra a tabela acima.
+- A tabela CQBAL 4.0 (UFV) só abre com CAPTCHA e não foi consultada de forma automática: o zootecnista pode conferir
+  por lá o NDT do feno de buffel.
+
 ## Virada (quando o front estiver no ar)
 
 **Pronto neste repositório** (o protótipo não foi alterado):

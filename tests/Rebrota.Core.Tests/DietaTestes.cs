@@ -12,7 +12,10 @@ public class DietaTestes
     private static readonly ParametrosConfinamento Padrao = ParametrosConfinamento.Padrao;
     private static readonly FrasesConfinamento Textos = Frases.Padrao.Confinamento;
 
-    /// <summary>A composição do catálogo (migration 0064); <see cref="IngredientesNoBancoTestes"/> confere que bate com o banco.</summary>
+    /// <summary>
+    /// A composição do documento (migration 0064), a da dieta-exemplo. O catálogo do banco passou às tabelas publicadas
+    /// (0108): <see cref="IngredientesNoBancoTestes"/> confere aquele contra estes nomes e classes.
+    /// </summary>
     internal static readonly IReadOnlyDictionary<string, (string Nome, ClasseIngrediente Classe, ComposicaoIngrediente Composicao)> Catalogo =
         new Dictionary<string, (string, ClasseIngrediente, ComposicaoIngrediente)>
         {
