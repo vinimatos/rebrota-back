@@ -109,8 +109,9 @@ public sealed record SituacaoArea(
 /// <param name="FraseFoto">"Foto do satélite de 8 de novembro (há 7 dias)".</param>
 /// <param name="AvisoFoto">Por área: "Última foto boa desta área: ..." quando a foto dela é outra ou passou de 10 dias.</param>
 /// <param name="AreaDaAcao">A área de onde saiu a ação (o botão do painel leva ao cartão dela). Nula sem ação.</param>
-/// <param name="FraseNuvens">"Nas passagens de 10 e 13 de dezembro, as nuvens cobriram a fazenda.": o satélite passou
-/// depois da foto do topo, mas a nuvem não deixou foto boa. Nula quando não houve passagem depois dela.</param>
+/// <param name="FraseNuvens">"O satélite passou em 10 e 13 de dezembro, mas as nuvens cobriram a fazenda. Vale a última
+/// foto boa.": aparece ao tocar no chip. Nula quando não houve passagem depois da foto do topo.</param>
+/// <param name="NuvensCurta">O chip ao lado da foto: "Nublado em 10 e 13 dez". Nula junto com a frase.</param>
 public sealed record ResumoFazenda(
     string? Frase,
     string? Acao,
@@ -119,4 +120,8 @@ public sealed record ResumoFazenda(
     string? FraseFoto,
     IReadOnlyDictionary<Guid, string> AvisoFoto,
     Guid? AreaDaAcao = null,
-    string? FraseNuvens = null);
+    string? FraseNuvens = null,
+    string? NuvensCurta = null);
+
+/// <summary>As passagens com nuvem depois da foto do topo: o chip curto e a frase que explica.</summary>
+public sealed record AvisoDasNuvens(string Curta, string Frase);

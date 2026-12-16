@@ -256,10 +256,13 @@ passagens: área sem pixel limpo fica sem leitura, e cena com mais de 60% de nuv
 - **Job:** busca as cenas com qualquer nuvem, lê só as com até 60% (como antes) e grava a passagem das que conferiu
   (lidas sem erro, agora ou antes, ou com nuvem demais). Cena com erro não conta. Rodado de verdade na Campo Formoso
   (15/11 a 16/12): 11 passagens, das quais 3 com mais de 60% de nuvem, que antes ficavam invisíveis.
-- **API:** `GET .../pastos` traz `resumo.fraseNuvens` ("Nas passagens de 10 e 13 de dezembro, as nuvens cobriram a
-  fazenda."; com mais de 3, quantas foram desde a foto e a última), nula quando o satélite não passou depois da foto.
-  Regra em `LeituraDoPastoService.FraseNuvens`, frases em `foto.nuvemUma`, `nuvemVarias` e `nuvemMuitas`.
-- **Front:** mostrar `resumo.fraseNuvens` logo abaixo da data da foto, em "Meus pastos".
+- **API:** `GET .../pastos` traz `resumo.nuvensCurta`, o chip ao lado da foto ("Nublado em 10 e 13 dez"; com mais de
+  3, "Nublado em 5 passagens"), e `resumo.fraseNuvens`, o que ele explica ao tocar ("O satélite passou em 10 e 13 de
+  dezembro, mas as nuvens cobriram a fazenda. Vale a última foto boa."). Nulas quando o satélite não passou depois da
+  foto. Regra em `LeituraDoPastoService.Nuvens`, frases em `foto.nuvemCurta*` e `foto.nuvemUma/Varias/Muitas`. O chip da
+  foto ficou curto também ("Foto do satélite: 8 dez · há 8 dias"), em "Meus pastos" e no detalhe da área.
+- **Front:** os dois chips lado a lado em "Meus pastos"; tocar no da nuvem abre a frase (branch `claude/aviso-das-nuvens`
+  do rebrota-front).
 - Só o job deste repositório (`rebrota-job-satelite`) grava as passagens: enquanto o `pasto-job-satelite` do protótipo
   for o que roda, a frase não aparece. Na primeira rodada do job novo, as passagens dos últimos 20 dias entram juntas.
 

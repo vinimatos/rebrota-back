@@ -40,7 +40,9 @@ public sealed class PastosApiTestes(ApiDeTeste api)
             .GetProperty("data").GetProperty("resumo");
 
         Assert.Equal(foto, DateOnly.Parse(resumo.GetProperty("ultimaFoto").GetString()!, System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Equal($"Nas passagens de {Datas.ListaDeDias([hoje.AddDays(-6), hoje.AddDays(-3)], hoje)}, as nuvens cobriram a fazenda.",
+        DateOnly[] nubladas = [hoje.AddDays(-6), hoje.AddDays(-3)];
+        Assert.Equal($"Nublado em {Datas.ListaDeDias(nubladas, hoje, curta: true)}", resumo.GetProperty("nuvensCurta").GetString());
+        Assert.Equal($"O satélite passou em {Datas.ListaDeDias(nubladas, hoje)}, mas as nuvens cobriram a fazenda. Vale a última foto boa.",
             resumo.GetProperty("fraseNuvens").GetString());
     }
 

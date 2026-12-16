@@ -201,6 +201,8 @@ public sealed class FrasesFoto
     public string Ontem { get; init; } = "";
     public string HaDias { get; init; } = "";
     public string OutraFoto { get; init; } = "";
+    public string NuvemCurta { get; init; } = "";
+    public string NuvemCurtaMuitas { get; init; } = "";
     public string NuvemUma { get; init; } = "";
     public string NuvemVarias { get; init; } = "";
     public string NuvemMuitas { get; init; } = "";

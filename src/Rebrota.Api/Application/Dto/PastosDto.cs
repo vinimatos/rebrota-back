@@ -4,11 +4,13 @@ namespace Rebrota.Api.Application.Dto;
 public sealed record SeloDto(string Codigo, string Texto);
 
 /// <summary>
-/// O resumo do alto da tela "Meus pastos". <c>FraseNuvens</c>, ao lado da data da foto: "Nas passagens de 10 e 13 de
-/// dezembro, as nuvens cobriram a fazenda." (nula quando o satélite não passou depois da foto).
+/// O resumo do alto da tela "Meus pastos". Quando o satélite passou depois da foto e a nuvem cobriu a fazenda:
+/// <c>NuvensCurta</c>, o chip ao lado da foto ("Nublado em 10 e 13 dez"), e <c>FraseNuvens</c>, o que ele explica ao
+/// tocar ("O satélite passou em 10 e 13 de dezembro, mas as nuvens cobriram a fazenda. Vale a última foto boa."). Nulas
+/// quando o satélite não passou depois da foto.
 /// </summary>
 public sealed record ResumoPastosDto(string? Frase, string? Acao, SeloDto Selo, DateOnly? UltimaFoto, string? FraseFoto, Guid? AreaDaAcao,
-    string? FraseNuvens);
+    string? FraseNuvens, string? NuvensCurta);
 
 /// <summary>"O que pode vir": a frase e a fonte da previsão.</summary>
 public sealed record PrevisaoDaAreaDto(string Frase, string Fonte);

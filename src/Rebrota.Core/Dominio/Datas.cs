@@ -17,10 +17,11 @@ public static class Datas
         data.Year == hoje.Year ? $"{data.Day} de {NomeDoMes(data.Month)}" : $"{data.Day} de {NomeDoMes(data.Month)} de {data.Year}";
 
     /// <summary>
-    /// Dias em lista, com o mês uma vez só quando se repete: "10 e 13 de dezembro", "28 de novembro, 3 e 10 de dezembro".
-    /// O ano só quando não é o de <paramref name="hoje"/>. Datas repetidas contam uma vez.
+    /// Dias em lista, com o mês uma vez só quando se repete: "10 e 13 de dezembro", "28 de novembro, 3 e 10 de dezembro";
+    /// com <paramref name="curta"/>, "10 e 13 dez". O ano só quando não é o de <paramref name="hoje"/>. Datas repetidas
+    /// contam uma vez.
     /// </summary>
-    public static string ListaDeDias(IEnumerable<DateOnly> datas, DateOnly hoje)
+    public static string ListaDeDias(IEnumerable<DateOnly> datas, DateOnly hoje, bool curta = false)
     {
         var dias = datas.Distinct().Order().ToList();
         var partes = new List<string>(dias.Count);
@@ -28,7 +29,7 @@ public static class Datas
         {
             var d = dias[i];
             var fechaMes = i == dias.Count - 1 || dias[i + 1].Month != d.Month || dias[i + 1].Year != d.Year;
-            partes.Add(fechaMes ? PorExtenso(d, hoje) : d.Day.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            partes.Add(fechaMes ? (curta ? Curta(d, hoje) : PorExtenso(d, hoje)) : d.Day.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
         return partes.Count <= 1 ? string.Concat(partes) : string.Join(", ", partes.Take(partes.Count - 1)) + " e " + partes[^1];
     }

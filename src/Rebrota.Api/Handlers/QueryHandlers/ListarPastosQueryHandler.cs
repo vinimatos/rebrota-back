@@ -15,7 +15,7 @@ namespace Rebrota.Api.Handlers.QueryHandlers;
 /// A tela "Meus pastos" do protótipo (Pages/Fazenda/Pastos), sem o HTML e sem o mapa (que terá rota própria): o resumo
 /// e um cartão por área, com a situação, o que significa, o gado da área (só para quem vê os dados do produtor), o que
 /// pode vir, a última resposta ao "Isso bate?" e o aviso da parte nova de divisão. Ao lado da data da foto, as passagens
-/// do satélite depois dela que a nuvem cobriu ("Nas passagens de 10 e 13 de dezembro, as nuvens cobriram a fazenda.").
+/// do satélite depois dela que a nuvem cobriu ("Nublado em 10 e 13 dez", com a frase que explica ao tocar).
 /// </summary>
 public sealed class ListarPastosQueryHandler(ServicoPainel painel, LeituraDoPastoService regra, ServicoAtencao atencao,
     RepositorioGado gado, ServicoGado regraGado, RepositorioRetornos retornos, RepositorioAreas areas, RepositorioDivisao divisao,
@@ -54,7 +54,7 @@ public sealed class ListarPastosQueryHandler(ServicoPainel painel, LeituraDoPast
 
         var dto = new PastosDto(hoje,
             new ResumoPastosDto(resumo.Frase, resumo.Acao, Selo(resumo.Selo), resumo.UltimaFoto, resumo.FraseFoto, resumo.AreaDaAcao,
-                resumo.FraseNuvens),
+                resumo.FraseNuvens, resumo.NuvensCurta),
             cartoes);
         return BaseResult<PastosDto>.CreateSuccess(dto, "Pastos.");
     }
