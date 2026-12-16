@@ -26,14 +26,14 @@ HOJE = dt.date(2026, 12, 11)
 class Item:
     """O pedaço do item do STAC que o job usa."""
 
-    def __init__(self, cena, dia):
+    def __init__(self, cena, dia, nuvem=5.0):
         self.id = cena
         self.datetime = dt.datetime(dia.year, dia.month, dia.day, 12, 50, tzinfo=dt.timezone.utc)
-        self.properties = {"eo:cloud_cover": 5.0}
+        self.properties = {"eo:cloud_cover": nuvem}
 
 
-def cenas(*dias):
-    return [Item(f"S2B_24LUM_{d:%Y%m%d}_0_L2A", d) for d in dias]
+def cenas(*dias, nuvem=5.0):
+    return [Item(f"S2B_24LUM_{d:%Y%m%d}_0_L2A", d, nuvem) for d in dias]
 
 
 def processar_fixo(ndvi=0.5, ndti=0.1, pct=95.0, falhar=()):
@@ -118,6 +118,20 @@ def test_montar_leituras_segue_a_regra_da_importacao():
     assert recusadas == ["C3"] and sem_pixel == 1
 
 
+def test_passagens_contam_a_nuvem_mas_nao_o_erro():
+    lida, coberta, com_erro, recusada = cenas(dt.date(2026, 12, 8), dt.date(2026, 12, 10), dt.date(2026, 12, 13),
+                                              dt.date(2026, 12, 14))
+    coberta.properties["eo:cloud_cover"] = 92.0
+    sem_nuvem_informada = Item("S2C_24LUM_20261215_0_L2A", dt.date(2026, 12, 15), None)
+    itens = [lida, coberta, com_erro, recusada, sem_nuvem_informada]
+
+    # só a cena com até 60% de nuvem vale a leitura
+    assert job.para_ler(itens) == [lida, com_erro, recusada]
+    passagens = job.montar_passagens(itens, {com_erro: "rede"}, [recusada.id])
+    assert [(p["data"], p["nuvem"]) for p in passagens] == [(dt.date(2026, 12, 8), 5.0), (dt.date(2026, 12, 10), 92.0)]
+    assert passagens[0]["satelite"] == "sentinel-2b"
+
+
 # ---------------------------------------------------------------- com banco
 
 @precisa_banco
@@ -156,6 +170,26 @@ def test_cena_com_erro_volta_na_proxima_rodada(con):
     assert con.execute("SELECT DISTINCT satelite_lido_ate FROM area").fetchall() == [(dt.date(2026, 11, 30),)]
     status, erros = con.execute("SELECT status, erros FROM processamento").fetchone()
     assert status == "concluido" and erros == 1
+
+
+@precisa_banco
+def test_passagem_coberta_de_nuvem_fica_gravada_sem_leitura(con):
+    fid, (a, b) = fazenda(con)
+    limpa, coberta = cenas(dt.date(2026, 12, 8)) + cenas(dt.date(2026, 12, 10), nuvem=90.0)
+    falha = Item("S2B_24LUM_20261213_0_L2A", dt.date(2026, 12, 13))
+    proc = processar_fixo(falhar={falha.id})
+    job.rodar(con, buscar=lambda g, i, f: [limpa, coberta, falha], processar=proc, hoje=HOJE, forcar=True)
+
+    # a cena com 90% de nuvem não é lida; a com erro é tentada de novo e ainda não conta como passagem
+    assert all(coberta.id not in ids for ids, _ in proc.pedidos)
+    assert con.execute("SELECT count(*) FROM imagem WHERE cena_id = %s", (coberta.id,)).fetchone()[0] == 0
+    assert con.execute("SELECT data, nuvem_cena FROM passagem_satelite WHERE fazenda_id = %s ORDER BY data",
+                       (fid,)).fetchall() == [(dt.date(2026, 12, 8), 5.0), (dt.date(2026, 12, 10), 90.0)]
+
+    # na rodada seguinte a cena volta sem erro e vira passagem; as outras não se repetem
+    job.rodar(con, buscar=lambda g, i, f: [limpa, coberta, falha], processar=processar_fixo(),
+              hoje=HOJE + dt.timedelta(days=1), forcar=True)
+    assert con.execute("SELECT count(*) FROM passagem_satelite WHERE fazenda_id = %s", (fid,)).fetchone()[0] == 3
 
 
 @precisa_banco

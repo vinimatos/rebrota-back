@@ -92,7 +92,7 @@ public class DadosReaisCampoFormosoTestes
         var resumo = servico.Resumir([manga, caatinga], Hoje);
         Assert.Equal("A fazenda está mais seca que o normal para novembro.", resumo.Frase);
         Assert.Equal("Esta semana: confira se o pasto da Manga de baixo está rapado e quanto gado está nele.", resumo.Acao);
-        Assert.Equal("Foto do satélite de 8 de novembro (há 7 dias)", resumo.FraseFoto);
+        Assert.Equal("Foto do satélite: 8 nov · há 7 dias", resumo.FraseFoto);
         Assert.Empty(resumo.AvisoFoto);
     }
 

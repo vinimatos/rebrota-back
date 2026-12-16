@@ -93,10 +93,14 @@ public sealed class LeituraDoPastoService(Frases frases)
     /// deixa a fazenda "mais seca"; a maioria mais verde, "mais verde"; senão, "dentro do normal". A ação
     /// vem da área mais crítica que tem ação. A foto do topo é a mais recente entre as áreas; o cartão de
     /// uma área com outra foto (ou com foto de mais de 10 dias) ganha o aviso do tempo nublado.
+    /// <paramref name="passagens"/>: os dias em que o satélite passou sobre a fazenda (o job grava, com nuvem ou sem).
+    /// As que vieram depois da foto do topo não deram foto boa em área nenhuma: a nuvem cobriu a fazenda
+    /// (<see cref="Nuvens"/>).
     /// </summary>
-    public ResumoFazenda Resumir(IReadOnlyList<SituacaoArea> areas, DateOnly hoje)
+    public ResumoFazenda Resumir(IReadOnlyList<SituacaoArea> areas, DateOnly hoje, IEnumerable<DateOnly>? passagens = null)
     {
         var ultimaFoto = areas.Max(a => a.DataUltimaFoto);
+        var nuvens = ultimaFoto is { } topo ? Nuvens(topo, passagens ?? [], hoje) : null;
         var avisos = new Dictionary<Guid, string>();
         foreach (var area in areas)
         {
@@ -108,7 +112,8 @@ public sealed class LeituraDoPastoService(Frases frases)
         var comSelo = areas.Where(a => a.Situacao is not null)
             .OrderByDescending(a => a.Gravidade).ThenByDescending(a => a.Tarefas).ToList();
         if (comSelo.Count == 0)
-            return new ResumoFazenda(null, null, Selo.SemDados, ultimaFoto, ultimaFoto is { } u ? FraseFoto(u, hoje) : null, avisos);
+            return new ResumoFazenda(null, null, Selo.SemDados, ultimaFoto, ultimaFoto is { } u ? FraseFoto(u, hoje) : null, avisos,
+                FraseNuvens: nuvens?.Frase, NuvensCurta: nuvens?.Curta);
 
         var mes = Datas.NomeDoMes(comSelo.Max(a => a.DataUltimaFoto)!.Value.Month);
         var maisVerdes = comSelo.Count(a => a.Situacao is Situacao.Acima or Situacao.MuitoAcima);
@@ -125,10 +130,33 @@ public sealed class LeituraDoPastoService(Frases frases)
             ultimaFoto,
             FraseFoto(ultimaFoto!.Value, hoje),
             avisos,
-            areaDaAcao?.AreaId);
+            areaDaAcao?.AreaId,
+            nuvens?.Frase,
+            nuvens?.Curta);
     }
 
-    /// <summary>"Foto do satélite de 8 de novembro (há 7 dias)".</summary>
+    /// <summary>Até este número de passagens com nuvem, a frase diz os dias; acima, quantas foram e a última.</summary>
+    public const int PassagensListadas = 3;
+
+    /// <summary>
+    /// As passagens do satélite depois da foto do topo e até hoje, em que a nuvem cobriu a fazenda: o chip curto
+    /// ("Nublado em 10 e 13 dez") e a frase que explica ao tocar nele ("O satélite passou em 10 e 13 de dezembro, mas as
+    /// nuvens cobriram a fazenda. Vale a última foto boa."). Nulo sem nenhuma (a foto do topo é da última passagem, ou o
+    /// satélite ainda não voltou).
+    /// </summary>
+    public AvisoDasNuvens? Nuvens(DateOnly fotoDoTopo, IEnumerable<DateOnly> passagens, DateOnly hoje)
+    {
+        var dias = passagens.Where(d => d > fotoDoTopo && d <= hoje).Distinct().Order().ToList();
+        if (dias.Count == 0) return null;
+        var t = frases.Foto;
+        if (dias.Count > PassagensListadas)
+            return new(Preencher(t.NuvemCurtaMuitas, ("n", dias.Count)),
+                Preencher(t.NuvemMuitas, ("foto", Datas.PorExtenso(fotoDoTopo, hoje)), ("n", dias.Count), ("data", Datas.PorExtenso(dias[^1], hoje))));
+        return new(Preencher(t.NuvemCurta, ("datas", Datas.ListaDeDias(dias, hoje, curta: true))),
+            Preencher(dias.Count == 1 ? t.NuvemUma : t.NuvemVarias, ("datas", Datas.ListaDeDias(dias, hoje))));
+    }
+
+    /// <summary>"Foto do satélite: 8 nov · há 7 dias": curta, para caber numa linha do celular.</summary>
     public string FraseFoto(DateOnly data, DateOnly hoje)
     {
         var dias = hoje.DayNumber - data.DayNumber;
@@ -138,7 +166,7 @@ public sealed class LeituraDoPastoService(Frases frases)
             1 => frases.Foto.Ontem,
             _ => Preencher(frases.Foto.HaDias, ("dias", dias)),
         };
-        return Preencher(frases.Foto.Topo, ("data", Datas.PorExtenso(data, hoje)), ("quando", quando));
+        return Preencher(frases.Foto.Topo, ("data", Datas.Curta(data, hoje)), ("quando", quando));
     }
 
     /// <summary>Só as válidas até hoje, uma por dia (o job já guarda a de mais área limpa), em ordem de data.</summary>

@@ -27,6 +27,20 @@ public sealed class RepositorioLeituras(FabricaConexao fabrica)
         return resultado;
     }
 
+    /// <summary>
+    /// Os dias em que o satélite passou sobre a fazenda depois de <paramref name="depoisDe"/> e até <paramref name="ate"/>,
+    /// com nuvem ou sem (o job grava em passagem_satelite). Dois tiles no mesmo dia contam um dia só.
+    /// </summary>
+    public async Task<IReadOnlyList<DateOnly>> PassagensAsync(Guid fazendaId, DateOnly depoisDe, DateOnly ate, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return [.. await conexao.QueryAsync<DateOnly>("""
+            SELECT DISTINCT data FROM passagem_satelite
+            WHERE fazenda_id = @fazendaId AND data > @depoisDe AND data <= @ate
+            ORDER BY data
+            """, new { fazendaId, depoisDe, ate })];
+    }
+
     /// <summary>A fazenda já tem foto boa do Landsat numa área ativa (o aviso "Mais fotos do seu pasto").</summary>
     public async Task<bool> TemFotoDoLandsatAsync(Guid fazendaId, CancellationToken cancelamento = default)
     {

@@ -530,6 +530,10 @@ restrições estão no SQL):
   inválidas ficam gravadas para auditoria. Duplicatas do mesmo dia podem ficar: a aplicação usa o
   Sentinel-2 antes do Landsat e, no mesmo satélite, a de maior `pct_limpa`. Landsat só entra já ajustado
   para a escala do Sentinel-2 (`harmonizar.py`): sem o ajuste ele sai cerca de 0,08 de NDVI acima.
+- **`passagem_satelite`:** uma linha por `(fazenda_id, cena_id)` (migration 0105), gravada pelo job para cada cena
+  Sentinel-2 que cobre a fazenda e que ele conferiu: lida sem erro (nesta rodada ou antes) ou com mais de 60% de nuvem
+  na cena inteira (essa não é lida). Cena com erro ou recusada pela trava de sanidade não entra. A aplicação junta as
+  passagens depois da foto do topo no aviso "Nas passagens de 10 e 13 de dezembro, as nuvens cobriram a fazenda."
 - **`faixa_normal`:** uma linha por `(area_id, indice, mes)`, com `indice` = `ndvi` ou `ndti`. Calculada
   sobre a **mediana mensal de cada ano anterior ao atual**: `p25`, `mediana`, `p75`, `menor`, `maior`,
   `valores_anuais` (jsonb `{"2019": 0.41, ...}`, a mediana daquele mês em cada ano, usada em "só em 2023

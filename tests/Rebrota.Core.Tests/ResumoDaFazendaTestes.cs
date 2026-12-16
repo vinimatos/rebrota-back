@@ -79,15 +79,60 @@ public class ResumoDaFazendaTestes
     }
 
     [Theory]
-    [InlineData(8, "Foto do satélite de 8 de novembro (há 7 dias)")]
-    [InlineData(14, "Foto do satélite de 14 de novembro (de ontem)")]
-    [InlineData(15, "Foto do satélite de 15 de novembro (de hoje)")]
+    [InlineData(8, "Foto do satélite: 8 nov · há 7 dias")]
+    [InlineData(14, "Foto do satélite: 14 nov · ontem")]
+    [InlineData(15, "Foto do satélite: 15 nov · hoje")]
     public void FotoDoTopo_ComTempoRelativo(int dia, string frase)
     {
         var resumo = _servico.Resumir([Area("A", TipoArea.Pasto, 0.30, dia: dia)], Hoje);
 
         Assert.Equal(frase, resumo.FraseFoto);
     }
+
+    [Fact]
+    public void PassagensComNuvem_DepoisDaFotoDoTopo()
+    {
+        var area = Area("A", TipoArea.Pasto, 0.30, dia: 8);
+        DateOnly D(int mes, int dia) => new(2026, mes, dia);
+
+        // A passagem da própria foto, as de antes e as que ainda não chegaram (depois de hoje) não entram
+        var duas = _servico.Resumir([area], Hoje, [D(11, 3), D(11, 8), D(11, 10), D(11, 13), D(11, 13), D(11, 18)]);
+        Assert.Equal("Nublado em 10 e 13 nov", duas.NuvensCurta);
+        Assert.Equal("O satélite passou em 10 e 13 de novembro, mas as nuvens cobriram a fazenda. Vale a última foto boa.", duas.FraseNuvens);
+
+        var uma = _servico.Resumir([area], Hoje, [D(11, 13)]);
+        Assert.Equal("Nublado em 13 nov", uma.NuvensCurta);
+        Assert.Equal("O satélite passou em 13 de novembro, mas as nuvens cobriram a fazenda. Vale a última foto boa.", uma.FraseNuvens);
+
+        // Mais de 3: o chip diz quantas, e a frase, desde quando e a última
+        var muitas = _servico.Resumir([area], Hoje, [D(11, 9), D(11, 10), D(11, 13), D(11, 15)]);
+        Assert.Equal("Nublado em 4 passagens", muitas.NuvensCurta);
+        Assert.Equal("Desde 8 de novembro, o satélite passou 4 vezes e as nuvens cobriram a fazenda em todas (a última em 15 de novembro). Vale a última foto boa.",
+            muitas.FraseNuvens);
+
+        // Sem passagem depois da foto (ou sem saber das passagens), nada de aviso
+        Assert.Null(_servico.Resumir([area], Hoje, [D(11, 8)]).FraseNuvens);
+        Assert.Null(_servico.Resumir([area], Hoje, [D(11, 8)]).NuvensCurta);
+        Assert.Null(_servico.Resumir([area], Hoje).FraseNuvens);
+        // Sem foto nenhuma, a frase da foto e a das nuvens somem juntas
+        Assert.Null(_servico.Resumir([_servico.Avaliar(AreaAberta, [], Faixas, Hoje)], Hoje, [D(11, 13)]).FraseNuvens);
+    }
+
+    [Theory]
+    [InlineData("2026-12-10,2026-12-13", "10 e 13 de dezembro")]
+    [InlineData("2026-11-28,2026-12-03,2026-12-10", "28 de novembro, 3 e 10 de dezembro")]
+    [InlineData("2025-12-30,2026-01-02", "30 de dezembro de 2025 e 2 de janeiro")]
+    [InlineData("2026-12-13,2026-12-10,2026-12-13", "10 e 13 de dezembro")]
+    [InlineData("2026-12-10", "10 de dezembro")]
+    public void ListaDeDias_MesUmaVezSo(string datas, string esperado) =>
+        Assert.Equal(esperado, Datas.ListaDeDias(datas.Split(',').Select(DateOnly.Parse), new DateOnly(2026, 12, 16)));
+
+    [Theory]
+    [InlineData("2026-12-10,2026-12-13", "10 e 13 dez")]
+    [InlineData("2026-11-28,2026-12-03,2026-12-10", "28 nov, 3 e 10 dez")]
+    [InlineData("2025-12-30,2026-01-02", "30 dez 2025 e 2 jan")]
+    public void ListaDeDias_Curta(string datas, string esperado) =>
+        Assert.Equal(esperado, Datas.ListaDeDias(datas.Split(',').Select(DateOnly.Parse), new DateOnly(2026, 12, 16), curta: true));
 
     [Fact]
     public void AvisoDeFoto_SoNoCartaoComOutraFotoOuFotoVelha()
