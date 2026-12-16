@@ -51,24 +51,27 @@ public sealed record FichaDaFonteDto(DateOnly Data, IReadOnlyDictionary<string, 
 public sealed record SalDaFonteDto(long Id, DateOnly Data, string Leitura, SeloDto Faixa, string Texto, string? AosPoucos, string? Cuidado);
 
 /// <summary>
-/// Uma fonte na tela Qualidade da água ("r:{área}" ou "e:{estrutura}"): a última ficha, as medidas do sal (a mais nova
-/// primeiro) e os lotes que bebem nela.
+/// Uma fonte na tela Qualidade da água ("r:{área}" ou "e:{estrutura}"): o selo da ficha para a lista
+/// (<see cref="Situacao"/>: sem_ficha, em_dia, cuidar, urgente), a última ficha, as medidas do sal (a mais nova primeiro)
+/// e os lotes que bebem nela.
 /// </summary>
-public sealed record FonteNaQualidadeDto(string Valor, string Nome, bool Represa, FichaDaFonteDto? Ficha, IReadOnlyList<SalDaFonteDto> Medidas,
-    string? BebemAqui);
+public sealed record FonteNaQualidadeDto(string Valor, string Nome, bool Represa, SeloDto Situacao, FichaDaFonteDto? Ficha,
+    IReadOnlyList<SalDaFonteDto> Medidas, string? BebemAqui);
 
 /// <summary>Um pasto com parte longe da água: a frase pronta.</summary>
 public sealed record PastoLongeDto(Guid Area, string Linha);
 
 /// <summary>
-/// Pastos longe da água. Sem pasto longe, <see cref="Situacao"/> diz por quê (nenhuma água no mapa ou todos perto);
+/// Pastos longe da água. <see cref="Resumo"/>: a linha curta da lista. Sem pasto longe, <see cref="Situacao"/> diz por
+/// quê (nenhuma água no mapa ou todos perto);
 /// com pasto longe, vêm o que fazer e o porquê. <see cref="Conta"/>: de onde sai a conta.
 /// </summary>
-public sealed record LongeDaAguaDto(string Titulo, string? Situacao, IReadOnlyList<PastoLongeDto> Pastos, string? OQueFazer, string? Porque, string? Conta);
+public sealed record LongeDaAguaDto(string Titulo, string Resumo, string? Situacao, IReadOnlyList<PastoLongeDto> Pastos, string? OQueFazer, string? Porque,
+    string? Conta);
 
 /// <summary>As frases fixas da tela. <see cref="FichaDe"/> tem {data} (o front escreve por extenso).</summary>
 public sealed record TextosQualidadeDto(string Subtitulo, string FichaTitulo, string FichaResponder, string FichaDe, string FichaTudoCerto,
-    string SalTitulo, string SalSemMedida, string SalComoMedir, string ReferenciasTitulo);
+    string SalTitulo, string SalSemMedida, string SalSemMedidaCurta, string SalComoMedir, string ReferenciasTitulo);
 
 /// <summary>Um documento de onde a orientação vem.</summary>
 public sealed record LinkDto(string Titulo, string Link);

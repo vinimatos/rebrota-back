@@ -79,6 +79,20 @@ public static class RegraQualidadeAgua
         return avisos;
     }
 
+    /// <summary>
+    /// O selo da ficha na lista das águas: "sem_ficha", "em_dia", "cuidar" ou "urgente" (com o título do aviso urgente,
+    /// o bicho morto). Código e texto: a cor nunca é o único sinal.
+    /// </summary>
+    public static (string Codigo, string Texto) Situacao(FichaFonte? ficha, IReadOnlyList<AvisoDaFonte> avisos, FrasesQualidadeAgua frases) =>
+        ficha is null ? ("sem_ficha", frases.ResumoSemFicha)
+        : avisos.FirstOrDefault(a => a.Urgente) is { } urgente ? ("urgente", urgente.Titulo)
+        : avisos.Count switch
+        {
+            0 => ("em_dia", frases.ResumoEmDia),
+            1 => ("cuidar", frases.ResumoUmAviso),
+            var n => ("cuidar", Frases.Preencher(frases.ResumoAvisos, ("n", n))),
+        };
+
     /// <summary>As respostas da ficha como o formulário manda e recebe ("gadoEntra" → "sim").</summary>
     public static IReadOnlyDictionary<string, string> Respostas(FichaFonte ficha)
     {

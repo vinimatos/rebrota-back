@@ -4388,6 +4388,15 @@ public sealed class FrasesQualidadeAgua
 {
     public string Subtitulo { get; init; } = "";
     public IReadOnlyList<FrasesPerguntaFicha> Perguntas { get; init; } = [];
+    public string ResumoSemFicha { get; init; } = "";
+    public string ResumoEmDia { get; init; } = "";
+    public string ResumoUmAviso { get; init; } = "";
+    public string ResumoAvisos { get; init; } = "";
+    public string SalSemMedidaCurta { get; init; } = "";
+    public string LongeResumoUm { get; init; } = "";
+    public string LongeResumoVarios { get; init; } = "";
+    public string LongeResumoSemPontos { get; init; } = "";
+    public string LongeResumoTudoPerto { get; init; } = "";
     public string FichaTitulo { get; init; } = "";
     public string FichaResponder { get; init; } = "";
     public string FichaDe { get; init; } = "";

@@ -92,6 +92,18 @@ public sealed class QualidadeAguaTestes
     }
 
     [Fact]
+    public void Situacao_SemFicha_EmDia_Cuidar_EUrgenteComOTituloDoAviso()
+    {
+        Assert.Equal(("sem_ficha", F.ResumoSemFicha), RegraQualidadeAgua.Situacao(null, [], F));
+        var boa = new FichaFonte(Dia, false, CorAgua.Limpa, false, EstadoBebedouro.Limpo, true, true);
+        Assert.Equal(("em_dia", F.ResumoEmDia), RegraQualidadeAgua.Situacao(boa, [], F));
+        var suja = boa with { Bebedouro = EstadoBebedouro.Sujo, Sombra = false };
+        Assert.Equal(("cuidar", "2 coisas para cuidar"), RegraQualidadeAgua.Situacao(suja, RegraQualidadeAgua.Avisos(suja, true, F.Avisos), F));
+        var morto = suja with { BichoMorto = true };
+        Assert.Equal(("urgente", F.Avisos.BichoMorto.Titulo), RegraQualidadeAgua.Situacao(morto, RegraQualidadeAgua.Avisos(morto, true, F.Avisos), F));
+    }
+
+    [Fact]
     public void Ler_RespostasDoFormulario_EIdaEVolta()
     {
         var (ficha, erros) = RegraQualidadeAgua.Ler(Dia, new Dictionary<string, string?>
