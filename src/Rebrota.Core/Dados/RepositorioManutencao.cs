@@ -120,6 +120,60 @@ public sealed class RepositorioManutencao(FabricaConexao fabrica)
         return [.. linhas.Select(l => new MedicaoAgua(l.Id, l.EstruturaId, l.NivelPct, l.Data, ValoresBanco.DoBanco<MetodoMedicao>(l.Metodo), l.Quem))];
     }
 
+    /// <summary>
+    /// Grava o carro-pipa que encheu a cisterna ou a caixa d'água e, quando veio <see cref="CarroPipaNovo.NivelDepois"/>,
+    /// a medição de como ela ficou (no mesmo dia, olhada), numa transação. Falso quando este envio já tinha sido gravado
+    /// (reenvio sem sinal): nada muda.
+    /// </summary>
+    public async Task<bool> RegistrarCarroPipaAsync(Guid fazendaId, long estruturaId, CarroPipaNovo pipa, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
+        var gravou = await conexao.ExecuteAsync("""
+            INSERT INTO carro_pipa (fazenda_id, estrutura_id, data, litros, valor, usuario_id, envio)
+            SELECT @fazendaId, @estruturaId, @data, @litros, @valor, @usuarioId, @envio
+            WHERE EXISTS (SELECT 1 FROM estrutura WHERE id = @estruturaId AND fazenda_id = @fazendaId AND cancelado_em IS NULL)
+            ON CONFLICT DO NOTHING
+            """, new { fazendaId, estruturaId, data = pipa.Data, litros = pipa.Litros, valor = pipa.Valor, usuarioId = pipa.UsuarioId, envio = pipa.Envio },
+            transacao) == 1;
+        if (gravou && pipa.NivelDepois is { } nivel)
+            await conexao.ExecuteAsync("""
+                INSERT INTO medicao_agua (fazenda_id, estrutura_id, nivel_pct, data, metodo, usuario_id, envio)
+                VALUES (@fazendaId, @estruturaId, @nivel, @data, 'olhado', @usuarioId, @envio)
+                ON CONFLICT DO NOTHING
+                """, new { fazendaId, estruturaId, nivel = (short)nivel, data = pipa.Data, usuarioId = pipa.UsuarioId, envio = pipa.Envio }, transacao);
+        await transacao.CommitAsync(cancelamento);
+        return gravou;
+    }
+
+    /// <summary>
+    /// Os carros-pipa que valem (sem os excluídos) das estruturas ativas, do mais recente para o mais antigo: de uma
+    /// estrutura (<paramref name="estruturaId"/>) ou da fazenda toda (nulo, para os gastos).
+    /// </summary>
+    public async Task<IReadOnlyList<CarroPipa>> CarrosPipaAsync(Guid fazendaId, long? estruturaId = null, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return [.. await conexao.QueryAsync<CarroPipa>("""
+            SELECT p.id, p.estrutura_id, p.data, p.litros, p.valor, u.nome AS quem
+            FROM carro_pipa p
+            JOIN estrutura e ON e.id = p.estrutura_id
+            LEFT JOIN usuario u ON u.id = p.usuario_id
+            WHERE p.fazenda_id = @fazendaId AND p.cancelado_em IS NULL AND e.cancelado_em IS NULL
+              AND (@estruturaId::bigint IS NULL OR p.estrutura_id = @estruturaId)
+            ORDER BY p.data DESC, p.id DESC
+            """, new { fazendaId, estruturaId })];
+    }
+
+    /// <summary>Exclui o carro-pipa lançado por engano (sai das contas, fica guardado). A medição do nível que veio junto fica.</summary>
+    public async Task<bool> ExcluirCarroPipaAsync(Guid fazendaId, long estruturaId, long id, Guid usuarioId, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return await conexao.ExecuteAsync("""
+            UPDATE carro_pipa SET cancelado_em = now(), cancelado_por = @usuarioId
+            WHERE id = @id AND fazenda_id = @fazendaId AND estrutura_id = @estruturaId AND cancelado_em IS NULL
+            """, new { id, fazendaId, estruturaId, usuarioId }) == 1;
+    }
+
     /// <summary>Corrige o nome, quantos são e as medidas (comprou mais, quebrou um, mediu). Falso se a estrutura não está ativa.</summary>
     public async Task<bool> AtualizarEstruturaAsync(Guid fazendaId, long id, string nome, MedidasEstrutura medidas, CancellationToken cancelamento = default)
     {

@@ -88,12 +88,14 @@ public sealed class NovaEstruturaCommandHandler(ContextoDaFazenda contexto, Repo
 /// <summary>
 /// A ficha da estrutura (porta dos POST de <c>Manutencao/Detalhe</c>): problema, reparo ou revisão (o reparo fecha os
 /// problemas em aberto; o custo já lançado nas despesas pede o "É outro gasto", campo <c>outroGasto</c>), a água da
-/// fonte, as medidas, levar para outro pasto, excluir um registro e tirar da lista.
+/// fonte, o carro-pipa (lançar e excluir), as medidas, levar para outro pasto, excluir um registro e tirar da lista.
 /// </summary>
 public sealed class EstruturaCommandHandlers(ContextoDaFazenda contexto, RepositorioManutencao manutencao, RepositorioAgua agua, RepositorioAreas areas,
     RepositorioDespesas despesas, Frases frases, ServicoManutencao regras, IUsuarioAtual usuario, Relogio relogio) :
     IRequestHandler<OcorrenciaCommand, BaseResult<AvisoDto>>,
     IRequestHandler<AguaDaFonteCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<CarroPipaCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<ExcluirCarroPipaCommand, BaseResult<AvisoDto>>,
     IRequestHandler<MedidasDaEstruturaCommand, BaseResult<AvisoDto>>,
     IRequestHandler<LevarEstruturaCommand, BaseResult<AvisoDto>>,
     IRequestHandler<ExcluirOcorrenciaCommand, BaseResult<AvisoDto>>,
@@ -169,6 +171,40 @@ public sealed class EstruturaCommandHandlers(ContextoDaFazenda contexto, Reposit
         const string salva = "Água desta fonte salva.";
         return BaseResult<AvisoDto>.CreateSuccess(new(salva,
             medicao is null ? "A autonomia da fazenda já conta com ela." : "O nível entrou no histórico e a autonomia já conta com ele."), salva);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(CarroPipaCommand q, CancellationToken cancelamento)
+    {
+        var id = contexto.Id;
+        var hoje = relogio.Hoje;
+        if ((await EstruturaAsync(q.Estrutura, cancelamento)).Esta is not { } esta || !esta.Tipo.TemNivel())
+            return BaseResult<AvisoDto>.NaoEncontrado("Cisterna ou caixa d'água não encontrada.");
+        // O vaqueiro não lança valor (o campo nem aparece para ele)
+        var (erros, litros, valor) = regras.ValidarCarroPipa(esta, q.Data, q.Litros, contexto.VeDinheiro ? q.Valor : null, q.Nivel, hoje);
+        if (erros.Count > 0) return new Erros().Juntar(erros).Falha<AvisoDto>();
+        // O valor já lançado nas despesas contaria duas vezes: avisa antes ("É outro gasto" grava assim mesmo)
+        if (valor is > 0 && !q.OutroGasto && RelatorioFinanceiro.Parecida(valor.Value, q.Data!.Value, await despesas.ValendoAsync(id, cancelamento)) is { } parecida)
+        {
+            var texto = Frases.Preencher(T.CustoJaLancado, ("gasto", parecida.NaFrase), ("valor", Numeros.Reais(parecida.Valor)),
+                ("dia", Formatos.Data(parecida.Data, hoje)));
+            return new Erros().Add("outroGasto", texto).Falha<AvisoDto>(texto);
+        }
+        if (!await manutencao.RegistrarCarroPipaAsync(id, esta.Id, new CarroPipaNovo(q.Data!.Value, litros, valor, q.Nivel, usuario.Id, q.Envio), cancelamento))
+            return BaseResult<AvisoDto>.CreateSuccess(new(frases.SemSinal.JaRegistrado, JaRegistrado: true), frases.SemSinal.JaRegistrado);
+        var detalhe = string.Join(" ", new[]
+        {
+            Frases.Preencher(T.PipaSalvoDetalhe, ("litros", Numeros.Inteiro(litros)), ("dia", Formatos.Data(q.Data.Value, hoje))),
+            valor is > 0 ? Frases.Preencher(T.CustoNasContas, ("valor", Numeros.Reais(valor.Value))) : null,
+            q.Nivel is null ? T.PipaSemNivel : T.PipaComNivel,
+        }.Where(x => x is not null));
+        return BaseResult<AvisoDto>.CreateSuccess(new(T.PipaSalvo, detalhe), T.PipaSalvo);
+    }
+
+    public async Task<BaseResult<AvisoDto>> Handle(ExcluirCarroPipaCommand q, CancellationToken cancelamento)
+    {
+        if (!await manutencao.ExcluirCarroPipaAsync(contexto.Id, q.Estrutura, q.CarroPipa, usuario.Id, cancelamento))
+            return BaseResult<AvisoDto>.NaoEncontrado(T.PipaNaoEncontrado);
+        return BaseResult<AvisoDto>.CreateSuccess(new(T.PipaExcluido, T.PipaExcluidoDetalhe), T.PipaExcluido);
     }
 
     public async Task<BaseResult<AvisoDto>> Handle(MedidasDaEstruturaCommand q, CancellationToken cancelamento)

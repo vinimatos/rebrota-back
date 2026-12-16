@@ -97,6 +97,60 @@ public sealed class ManutencaoApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task CarroPipa_NaCisterna_EntraNosGastos_NivelViraMedicao_VaqueiroSemValor()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var manutencao = new RepositorioManutencao(api.Fabrica);
+        var cisterna = await manutencao.CriarEstruturaAsync(c.Fazenda, TipoEstrutura.Cisterna, "Cisterna da casa", null, null, null, c.Dono);
+        await manutencao.SalvarAguaAsync(c.Fazenda, cisterna, 16000, null, []);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/manutencao/{cisterna}";
+        var relatorio = $"/api/v1/fazendas/{c.Fazenda}/custos/relatorio?ano={c.Hoje.Year}";
+        var antes = (await CorpoAsync(await cliente.GetAsync(relatorio))).GetProperty("data").GetProperty("despesas").GetDecimal();
+
+        // Mais do que cabe na cisterna, e o nível fora da escala
+        var errado = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/carros-pipa", new { data = c.Hoje, litros = "20000", nivel = 33 }));
+        Assert.True(errado.GetProperty("campos").TryGetProperty("litros", out _), errado.ToString());
+        Assert.True(errado.GetProperty("campos").TryGetProperty("nivel", out _), errado.ToString());
+        // O valor igual a uma despesa já lançada (o vermífugo de R$ 80) avisa antes de contar duas vezes
+        var aviso = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/carros-pipa", new { data = c.Hoje.AddDays(-3), litros = "8000", valor = "80" }));
+        Assert.True(aviso.GetProperty("campos").TryGetProperty("outroGasto", out _), aviso.ToString());
+
+        var envio = Guid.NewGuid();
+        var pipa = new { data = c.Hoje, litros = "16.000", valor = "350", nivel = 100, envio };
+        var salvo = await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/carros-pipa", pipa));
+        Assert.True(salvo.GetProperty("success").GetBoolean(), salvo.ToString());
+        Assert.Contains("16.000 litros", salvo.GetProperty("data").GetProperty("detalhe").GetString(), StringComparison.Ordinal);
+        // O celular reenviou: não lança de novo
+        Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync($"{rota}/carros-pipa", pipa))).GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+
+        var agua = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("agua");
+        var lancado = Assert.Single(agua.GetProperty("carrosPipa").EnumerateArray());
+        Assert.Equal((16000, 350m), (lancado.GetProperty("litros").GetInt32(), lancado.GetProperty("valor").GetDecimal()));
+        Assert.Contains("R$ 350,00", agua.GetProperty("resumoDosCarrosPipa").GetString(), StringComparison.Ordinal);
+        Assert.Equal(100, Assert.Single(agua.GetProperty("medicoes").EnumerateArray()).GetProperty("nivelPct").GetInt32());
+        Assert.Equal(antes + 350, (await CorpoAsync(await cliente.GetAsync(relatorio))).GetProperty("data").GetProperty("despesas").GetDecimal());
+
+        // O vaqueiro lança os litros (o valor que mandar é ignorado) e não vê valor
+        var (vaqueiro, login) = await api.PessoaAsync();
+        await new RepositorioEquipe(api.Fabrica).AdicionarAsync(c.Fazenda, vaqueiro, PapelEquipe.Vaqueiro, c.Dono);
+        var doVaqueiro = await api.EntrarAsync(login);
+        Assert.True((await CorpoAsync(await doVaqueiro.PostAsJsonAsync($"{rota}/carros-pipa", new { data = c.Hoje, litros = "8000", valor = "200" })))
+            .GetProperty("success").GetBoolean());
+        var vista = (await CorpoAsync(await doVaqueiro.GetAsync(rota))).GetProperty("data").GetProperty("agua");
+        Assert.All(vista.GetProperty("carrosPipa").EnumerateArray(), p => Assert.Equal(JsonValueKind.Null, p.GetProperty("valor").ValueKind));
+        Assert.DoesNotContain("R$", vista.GetProperty("resumoDosCarrosPipa").GetString(), StringComparison.Ordinal);
+        Assert.Equal(antes + 350, (await CorpoAsync(await cliente.GetAsync(relatorio))).GetProperty("data").GetProperty("despesas").GetDecimal());
+
+        // Cocho não recebe carro-pipa; excluir tira das contas
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await cliente.PostAsJsonAsync($"/api/v1/fazendas/{c.Fazenda}/manutencao/{c.Estrutura}/carros-pipa", new { data = c.Hoje, litros = "8000" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await cliente.DeleteAsync($"{rota}/carros-pipa/{lancado.GetProperty("id").GetInt64()}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.DeleteAsync($"{rota}/carros-pipa/{lancado.GetProperty("id").GetInt64()}")).StatusCode);
+        Assert.Equal(antes, (await CorpoAsync(await cliente.GetAsync(relatorio))).GetProperty("data").GetProperty("despesas").GetDecimal());
+    }
+
+    [FatoComApi]
     public async Task Equipamentos_CadastrarRepetidoTirar_SuporteNaTrilha()
     {
         var c = await Cenario.MontarAsync(api);

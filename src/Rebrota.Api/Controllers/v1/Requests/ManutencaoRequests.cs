@@ -24,6 +24,9 @@ public sealed class OcorrenciaRequest
 /// <summary>A água da fonte: litros que cabem (texto), o nível (0 a 100), o fundo, o dia e como mediu, e os lotes que bebem nela.</summary>
 public sealed record AguaDaFonteRequest(string? Capacidade, int? Nivel, int? Fundo, DateOnly? DataNivel, MetodoMedicao? Metodo, List<Guid>? Lotes, Guid? Envio);
 
+/// <summary>O carro-pipa: o dia, os litros e o valor (texto, como a pessoa digitou), o nível de depois (0 a 100) e o "É outro gasto".</summary>
+public sealed record CarroPipaRequest(DateOnly? Data, string? Litros, string? Valor, int? Nivel, bool OutroGasto, Guid? Envio);
+
 /// <summary>Quantos são e as medidas do tipo.</summary>
 public sealed record MedidasDaEstruturaRequest(string? Quantidade, string? Comprimento, string? Litros, string? Extensao);
 

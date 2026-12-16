@@ -58,6 +58,19 @@ public sealed record MedicaoAgua(long Id, long EstruturaId, int NivelPct, DateOn
 /// <summary>Uma medição a gravar. <paramref name="Envio"/> é o código do formulário, para o reenvio sem sinal não duplicar.</summary>
 public sealed record MedicaoNova(int NivelPct, DateOnly Data, MetodoMedicao Metodo, Guid UsuarioId, Guid? Envio);
 
+/// <summary>
+/// Um carro-pipa que encheu a cisterna ou a caixa d'água: o dia, os litros que vieram e quanto custou (nulo: não
+/// informado). Não se edita: lançou errado, exclui e lança de novo.
+/// </summary>
+/// <param name="Quem">Nome de quem lançou.</param>
+public sealed record CarroPipa(long Id, long EstruturaId, DateOnly Data, int Litros, decimal? Valor, string? Quem);
+
+/// <summary>
+/// Um carro-pipa a gravar e, quando o produtor disse como a cisterna ficou depois, a medição do nível que entra junto.
+/// <paramref name="Envio"/> é o código do formulário, para o reenvio sem sinal não duplicar.
+/// </summary>
+public sealed record CarroPipaNovo(DateOnly Data, int Litros, decimal? Valor, int? NivelDepois, Guid UsuarioId, Guid? Envio);
+
 /// <summary>Um problema, reparo ou revisão de uma estrutura.</summary>
 /// <param name="Quantidade">Num grupo, quantos ele pegou ("3 dos 34 rachados"); nulo: não informado.</param>
 public sealed record Ocorrencia(long Id, long EstruturaId, TipoOcorrencia Tipo, DateOnly Data, string Descricao, decimal? Custo,

@@ -99,9 +99,13 @@ public sealed class FichaDaEstruturaQueryHandlers(ContextoDaFazenda contexto, Re
             var lotes = (await agua.LotesComFonteAsync(id, cancelamento))
                 .Select(l => new LoteNaConta(l.Lote, l.RepresaId, l.EstruturaId, Outras: outras.GetValueOrDefault(l.Lote.Id)))
                 .Select(l => new LoteDaFonteDto(l.Lote.Id, l.Lote.Nome, l.BebeEm(null, esta.Id), l.Fontes.Any(f => f.Estrutura != esta.Id))).ToList();
+            // O carro-pipa só enche cisterna e caixa d'água; o valor fica de fora para quem não vê dinheiro
+            var pipas = esta.Tipo.TemNivel() ? await manutencao.CarrosPipaAsync(id, esta.Id, cancelamento) : [];
             daFonte = new(esta.Tipo.NaoAcaba(), esta.Tipo.TemNivel(), esta.CapacidadeLitros?.ToString(CultureInfo.InvariantCulture), esta.FundoPct,
                 [.. ServicoManutencao.Niveis.Select(n => new NivelDto(n.Pct, n.Texto))], [.. ServicoManutencao.Fundos.Select(n => new NivelDto(n.Pct, n.Texto))],
-                lotes, esta.Tipo.TemNivel() ? await manutencao.MedicoesAsync(id, esta.Id, cancelamento: cancelamento) : []);
+                lotes, esta.Tipo.TemNivel() ? await manutencao.MedicoesAsync(id, esta.Id, cancelamento: cancelamento) : [],
+                [.. pipas.Select(p => new CarroPipaDto(p.Id, p.Data, p.Litros, veDinheiro ? p.Valor : null, p.Quem))],
+                regras.ResumoDosCarrosPipa(pipas, hoje, veDinheiro));
         }
         IReadOnlyList<CompraDaEstruturaDto> compras = veDinheiro
             ? [.. (await despesas.ValendoAsync(id, cancelamento)).Where(d => d.EstruturaId == esta.Id).OrderBy(d => d.Data)

@@ -15,7 +15,7 @@ public sealed class RepositorioPrivacidade(FabricaConexao fabrica)
     private static readonly string[] TabelasDaFazenda =
     [
         "lote", "racao_compra", "racao_contagem", "racao_saida", "custo_fixo", "despesa", "evento_saude", "remedio", "estrutura",
-        "ocorrencia_estrutura", "venda", "reserva_campo", "analise_agua", "chuva_diaria", "animal", "pesagem_animal", "medicao_agua", "protocolo", "vedacao", "escore_corporal",
+        "ocorrencia_estrutura", "carro_pipa", "venda", "reserva_campo", "analise_agua", "chuva_diaria", "animal", "pesagem_animal", "medicao_agua", "protocolo", "vedacao", "escore_corporal",
         "curral", "parametro_confinamento_valor", "ingrediente", "ingrediente_preco", "ciclo_confinamento",
         "lote_conta",
     ];

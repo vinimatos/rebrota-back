@@ -16,7 +16,7 @@ public sealed record SecaDaFazenda(IReadOnlyList<ChuvaDia> Chuva, IReadOnlyList<
 /// retrato do agente de crédito (<see cref="RetratoDaFazendaWeb"/>) mostram sempre a mesma conta.
 /// </summary>
 public sealed class RelatoriosDaFazenda(RepositorioCustos custos, RepositorioDespesas despesas, RepositorioEstoque estoque, RepositorioSaude saude,
-    RepositorioManutencao manutencao, RepositorioChuva chuva, RepositorioAreas areas, RepositorioLeituras leituras)
+    RepositorioManutencao manutencao, RepositorioChuva chuva, RepositorioAreas areas, RepositorioLeituras leituras, ServicoManutencao regrasManutencao)
 {
     public static readonly DateOnly InicioDaSeca = new(2018, 1, 1);
 
@@ -24,14 +24,17 @@ public sealed class RelatoriosDaFazenda(RepositorioCustos custos, RepositorioDes
     {
         var (fixos, lancadas, compras) = (await custos.ListarAsync(fazendaId, cancelamento), await despesas.ValendoAsync(fazendaId, cancelamento),
             await estoque.ComprasAsync(fazendaId, cancelamento));
-        // Custos da saúde do rebanho e da manutenção entram como despesas do relatório, sem estarem lançados como despesa (não somam duas vezes)
+        // Custos da saúde do rebanho, da manutenção e dos carros-pipa entram como despesas do relatório, sem estarem lançados
+        // como despesa (não somam duas vezes)
+        var estruturas = await manutencao.EstruturasAsync(fazendaId, cancelamento);
         IReadOnlyList<Despesa> gastos = [.. lancadas, .. ServicoSaude.ComoDespesas(await saude.EventosAsync(fazendaId, cancelamento)),
-            .. ServicoManutencao.ComoDespesas(await manutencao.OcorrenciasAsync(fazendaId, cancelamento), await manutencao.EstruturasAsync(fazendaId, cancelamento))];
+            .. ServicoManutencao.ComoDespesas(await manutencao.OcorrenciasAsync(fazendaId, cancelamento), estruturas),
+            .. regrasManutencao.ComoDespesas(await manutencao.CarrosPipaAsync(fazendaId, cancelamento: cancelamento), estruturas)];
         return new(fixos, gastos, compras);
     }
 
     /// <summary>
-    /// Os custos lançados na manutenção e na saúde do rebanho, que entram nas contas sem estar nas despesas, com o link de
+    /// Os custos lançados na manutenção (consertos e carros-pipa) e na saúde do rebanho, que entram nas contas sem estar nas despesas, com o link de
     /// onde foram lançados: a despesa nova com o mesmo valor avisa antes de contar duas vezes.
     /// </summary>
     public async Task<IReadOnlyList<GastoDeOutraTela>> DeOutrasTelasAsync(Guid fazendaId, CancellationToken cancelamento)
@@ -40,9 +43,12 @@ public sealed class RelatoriosDaFazenda(RepositorioCustos custos, RepositorioDes
         var daManutencao = (await manutencao.OcorrenciasAsync(fazendaId, cancelamento)).Where(o => o.Custo is > 0)
             .Select(o => new GastoDeOutraTela(ServicoManutencao.ComoDespesas([o], estruturas).Single(), OrigemDoGasto.Manutencao,
                 $"/fazenda/{fazendaId}/manutencao/{o.EstruturaId}"));
+        var dosCarrosPipa = (await manutencao.CarrosPipaAsync(fazendaId, cancelamento: cancelamento)).Where(p => p.Valor is > 0)
+            .Select(p => new GastoDeOutraTela(regrasManutencao.ComoDespesas([p], estruturas).Single(), OrigemDoGasto.Manutencao,
+                $"/fazenda/{fazendaId}/manutencao/{p.EstruturaId}"));
         var daSaude = ServicoSaude.ComoDespesas(await saude.EventosAsync(fazendaId, cancelamento))
             .Select(d => new GastoDeOutraTela(d, OrigemDoGasto.Saude, $"/fazenda/{fazendaId}/saude"));
-        return [.. daManutencao, .. daSaude];
+        return [.. daManutencao, .. dosCarrosPipa, .. daSaude];
     }
 
     public async Task<SecaDaFazenda> SecaAsync(Guid fazendaId, DateOnly hoje, CancellationToken cancelamento)

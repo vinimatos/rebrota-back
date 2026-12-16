@@ -75,6 +75,55 @@ public sealed class ManutencaoTestes
         Assert.Equal(("Pela metade", "Vazia", "33%"), (ServicoManutencao.NomeDoNivel(50), ServicoManutencao.NomeDoNivel(0), ServicoManutencao.NomeDoNivel(33)));
     }
 
+    // ----------------------------------------------------------------------------- carro-pipa
+
+    private static readonly Estrutura Cisterna = new(3, TipoEstrutura.Cisterna, "Cisterna da casa", null, null, null, null, CapacidadeLitros: 16000);
+
+    [Fact]
+    public void CarroPipa_LitrosComoDigitou_NaoMaisQueCabe_ValorENivelOpcionais()
+    {
+        var regras = new ServicoManutencao();
+        var (erros, litros, valor) = regras.ValidarCarroPipa(Cisterna, Hoje, "16.000", "350,50", 100, Hoje);
+        Assert.Empty(erros);
+        Assert.Equal((16000, 350.50m), (litros, valor!.Value));
+        // Sem valor e sem nível: vale
+        Assert.Empty(regras.ValidarCarroPipa(Cisterna, Hoje, "8000", " ", null, Hoje).Erros);
+        // Sem dia, litros que não cabem, valor que não é número, nível fora da escala
+        Assert.Equal(["Data", "Litros", "Nivel", "Valor"], regras.ValidarCarroPipa(Cisterna, null, "20000", "abc", 33, Hoje).Erros.Keys.Order());
+        Assert.Contains("16.000", regras.ValidarCarroPipa(Cisterna, Hoje, "20000", null, null, Hoje).Erros["Litros"], StringComparison.Ordinal);
+        // Sem saber quanto cabe, só o limite de sempre
+        Assert.Empty(regras.ValidarCarroPipa(Cisterna with { CapacidadeLitros = null }, Hoje, "20000", null, null, Hoje).Erros);
+        Assert.Contains("Litros", regras.ValidarCarroPipa(Cisterna, Hoje, "50", null, null, Hoje).Erros.Keys);
+        Assert.Contains("Litros", regras.ValidarCarroPipa(Cisterna, Hoje, "1500,5", null, null, Hoje).Erros.Keys);
+        Assert.Contains("Data", regras.ValidarCarroPipa(Cisterna, Hoje.AddDays(1), "8000", null, null, Hoje).Erros.Keys);
+        // Carro-pipa antigo vale; o nível de depois, só dos últimos dias (como a medição)
+        Assert.Empty(regras.ValidarCarroPipa(Cisterna, Hoje.AddDays(-200), "8000", null, null, Hoje).Erros);
+        Assert.Equal(["Nivel"], regras.ValidarCarroPipa(Cisterna, Hoje.AddDays(-200), "8000", null, 100, Hoje).Erros.Keys);
+    }
+
+    [Fact]
+    public void CarroPipa_ResumoDos30Dias_EGastoNoRelatorioComoOutros()
+    {
+        var regras = new ServicoManutencao();
+        CarroPipa[] pipas =
+        [
+            new(1, 3, Hoje, 16000, 350m, "Cássio"),
+            new(2, 3, Hoje.AddDays(-10), 8000, null, "Cássio"),
+            new(3, 3, Hoje.AddDays(-40), 16000, 300m, "Cássio"),
+        ];
+        Assert.Equal("Nos últimos 30 dias vieram 2 carros-pipa, com 24.000 litros. Gasto: R$ 350,00.", regras.ResumoDosCarrosPipa(pipas, Hoje, veDinheiro: true));
+        Assert.Equal("Nos últimos 30 dias vieram 2 carros-pipa, com 24.000 litros.", regras.ResumoDosCarrosPipa(pipas, Hoje, veDinheiro: false));
+        Assert.Equal("Nos últimos 30 dias veio 1 carro-pipa, com 8.000 litros.", regras.ResumoDosCarrosPipa(pipas[1..], Hoje, veDinheiro: true));
+        Assert.Null(regras.ResumoDosCarrosPipa(pipas[2..], Hoje, veDinheiro: true));
+
+        var despesas = regras.ComoDespesas(pipas, [Cisterna]).ToList();
+        Assert.Equal([350m, 300m], despesas.Select(d => d.Valor));
+        Assert.All(despesas, d => Assert.Equal(CategoriaDespesa.Outros, d.Categoria));
+        Assert.Equal("Carro-pipa: 16.000 litros em Cisterna da casa", despesas[0].Descricao);
+        // Número abaixo dos da manutenção: não se confunde com o custo de um conserto
+        Assert.True(despesas[0].Id < -2_000_000_000L);
+    }
+
     // ----------------------------------------------------------------------------- quantidade e medidas (etapa 1)
 
     private static readonly ServicoManutencao Regras = new();
