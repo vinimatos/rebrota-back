@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Job do satélite: lê as áreas no banco, busca as cenas Sentinel-2 que faltam e grava imagem e leitura no banco.
+Job do satélite: lê as áreas no banco, busca as cenas Sentinel-2 e Landsat 8 e 9 que faltam e grava imagem e leitura
+no banco.
 
 É o mesmo cálculo do analisar_fazenda.py (processar_cena, máscara de nuvem pela banda SCL, NDVI e NDTI pela mediana
 da área), sem KML e sem arquivo: os dois lados conversam só pelo banco (contrato no README). A faixa normal não é
@@ -14,13 +15,17 @@ Cada rodada:
      catálogo publica atrasadas) ou, sem nada lido, desde 1º de janeiro de 2018: área nova ou de desenho trocado recebe
      o histórico inteiro sozinha;
   3. lê só os pares (área, cena) que ainda não estão no banco e grava tudo da fazenda numa transação;
-  4. grava as passagens do satélite sobre a fazenda (passagem_satelite), inclusive as que a nuvem cobriu: é com
+  4. faz o mesmo com o Landsat 8 e 9 (Planetary Computer, landsat.py), já na escala do Sentinel-2 pela reta da fazenda
+     (ajuste_satelite). Fazenda sem reta: lê o Landsat desde 2018, mede a reta contra as leituras do Sentinel-2
+     (harmonizar.py, a mesma conta do analisar_fazenda.py --landsat), grava a reta e as leituras. Com menos de 15
+     pares, o Landsat fica de fora e a medida é tentada de novo depois de um mês;
+  5. grava as passagens dos satélites sobre a fazenda (passagem_satelite), inclusive as que a nuvem cobriu: é com
      elas que a tela diz "Nas passagens de 10 e 13 de dezembro, as nuvens cobriram a fazenda";
-  5. fecha o processamento com as imagens novas, as cenas com erro e o resumo.
+  6. fecha o processamento com as imagens novas, as cenas com erro e o resumo.
 
-Cena que falha não avança o "lido até" da área: é tentada de novo na próxima rodada. Duas rodadas ao mesmo tempo
-não acontecem (trava do banco). O Landsat não entra aqui: o histórico dele vem do analisar_fazenda.py --landsat,
-que precisa do ajuste entre satélites medido na fazenda.
+Cena que falha não avança o "lido até" da área: é tentada de novo na próxima rodada. Se o catálogo do Landsat não
+responde, o Sentinel-2 é gravado e o "lido até" não anda, para o Landsat daqueles dias vir na próxima rodada. Duas
+rodadas ao mesmo tempo não acontecem (trava do banco).
 
 Uso (o cron do Render roda o primeiro de hora em hora):
   export ConnectionStrings__Rebrota='postgresql://...'   # a mesma conexão da aplicação
@@ -44,6 +49,8 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analisar_fazenda as af  # noqa: E402
+import harmonizar  # noqa: E402
+import landsat  # noqa: E402
 from carregar_sigmine import conexao_da_aplicacao, descrever, parametros_conexao  # noqa: E402
 
 FUSO = ZoneInfo("America/Bahia")
@@ -55,6 +62,7 @@ NUVEM_MAXIMA = 60.0      # nuvem máxima da cena inteira para ler a cena, como n
 TODAS_AS_CENAS = 101.0   # a busca traz as cenas com qualquer nuvem: as de mais de NUVEM_MAXIMA só viram passagem
 HORAS_TRAVADO = 6        # "executando" mais velho que isso é rodada que caiu no meio
 TRAVA = 4_127_331        # número da trava do banco (pg_try_advisory_lock) deste job
+REMEDIR_DIAS = 30        # fazenda sem reta do Landsat (poucos pares): tenta medir de novo depois deste tempo
 
 
 def hoje_na_bahia(agora: dt.datetime | None = None) -> dt.date:
@@ -224,10 +232,21 @@ def montar_passagens(itens, falhas, recusadas) -> list[dict]:
     return list(passagens.values())
 
 
-def gravar(con, imagens, leituras, lido_ate: dict, fazenda_id=None, passagens=()) -> int:
-    """Imagens, leituras, o "lido até" de cada área e as passagens da fazenda numa transação. Devolve as imagens novas."""
+def gravar(con, imagens, leituras, lido_ate: dict, fazenda_id=None, passagens=(), ajuste=None) -> int:
+    """Imagens, leituras, o "lido até" de cada área, as passagens e a reta do Landsat da fazenda numa transação.
+    Devolve as imagens novas."""
     novas = 0
     with con.transaction():
+        if ajuste is not None:
+            for _, l in ajuste.iterrows():
+                con.execute(
+                    """INSERT INTO ajuste_satelite (fazenda_id, grupo, indice, a, b, pares, erro_antes, erro_depois, usado)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                       ON CONFLICT (fazenda_id, grupo, indice) DO UPDATE SET a = excluded.a, b = excluded.b,
+                         pares = excluded.pares, erro_antes = excluded.erro_antes, erro_depois = excluded.erro_depois,
+                         usado = excluded.usado, medido_em = now()""",
+                    (fazenda_id, l["grupo"], l["indice"], float(l["a"]), float(l["b"]), int(l["pares"]),
+                     _numero(l.get("erro_antes")), _numero(l.get("erro_depois")), bool(l["usado"])))
         for im in imagens:
             nova = con.execute(
                 """INSERT INTO imagem (data, satelite, cena_id, nuvem_cena) VALUES (%s, %s, %s, %s)
@@ -261,19 +280,111 @@ def lido_ate_por_area(areas, grupos, falhas, hoje: dt.date) -> dict:
     return resultado
 
 
+# ---------------------------------------------------------------- Landsat
+
+def buscar_sentinel2(geom, inicio, fim):
+    return af.pular_cenas_pagas(af.buscar_cenas(geom, inicio, fim, TODAS_AS_CENAS))
+
+
+def buscar_landsat(geom, inicio, fim):
+    return landsat.buscar_cenas(geom, inicio, fim, TODAS_AS_CENAS)
+
+
+def ajuste_da_fazenda(con, fazenda_id, agora=None):
+    """(reta usada ou None, pode medir agora). Sem linha: mede. Medida sem pares suficientes: só depois de um mês."""
+    import pandas as pd
+
+    linhas = con.execute(
+        "SELECT grupo, indice, a, b, pares, usado, medido_em FROM ajuste_satelite WHERE fazenda_id = %s",
+        (fazenda_id,)).fetchall()
+    if not linhas:
+        return None, True
+    if all(l[5] for l in linhas) and {l[1] for l in linhas} == set(harmonizar.INDICES):
+        return pd.DataFrame(linhas, columns=["grupo", "indice", "a", "b", "pares", "usado", "medido_em"]), False
+    agora = agora or dt.datetime.now(dt.timezone.utc)
+    return None, max(l[6] for l in linhas) < agora - dt.timedelta(days=REMEDIR_DIAS)
+
+
+def reta_serve(ajuste) -> bool:
+    """A reta vale com os dois índices, pares suficientes e sem inclinação absurda (o banco confere o mesmo)."""
+    if ajuste is None or ajuste.empty or set(ajuste["indice"]) != set(harmonizar.INDICES):
+        return False
+    return bool(ajuste["usado"].all() and ajuste["b"].between(0.5, 2).all() and ajuste["a"].between(-0.5, 0.5).all())
+
+
+def medir_ajuste(sentinel2, landsat_bruto):
+    """A reta da fazenda (harmonizar.ajustar) com o Sentinel-2 do banco e da rodada contra o Landsat sem ajuste.
+    Sem par nenhum, uma linha por índice com 0 pares (para o job não tentar de novo todo dia)."""
+    import pandas as pd
+
+    colunas = ["data", "item", "zona", "pixels_validos_pct", "ndvi", "ndti"]
+    bruto = pd.DataFrame([{c: r.get(c) for c in colunas} for r in [*sentinel2, *landsat_bruto]], columns=colunas)
+    for c in ("pixels_validos_pct", "ndvi", "ndti"):
+        bruto[c] = pd.to_numeric(bruto[c], errors="coerce")
+    ajuste = harmonizar.ajustar(bruto) if landsat_bruto else pd.DataFrame()
+    ajuste = ajuste[ajuste["grupo"] == "oli"] if not ajuste.empty else ajuste
+    if ajuste.empty or set(ajuste["indice"]) != set(harmonizar.INDICES):
+        ajuste = pd.DataFrame([{"grupo": "oli", "indice": i, "a": 0.0, "b": 1.0, "pares": 0, "erro_antes": None,
+                                "erro_depois": None, "usado": False} for i in harmonizar.INDICES])
+    ajuste = ajuste.copy()
+    ajuste["usado"] = reta_serve(ajuste)
+    return ajuste
+
+
+def sentinel2_do_banco(con, areas_ids) -> list[dict]:
+    """As leituras válidas do Sentinel-2 das áreas, no formato do processar_itens, para medir a reta."""
+    return [{"data": d.isoformat(), "item": cena, "zona": str(area), "pixels_validos_pct": pct, "ndvi": ndvi, "ndti": ndti}
+            for d, cena, area, pct, ndvi, ndti in con.execute(
+                """SELECT i.data, i.cena_id, l.area_id, l.pct_limpa, l.ndvi, l.ndti
+                   FROM leitura l JOIN imagem i ON i.id = l.imagem_id
+                   WHERE l.area_id = ANY(%s) AND l.valida AND i.satelite NOT LIKE 'landsat%%'""",
+                (list(areas_ids),)).fetchall()]
+
+
+def aplicar_ajuste(registros, ajuste) -> list[dict]:
+    """O Landsat na escala do Sentinel-2 (o NDVI também nos percentis), como no serie_cenas.csv do script."""
+    import pandas as pd
+
+    if not registros:
+        return []
+    df = harmonizar.aplicar(pd.DataFrame(registros), ajuste)
+    return df.astype(object).where(df.notna(), None).to_dict("records")
+
+
+def ler_landsat(con, fazenda, hoje, buscar, processar, existentes, sentinel2_da_rodada):
+    """O Landsat da fazenda já ajustado. Devolve {itens, grupos, registros, falhas, ajuste (para gravar), nota}."""
+    nada = {"itens": [], "grupos": {}, "registros": [], "falhas": {}, "ajuste": None, "nota": None}
+    areas = fazenda["areas"]
+    ajuste, pode_medir = ajuste_da_fazenda(con, fazenda["id"])
+    if ajuste is None and not pode_medir:
+        return {**nada, "nota": "Landsat de fora: poucas fotos dos dois satélites para medir o ajuste (mede de novo em até um mês)"}
+    medir = ajuste is None
+    # para medir a reta, o Landsat desde 2018 em todas as áreas (os pares precisam do valor sem ajuste)
+    areas_l = [{**a, "desde": INICIO_HISTORICO} for a in areas] if medir else areas
+    itens = buscar(fazenda["contorno"], min(a["desde"] for a in areas_l).isoformat(), hoje.isoformat())
+    grupos = planejar(para_ler(itens), areas_l, set() if medir else existentes)
+    registros, falhas = ler_grupos(grupos, fazenda, processar)
+    novo, nota = None, None
+    if medir:
+        novo = medir_ajuste(sentinel2_do_banco(con, [a["id"] for a in areas]) + sentinel2_da_rodada, registros)
+        pares = int(novo["pares"].min())
+        if not novo["usado"].all():
+            if falhas:  # medida incompleta: amanhã lê de novo, sem gravar nada
+                return {**nada, "falhas": falhas, "nota": "Landsat: medida do ajuste interrompida por cenas com erro"}
+            return {**nada, "ajuste": novo,
+                    "nota": f"Landsat de fora: {pares} pares de fotos dos dois satélites (precisa de {harmonizar.MIN_PARES})"}
+        ajuste, nota = novo, f"Landsat ajustado ao Sentinel-2 com {pares} pares de fotos dos dois satélites"
+        # o que já está no banco (o Landsat do arquivo do script) não é trocado
+        ja = {(str(a), c) for a, c in existentes}
+        registros = [r for r in registros if (r["zona"], r["item"]) not in ja]
+    return {"itens": itens, "grupos": grupos, "registros": aplicar_ajuste(registros, ajuste), "falhas": falhas,
+            "ajuste": novo, "nota": nota}
+
+
 # ---------------------------------------------------------------- uma fazenda
 
-def processar_fazenda(con, fazenda, hoje, buscar=None, processar=None, workers=4):
-    """Lê e grava uma fazenda. buscar e processar trocam a busca no catálogo e a leitura das cenas (testes)."""
-    buscar = buscar or (lambda geom, inicio, fim: af.pular_cenas_pagas(af.buscar_cenas(geom, inicio, fim, TODAS_AS_CENAS)))
-    processar = processar or (lambda itens, zonas: af.processar_itens(itens, zonas, workers, rodadas_extras=2))
-    areas = fazenda["areas"]
-    inicio = min(a["desde"] for a in areas)
-    itens = buscar(fazenda["contorno"], inicio.isoformat(), hoje.isoformat())
-    existentes = pares_existentes(con, [a["id"] for a in areas])
-    grupos = planejar(para_ler(itens), areas, existentes)
-    por_id = {a["id"]: a for a in areas}
-
+def ler_grupos(grupos, fazenda, processar):
+    por_id = {a["id"]: a for a in fazenda["areas"]}
     registros, falhas = [], {}
     for ids, itens_do_grupo in grupos.items():
         zonas = {"fazenda": fazenda["contorno"], **{str(i): por_id[i]["geom"] for i in ids}}
@@ -281,30 +392,66 @@ def processar_fazenda(con, fazenda, hoje, buscar=None, processar=None, workers=4
         # cada cena só vale para as áreas que precisavam dela (a zona "fazenda" é só o recorte)
         registros.extend(x for x in r if x["zona"] != "fazenda")
         falhas.update(f)
+    return registros, falhas
 
-    imagens, leituras, recusadas, sem_pixel = montar_leituras(registros, [a["id"] for a in areas])
-    passagens = montar_passagens(itens, falhas, recusadas)
-    novas = gravar(con, imagens, leituras, lido_ate_por_area(areas, grupos, falhas, hoje), fazenda["id"], passagens)
-    cenas = len({it.id for g in grupos.values() for it in g})
-    return {"cenas": cenas, "imagens_novas": novas, "leituras": len(leituras), "falhas": len(falhas),
+
+def processar_fazenda(con, fazenda, hoje, buscar=None, processar=None, workers=4, buscar_l=None):
+    """Lê e grava uma fazenda. buscar, buscar_l (Landsat) e processar trocam a busca nos catálogos e a leitura das
+    cenas (testes)."""
+    buscar = buscar or buscar_sentinel2
+    buscar_l = buscar_l or buscar_landsat
+    processar = processar or (lambda itens, zonas: af.processar_itens(itens, zonas, workers, rodadas_extras=2))
+    areas = fazenda["areas"]
+    inicio = min(a["desde"] for a in areas)
+    itens = buscar(fazenda["contorno"], inicio.isoformat(), hoje.isoformat())
+    existentes = pares_existentes(con, [a["id"] for a in areas])
+    grupos = planejar(para_ler(itens), areas, existentes)
+    registros, falhas = ler_grupos(grupos, fazenda, processar)
+
+    erro_landsat = None
+    try:
+        l = ler_landsat(con, fazenda, hoje, buscar_l, processar, existentes, registros)
+    except Exception as e:  # catálogo do Landsat fora do ar: o Sentinel-2 é gravado e o Landsat vem na próxima
+        erro_landsat = str(e)
+        l = {"itens": [], "grupos": {}, "registros": [], "falhas": {}, "ajuste": None,
+             "nota": f"Landsat: o catálogo não respondeu ({e}); vem na próxima rodada"}
+        traceback.print_exc()
+
+    todos_grupos = {}
+    for g in (grupos, l["grupos"]):
+        for ids, its in g.items():
+            todos_grupos.setdefault(ids, []).extend(its)
+    todas_falhas = {**falhas, **l["falhas"]}
+    imagens, leituras, recusadas, sem_pixel = montar_leituras(registros + l["registros"], [a["id"] for a in areas])
+    passagens = montar_passagens(itens + l["itens"], todas_falhas, recusadas)
+    lido_ate = {} if erro_landsat else lido_ate_por_area(areas, todos_grupos, todas_falhas, hoje)
+    novas = gravar(con, imagens, leituras, lido_ate, fazenda["id"], passagens, l["ajuste"])
+    landsat_lidas = {it.id for g in l["grupos"].values() for it in g}
+    return {"cenas": len({it.id for g in todos_grupos.values() for it in g}), "landsat": len(landsat_lidas),
+            "imagens_novas": novas, "leituras": len(leituras), "falhas": len(todas_falhas) + bool(erro_landsat),
             "recusadas": len(recusadas), "sem_pixel": sem_pixel, "passagens": len(passagens),
-            "historico": sum(1 for a in areas if a["desde"] == INICIO_HISTORICO)}
+            "historico": sum(1 for a in areas if a["desde"] == INICIO_HISTORICO), "nota_landsat": l["nota"]}
 
 
 def resumo(nome, r) -> str:
-    partes = [f"{nome}: {r['cenas']} cenas lidas, {r['imagens_novas']} imagens novas, {r['leituras']} leituras gravadas"]
+    landsat_lidas = f" ({r['landsat']} do Landsat)" if r.get("landsat") else ""
+    partes = [f"{nome}: {r['cenas']} cenas lidas{landsat_lidas}, {r['imagens_novas']} imagens novas, "
+              f"{r['leituras']} leituras gravadas"]
     if r["historico"]:
         partes.append(f"{r['historico']} {'área' if r['historico'] == 1 else 'áreas'} com o histórico desde 2018")
     if r["falhas"]:
         partes.append(f"{r['falhas']} cenas com erro (tentadas de novo na próxima rodada)")
     if r["recusadas"]:
         partes.append(f"{r['recusadas']} cenas recusadas pela trava de sanidade (índice fora de −1 a 1)")
+    if r.get("nota_landsat"):
+        partes.append(r["nota_landsat"])
     return ", ".join(partes) + "."
 
 
 # ---------------------------------------------------------------- rodada
 
-def rodar(con, agendar=True, forcar=False, fazenda_id=None, buscar=None, processar=None, workers=4, hoje=None) -> int:
+def rodar(con, agendar=True, forcar=False, fazenda_id=None, buscar=None, processar=None, workers=4, hoje=None,
+          buscar_l=None) -> int:
     hoje = hoje or hoje_na_bahia()
     if not con.execute("SELECT pg_try_advisory_lock(%s)", (TRAVA,)).fetchone()[0]:
         print("Outra rodada do job está em andamento; esta termina sem fazer nada.")
@@ -326,7 +473,7 @@ def rodar(con, agendar=True, forcar=False, fazenda_id=None, buscar=None, process
                 mensagens.append("Nenhuma fazenda com área para ler.")
             for f in fazendas:
                 try:
-                    r = processar_fazenda(con, f, hoje, buscar, processar, workers)
+                    r = processar_fazenda(con, f, hoje, buscar, processar, workers, buscar_l)
                     novas += r["imagens_novas"]
                     erros += r["falhas"]
                     mensagens.append(resumo(f["nome"], r))

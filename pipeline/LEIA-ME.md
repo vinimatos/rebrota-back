@@ -86,8 +86,8 @@ reaproveita; o `serie_cenas.csv` é o que vai para o sistema.
 
 ## Job diário no servidor (`job_satelite.py`)
 
-No servidor não há KML nem arquivo: o `job_satelite.py` lê as áreas no banco, busca as cenas Sentinel-2 que faltam
-e grava `imagem` e `leitura` direto (o mesmo cálculo deste script). Área sem nada lido (nova, ou de desenho trocado)
+No servidor não há KML nem arquivo: o `job_satelite.py` lê as áreas no banco, busca as cenas Sentinel-2 e Landsat 8
+e 9 que faltam e grava `imagem` e `leitura` direto (o mesmo cálculo deste script). Área sem nada lido (nova, ou de desenho trocado)
 recebe o histórico desde 2018 na primeira rodada; depois, só as cenas desde `area.satelite_lido_ate`. A aplicação
 recalcula a faixa normal das áreas que ganharam leitura.
 
@@ -106,8 +106,23 @@ python job_satelite.py --agora --fazenda <id>                # só uma fazenda
 python -m pytest test_job_satelite.py
 ```
 
-O Landsat não entra no job (precisa do ajuste entre satélites medido na fazenda): continua pelo `--landsat` daqui
-e pelo envio de arquivo abaixo.
+**Landsat no job.** O job lê também o Landsat 8 e 9 (Planetary Computer, de graça e sem cadastro), com as mesmas
+regras do `--landsat` (pixel de 30 m inteiro dentro da área, QA_PIXEL, só Tier 1). Antes de gravar, põe o Landsat na
+escala do Sentinel-2 com a reta da fazenda (`ajuste_satelite`):
+
+- Fazenda sem reta: na primeira rodada o job lê o Landsat desde 2018, mede a reta contra as leituras do Sentinel-2
+  do banco (a mesma conta do `harmonizar.py`, 15 pares ou mais), grava a reta e as leituras. Leva mais tempo só essa
+  vez (centenas de cenas). Leitura que já veio pelo arquivo do script não é trocada.
+- Com menos de 15 pares (áreas pequenas demais para o pixel de 30 m), o Landsat fica de fora, com o motivo no resumo
+  do processamento, e o job tenta medir de novo depois de um mês.
+- Com a reta, as rodadas seguintes leem só as cenas novas e aplicam a reta guardada. Para medir de novo (desenho
+  muito mudado, reta suspeita): `DELETE FROM ajuste_satelite WHERE fazenda_id = '...'`.
+- Se o catálogo do Landsat não responde, o Sentinel-2 é gravado e o "lido até" não anda: o Landsat daqueles dias vem
+  na próxima rodada.
+
+O Landsat passa a cada 8 dias somando o 8 e o 9, em outra hora e outro dia que o Sentinel-2: na época de chuva, a
+nuvem que cobriu um pode não estar lá na passagem do outro. O `--landsat` daqui continua valendo para os anos de
+2013 a 2017 (o job começa em 2018) e para estudar uma fazenda antes de cadastrar.
 
 ## Enviar o resultado para o sistema
 

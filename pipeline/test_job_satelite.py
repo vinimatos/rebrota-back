@@ -57,6 +57,56 @@ def processar_fixo(ndvi=0.5, ndti=0.1, pct=95.0, falhar=()):
     return processar
 
 
+@pytest.fixture(autouse=True)
+def buscas_landsat(monkeypatch):
+    """Nos testes o catálogo do Landsat não responde nada (sem internet); guarda o início de cada busca."""
+    inicios = []
+    monkeypatch.setattr(job, "buscar_landsat", lambda geom, inicio, fim: inicios.append(inicio) or [])
+    return inicios
+
+
+# A reta usada para simular o Landsat: Sentinel-2 = A + B × Landsat
+A_NDVI, B_NDVI, A_NDTI = -0.1, 1.1, -0.03
+
+
+def landsat(*dias, nuvem=5.0):
+    return [Item(f"LC08_L2SP_216068_{d:%Y%m%d}_02_T1", d, nuvem) for d in dias]
+
+
+def verde_do_dia(dia, zona):
+    """O verde que o Sentinel-2 vê: muda de dia para dia e de área para área (a reta precisa de variação)."""
+    return round(0.25 + 0.05 * ((dia.toordinal() * 7) % 9) + (0.04 if zona.endswith(("1", "3", "5", "7", "9")) else 0), 4)
+
+
+def processar_dois_satelites(falhar=()):
+    """Sentinel-2 com o verde do dia; o Landsat do mesmo dia fora da escala, pela reta A + B × Landsat ao contrário."""
+    pedidos = []
+
+    def processar(itens, zonas):
+        pedidos.append([i.id for i in itens])
+        registros, falhas = [], {}
+        for it in itens:
+            if it.id in falhar:
+                falhas[it] = "rede"
+                continue
+            dia = it.datetime.date()
+            for zona in zonas:
+                ndvi, ndti = verde_do_dia(dia, zona), 0.10 + verde_do_dia(dia, zona) / 4
+                if it.id.startswith("LC08"):
+                    ndvi, ndti = (ndvi - A_NDVI) / B_NDVI, ndti - A_NDTI
+                registros.append({"data": dia.isoformat(), "item": it.id, "satelite": job.landsat.satelite(it.id),
+                                  "nuvem_cena_pct": 5.0, "zona": zona, "pixels_zona": 100, "pixels_validos_pct": 95.0,
+                                  "ndvi": ndvi, "ndti": ndti, "ndvi_p25": ndvi - 0.05, "ndvi_p75": ndvi + 0.05})
+        return registros, falhas
+
+    processar.pedidos = pedidos
+    return processar
+
+
+def dias(inicio, n, passo=10):
+    return [inicio + dt.timedelta(days=passo * i) for i in range(n)]
+
+
 @pytest.fixture
 def con():
     import psycopg
@@ -242,3 +292,88 @@ def test_outra_rodada_em_andamento_nao_faz_nada(con):
         outra.execute("SELECT pg_advisory_lock(%s)", (job.TRAVA,))
         assert job.rodar(con, buscar=lambda g, i, f: [], processar=processar_fixo(), hoje=HOJE, forcar=True) == 0
     assert con.execute("SELECT count(*) FROM processamento").fetchone()[0] == 0
+
+
+# ---------------------------------------------------------------- Landsat
+
+@precisa_banco
+def test_landsat_mede_a_reta_da_fazenda_e_entra_na_escala_do_sentinel2(con, buscas_landsat):
+    fid, (a, b) = fazenda(con)
+    s2 = dias(dt.date(2018, 2, 1), 12)
+    l8 = s2[:9] + [dt.date(2019, 6, 3)]          # 9 dias com os dois satélites (18 pares nas duas áreas) e um só do Landsat
+    buscas_landsat_itens = landsat(*l8)
+    job.rodar(con, buscar=lambda g, i, f: cenas(*s2), buscar_l=lambda g, i, f: buscas_landsat.append(i) or buscas_landsat_itens,
+              processar=processar_dois_satelites(), hoje=HOJE, forcar=True)
+
+    assert buscas_landsat == ["2018-01-01"]
+    reta = {i: (round(a_, 3), round(b_, 3), n, u) for i, a_, b_, n, u in con.execute(
+        "SELECT indice, a, b, pares, usado FROM ajuste_satelite WHERE fazenda_id = %s", (fid,)).fetchall()}
+    assert reta == {"ndvi": (A_NDVI, B_NDVI, 18, True), "ndti": (A_NDTI, 1.0, 18, True)}
+    # o Landsat foi gravado já na escala do Sentinel-2: o verde do dia, igual ao que o Sentinel-2 vê
+    for area in (a, b):
+        ndvi = con.execute("""SELECT l.ndvi FROM leitura l JOIN imagem i ON i.id = l.imagem_id
+                              WHERE l.area_id = %s AND i.cena_id = %s""", (area, buscas_landsat_itens[-1].id)).fetchone()[0]
+        assert ndvi == pytest.approx(verde_do_dia(dt.date(2019, 6, 3), str(area)), abs=1e-6)
+    assert con.execute("SELECT count(*) FROM imagem WHERE satelite = 'landsat-8'").fetchone()[0] == 10
+    assert con.execute("SELECT count(*) FROM passagem_satelite WHERE satelite = 'landsat-8'").fetchone()[0] == 10
+    assert "Landsat ajustado ao Sentinel-2 com 18 pares" in con.execute("SELECT mensagem FROM processamento").fetchone()[0]
+
+    # no dia seguinte: o Landsat só desde a folga, com a reta guardada
+    novo = landsat(dt.date(2026, 12, 10))
+    proc = processar_dois_satelites()
+    job.rodar(con, buscar=lambda g, i, f: [], buscar_l=lambda g, i, f: buscas_landsat.append(i) or novo,
+              processar=proc, hoje=HOJE + dt.timedelta(days=1), forcar=True)
+    assert buscas_landsat[-1] == "2026-11-21" and proc.pedidos == [[novo[0].id]]
+    ndvi = con.execute("""SELECT l.ndvi FROM leitura l JOIN imagem i ON i.id = l.imagem_id
+                          WHERE l.area_id = %s AND i.cena_id = %s""", (a, novo[0].id)).fetchone()[0]
+    assert ndvi == pytest.approx(verde_do_dia(dt.date(2026, 12, 10), str(a)), abs=1e-6)
+
+
+@precisa_banco
+def test_landsat_com_poucos_pares_fica_de_fora_e_mede_de_novo_depois_de_um_mes(con, buscas_landsat):
+    fid, (a, b) = fazenda(con)
+    s2 = dias(dt.date(2018, 2, 1), 12)
+    itens_l = landsat(*s2[:5])                    # 10 pares: precisa de 15
+    buscar_l = lambda g, i, f: buscas_landsat.append(i) or itens_l  # noqa: E731
+    job.rodar(con, buscar=lambda g, i, f: cenas(*s2), buscar_l=buscar_l, processar=processar_dois_satelites(),
+              hoje=HOJE, forcar=True)
+    assert con.execute("SELECT count(*) FROM imagem WHERE satelite LIKE 'landsat%'").fetchone()[0] == 0
+    assert con.execute("SELECT count(*) FROM passagem_satelite WHERE satelite LIKE 'landsat%'").fetchone()[0] == 0
+    assert con.execute("SELECT DISTINCT pares, usado FROM ajuste_satelite").fetchall() == [(10, False)]
+    assert "Landsat de fora: 10 pares" in con.execute("SELECT mensagem FROM processamento").fetchone()[0]
+
+    # no dia seguinte não busca o Landsat de novo; um mês depois, mede de novo desde 2018
+    job.rodar(con, buscar=lambda g, i, f: [], buscar_l=buscar_l, processar=processar_dois_satelites(),
+              hoje=HOJE + dt.timedelta(days=1), forcar=True)
+    assert buscas_landsat == ["2018-01-01"]
+    con.execute("UPDATE ajuste_satelite SET medido_em = now() - interval '31 days'")
+    job.rodar(con, buscar=lambda g, i, f: [], buscar_l=buscar_l, processar=processar_dois_satelites(),
+              hoje=HOJE + dt.timedelta(days=2), forcar=True)
+    assert buscas_landsat == ["2018-01-01", "2018-01-01"]
+
+
+@precisa_banco
+def test_landsat_com_erro_na_medida_nao_grava_a_reta(con):
+    fid, _ = fazenda(con)
+    s2 = dias(dt.date(2018, 2, 1), 12)
+    itens_l = landsat(*s2[:9])
+    job.rodar(con, buscar=lambda g, i, f: cenas(*s2), buscar_l=lambda g, i, f: itens_l,
+              processar=processar_dois_satelites(falhar={it.id for it in itens_l[:3]}), hoje=HOJE, forcar=True)
+    # 6 dias lidos (12 pares) não bastam, mas foi erro de rede: amanhã mede de novo, sem esperar um mês
+    assert con.execute("SELECT count(*) FROM ajuste_satelite").fetchone()[0] == 0
+    assert con.execute("SELECT count(*) FROM leitura").fetchone()[0] == 24
+
+
+@precisa_banco
+def test_catalogo_do_landsat_fora_do_ar_grava_o_sentinel2_e_nao_avanca_o_lido_ate(con):
+    fid, (a, b) = fazenda(con)
+
+    def fora_do_ar(g, i, f):
+        raise OSError("planetarycomputer.microsoft.com: 503")
+
+    job.rodar(con, buscar=lambda g, i, f: cenas(dt.date(2026, 12, 1)), buscar_l=fora_do_ar,
+              processar=processar_dois_satelites(), hoje=HOJE, forcar=True)
+    assert con.execute("SELECT count(*) FROM leitura").fetchone()[0] == 2
+    assert con.execute("SELECT DISTINCT satelite_lido_ate FROM area").fetchall() == [(None,)]
+    status, erros, msg = con.execute("SELECT status, erros, mensagem FROM processamento").fetchone()
+    assert status == "concluido" and erros == 1 and "Landsat: o catálogo não respondeu" in msg

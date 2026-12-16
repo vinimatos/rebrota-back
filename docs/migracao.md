@@ -266,6 +266,28 @@ passagens: área sem pixel limpo fica sem leitura, e cena com mais de 60% de nuv
 - Só o job deste repositório (`rebrota-job-satelite`) grava as passagens: enquanto o `pasto-job-satelite` do protótipo
   for o que roda, a frase não aparece. Na primeira rodada do job novo, as passagens dos últimos 20 dias entram juntas.
 
+## Landsat no job diário (16/12/2026)
+
+O job (`rebrota-job-satelite`) passa a ler o Landsat 8 e 9 junto com o Sentinel-2: mais fotos boas na época de chuva,
+sem o envio do arquivo do script.
+
+- **Banco:** `ajuste_satelite` (migration 0106), a reta Sentinel-2 = a + b × Landsat de cada fazenda, por índice.
+- **Job:** fazenda sem reta lê o Landsat desde 2018, mede a reta contra as leituras do Sentinel-2 do banco (a conta do
+  `harmonizar.py`, 15 pares ou mais), grava a reta e as leituras já na escala do Sentinel-2. Depois, só as cenas novas
+  com a reta guardada. Com poucos pares, o Landsat fica de fora e o job mede de novo depois de um mês. Catálogo do
+  Landsat fora do ar: o Sentinel-2 é gravado e o "lido até" não anda. Leitura que veio pelo arquivo não é trocada. As
+  passagens do Landsat entram no aviso das nuvens.
+- **Rodado de verdade na Campo Formoso** (cópia do banco local): 149 cenas do Landsat de 2018 a 2026 em 97 s; reta do
+  NDVI −0,112 + 1,085 × Landsat com 23 pares (o script mediu −0,116 + 1,087), erro típico entre os satélites de 0,075
+  para 0,015. Num banco sem o Landsat, o job gravou as mesmas 179 leituras do arquivo do script (diferença média de
+  0,003 no NDVI, mesma validade). Em 2024 e 2025, os dias com foto boa da Área aberta passam de 18 para 24 (na época de
+  chuva, de 7 para 12); os da Caatinga, de 24 para 35 (de 8 para 12).
+- **API e front:** nada muda. A faixa normal, "o que mudou" e o aviso "Mais fotos do seu pasto" já tratavam o Landsat
+  do arquivo (o Sentinel-2 vem antes no mesmo dia).
+- **Rotina:** as leituras do pasto não precisam mais do envio do `serie_cenas.csv` (o job grava os dois satélites). O
+  `analisar_fazenda.py --landsat` continua no mês para o `prever_pasto.py`, que lê o `serie_cenas.csv`, e para os anos
+  de 2013 a 2017 (o job começa em 2018).
+
 ## Virada (quando o front estiver no ar)
 
 **Pronto neste repositório** (o protótipo não foi alterado):
