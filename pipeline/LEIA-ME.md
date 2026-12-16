@@ -368,14 +368,20 @@ pip install -r requirements-sigmine.txt
 export ConnectionStrings__Rebrota='postgresql://...'   # a mesma da aplicação (URL do Neon ou Host=…;Database=…)
 python carregar_sigmine.py BA --so-ler       # baixa e resume, sem gravar
 python carregar_sigmine.py BA                # carrega a Bahia
-python carregar_sigmine.py --das-fazendas    # só as UFs com fazenda cadastrada (o cron semanal do Render faz isso)
+python carregar_sigmine.py --das-fazendas    # só as UFs com fazenda cadastrada (o cron diário do Render faz isso)
 python carregar_sigmine.py --todas           # as 27 UFs (passa de 350 MB no banco: evite)
 ```
 
-`--das-fazendas` carrega e atualiza as UFs que têm fazenda cadastrada e tira do banco as outras (os processos e o
-registro da carga, para a consulta por CAR dizer "não foi possível consultar" nelas, nunca "nada encontrado"); depois
-devolve o espaço com `VACUUM FULL` (trava a tabela por alguns segundos). Fazenda de uma UF nova entra na rodada seguinte
-do cron; para não esperar, rode `python carregar_sigmine.py XX`. Sem fazenda nenhuma, nada sai.
+`--das-fazendas` é a rotina do cron `rebrota-carga-sigmine`, todo dia às 3h37:
+
+- UF de fazenda sem base (fazenda nova de outro estado, ou carga que falhou) é carregada na hora: a fazenda cadastrada
+  hoje tem a base do estado amanhã de manhã. Para não esperar, rode `python carregar_sigmine.py XX`.
+- UF que já tem base é baixada de novo só quando a última carga tem 7 dias ou mais (`DIAS_PARA_ATUALIZAR`).
+- As UFs sem fazenda saem do banco (os processos e o registro da carga, para a consulta por CAR dizer "não foi possível
+  consultar" nelas, nunca "nada encontrado") e o espaço volta com `VACUUM FULL` (trava a tabela por alguns segundos).
+  Sem fazenda nenhuma, nada sai.
+
+Rodada sem UF nova nem base vencida termina em segundos. Só a Bahia ocupa cerca de 45 MB; o Brasil inteiro, mais de 350.
 
 A conexão é a mesma da aplicação C#: a variável `ConnectionStrings__Rebrota`, nos mesmos formatos (a URL do Neon
 ou `Host=…;Database=…;Username=…;Password=…`). Sem a variável, o script usa a de

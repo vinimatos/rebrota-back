@@ -288,6 +288,17 @@ sem o envio do arquivo do script.
   `analisar_fazenda.py --landsat` continua no mês para o `prever_pasto.py`, que lê o `serie_cenas.csv`, e para os anos
   de 2013 a 2017 (o job começa em 2018).
 
+## Base da ANM só dos estados com fazenda, todo dia (16/12/2026)
+
+O banco de produção tinha a base da ANM dos 27 estados (369 dos 399 MB) com fazenda só na Bahia. O
+`carregar_sigmine.py --das-fazendas`, rodado à mão, deixou só a Bahia: o banco foi para 51 MB.
+
+- **Rotina:** o cron `rebrota-carga-sigmine` passa de semanal a diário. A UF de fazenda nova de outro estado é
+  carregada na rodada seguinte (no dia seguinte ao cadastro, não mais até a outra segunda); as que já têm base são
+  baixadas de novo só com 7 dias ou mais; as UFs sem fazenda saem. Rodada sem nada a baixar termina em segundos.
+- **Testes:** `pipeline/test_carregar_sigmine.py`, com banco de verdade e o download simulado.
+- Nada muda na API, no banco nem no front.
+
 ## Virada (quando o front estiver no ar)
 
 **Pronto neste repositório** (o protótipo não foi alterado):
