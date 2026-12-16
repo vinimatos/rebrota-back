@@ -131,7 +131,7 @@ services:
         sync: false
 
   # Job do satélite (pipeline/job_satelite.py): de hora em hora atende o pedido da fila ("Processar agora", divisão e
-  # junção de pastos) e, uma vez por dia (a partir das 4h na Bahia), lê as cenas Sentinel-2 novas de todas as áreas e
+  # junção de pastos) e, uma vez por dia (a partir das 4h na Bahia), lê as cenas Sentinel-2 e Landsat 8 e 9 novas de todas as áreas e
   # grava as leituras no banco. Área nova ou de desenho trocado recebe o histórico desde 2018 sozinha. A faixa normal é
   # recalculada pela API (Jobs/RecalculoDaFaixaNormal). Rodada sem nada a fazer termina em segundos. De hora em hora, e
   # não a cada poucos minutos, porque cada rodada acorda o banco no Neon, que cobra pelo tempo ligado.
