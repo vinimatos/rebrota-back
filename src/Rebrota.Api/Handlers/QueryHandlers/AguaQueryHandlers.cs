@@ -101,9 +101,11 @@ public sealed class QualidadeAguaQueryHandler(ContextoDaFazenda contexto, Relogi
             var bebem = lotes.Where(l => l.Fontes.Contains(lida)).ToList();
             var dela = medidas.Where(m => m.AreaId == lida.Represa && m.EstruturaId == lida.Estrutura)
                 .Select(m => Sal(m, bebem, f)).ToList();
-            return new FonteNaQualidadeDto(fonte.Valor, fonte.Nome, represa,
+            var avisos = ficha is null ? [] : RegraQualidadeAgua.Avisos(ficha, represa, f.Avisos);
+            var (codigo, texto) = RegraQualidadeAgua.Situacao(ficha, avisos, f);
+            return new FonteNaQualidadeDto(fonte.Valor, fonte.Nome, represa, new SeloDto(codigo, texto),
                 ficha is null ? null : new FichaDaFonteDto(ficha.Data, RegraQualidadeAgua.Respostas(ficha),
-                    [.. RegraQualidadeAgua.Avisos(ficha, represa, f.Avisos).Select(a => new AvisoDaFonteDto(a.Codigo, a.Titulo, a.OQueFazer, a.Porque, a.Urgente))]),
+                    [.. avisos.Select(a => new AvisoDaFonteDto(a.Codigo, a.Titulo, a.OQueFazer, a.Porque, a.Urgente))]),
                 dela,
                 bebem.Count == 0 ? null : Frases.Preencher(f.BebemAqui, ("lotes", Lista(bebem.Select(l => l.Nome)))));
         }).ToList();
@@ -115,7 +117,7 @@ public sealed class QualidadeAguaQueryHandler(ContextoDaFazenda contexto, Relogi
             [.. f.Unidades.Select(u => new OpcaoDto(u.Valor, u.Texto))],
             Longe(longe, f),
             new TextosQualidadeDto(f.Subtitulo, f.FichaTitulo, f.FichaResponder, f.FichaDe, f.FichaTudoCerto, f.SalTitulo, f.SalSemMedida,
-                f.SalComoMedir, f.ReferenciasTitulo),
+                f.SalSemMedidaCurta, f.SalComoMedir, f.ReferenciasTitulo),
             [.. f.Referencias.Select(r => new LinkDto(r.Titulo, r.Link))]);
         return BaseResult<QualidadeAguaDto>.CreateSuccess(dto, "Qualidade da água.");
     }
@@ -136,9 +138,11 @@ public sealed class QualidadeAguaQueryHandler(ContextoDaFazenda contexto, Relogi
     private static LongeDaAguaDto Longe(IReadOnlyList<PastoLongeDaAgua>? longe, FrasesQualidadeAgua f)
     {
         var metros = ("metros", (object)RegraQualidadeAgua.DistanciaMaximaM);
-        if (longe is null) return new LongeDaAguaDto(f.LongeTitulo, f.LongeSemPontos, [], null, null, null);
-        if (longe.Count == 0) return new LongeDaAguaDto(f.LongeTitulo, Frases.Preencher(f.LongeTudoPerto, metros), [], null, null, f.LongeConta);
-        return new LongeDaAguaDto(f.LongeTitulo, null,
+        if (longe is null) return new LongeDaAguaDto(f.LongeTitulo, f.LongeResumoSemPontos, f.LongeSemPontos, [], null, null, null);
+        if (longe.Count == 0)
+            return new LongeDaAguaDto(f.LongeTitulo, f.LongeResumoTudoPerto, Frases.Preencher(f.LongeTudoPerto, metros), [], null, null, f.LongeConta);
+        var resumo = longe.Count == 1 ? f.LongeResumoUm : Frases.Preencher(f.LongeResumoVarios, ("n", longe.Count));
+        return new LongeDaAguaDto(f.LongeTitulo, resumo, null,
             [.. longe.Select(p => new PastoLongeDto(p.AreaId, Frases.Preencher(f.LongeLinha, ("pasto", p.Nome),
                 ("tarefas", Numeros.UmaCasa(p.TarefasLonge)), metros)))],
             f.LongeOQueFazer, Frases.Preencher(f.LongePorque, metros), f.LongeConta);

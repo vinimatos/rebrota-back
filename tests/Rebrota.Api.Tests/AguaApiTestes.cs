@@ -110,6 +110,8 @@ public sealed class AguaApiTestes(ApiDeTeste api)
         Assert.Equal(["gado_entra", "cor_verde"], represa.GetProperty("ficha").GetProperty("avisos").EnumerateArray()
             .Select(a => a.GetProperty("codigo").GetString()));
         Assert.Equal("sim", represa.GetProperty("ficha").GetProperty("respostas").GetProperty("gadoEntra").GetString());
+        Assert.Equal(("cuidar", "2 coisas para cuidar"), (represa.GetProperty("situacao").GetProperty("codigo").GetString(),
+            represa.GetProperty("situacao").GetProperty("texto").GetString()));
         var ultima = Assert.Single(represa.GetProperty("medidas").EnumerateArray());
         Assert.Equal("9.000 µS/cm", ultima.GetProperty("leitura").GetString());
         Assert.Equal("limitada", ultima.GetProperty("faixa").GetProperty("codigo").GetString());
