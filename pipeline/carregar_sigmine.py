@@ -15,7 +15,7 @@ Uso:
   python carregar_sigmine.py BA                      # uma UF
   python carregar_sigmine.py BA MG PA                # várias
   python carregar_sigmine.py --todas                 # as 27
-  python carregar_sigmine.py --das-fazendas          # só as UFs com fazenda cadastrada; tira as outras (o cron semanal)
+  python carregar_sigmine.py --das-fazendas          # só as UFs com fazenda cadastrada; tira as outras (o cron diário)
   python carregar_sigmine.py BA --arquivo BA.zip     # zip já baixado (site da ANM fora do ar ou sem certificado)
   python carregar_sigmine.py BA --so-ler             # lê e resume, sem gravar
 
@@ -26,10 +26,12 @@ Variáveis:
                                     como o dotnet run em desenvolvimento).
   SIGMINE_URL                       modelo do endereço ({uf} = sigla em maiúsculas)
 
---das-fazendas: carrega (e atualiza) as UFs que têm fazenda cadastrada e tira do banco as outras UFs (processos e o
-registro da carga, para a consulta dizer "não foi possível consultar" nelas, nunca "nada encontrado"); depois devolve o
-espaço (VACUUM FULL). A base da ANM do Brasil inteiro passa de 350 MB; só as UFs dos produtores, uma fração disso.
-Fazenda nova de outra UF entra na próxima rodada. Sem fazenda nenhuma, não tira nada.
+--das-fazendas (o cron do Render, todo dia): a UF de fazenda que ainda não tem base (fazenda nova de outro estado, ou
+carga que falhou) é carregada na hora; a que já tem é atualizada quando a última carga tem DIAS_PARA_ATUALIZAR dias ou
+mais (a ANM muda pouco de uma semana para outra). Depois tira do banco as UFs sem fazenda (processos e o registro da
+carga, para a consulta dizer "não foi possível consultar" nelas, nunca "nada encontrado") e devolve o espaço (VACUUM
+FULL). A base da ANM do Brasil inteiro passa de 350 MB; só a Bahia, cerca de 45 MB. Rodada sem UF nova nem base vencida
+termina em segundos. Sem fazenda nenhuma, não tira nada.
 
 Saída: 0 tudo carregado; 1 sem conexão com o banco; 2 erro nos argumentos ou alguma UF falhou (as outras ficam carregadas).
 """
@@ -67,6 +69,8 @@ _JURIDICA = re.compile(
     r"SECRETARIA|DEPARTAMENTO|DNIT|DER|ESTADO|GOVERNO|UNIAO|INSTITUTO|FUNDACAO|CONSTRU\w*|ENGENHARIA|AGROPECUARIA|"
     r"PARTICIPACOES|HOLDING|INVESTIMENTOS|TRANSPORTES|SERVICOS|EXTRACAO|EXPLORACAO|PEDREIRA|AREIA\w*|CERAMICA|CIMENTO\w*|"
     r"CALCARIO|GRANITO\w*|MARMORE\w*|RESOURCES|MINING)([^A-Z0-9]|$)")
+
+DIAS_PARA_ATUALIZAR = 7   # --das-fazendas: a base de uma UF é baixada de novo quando a última carga tem isso ou mais
 
 # Tamanhos dos CHECK da tabela
 _LIMITES = {"processo": 30, "fase": 120, "substancia": 200, "titular": 300, "uso": 120, "ultimo_evento": 500}
@@ -267,6 +271,19 @@ def ufs_das_fazendas(conexao) -> list[str]:
         return [u for (u,) in cur.fetchall() if u in UFS]
 
 
+def ufs_para_carregar(conexao, ufs: list[str], dias: int = DIAS_PARA_ATUALIZAR) -> tuple[list[str], dict]:
+    """
+    Das UFs com fazenda, as que precisam de carga agora: sem carga nenhuma (fazenda nova de outro estado, ou a carga
+    falhou) ou com a última de `dias` dias ou mais. Devolve (a carregar, {UF em dia: data da última carga}).
+    """
+    with conexao.cursor() as cur:
+        cur.execute("""SELECT uf, max(carregado_em), max(carregado_em) > now() - make_interval(days => %s)
+                       FROM base_carga WHERE base = 'sigmine' AND uf = ANY(%s) GROUP BY uf""", (dias, ufs))
+        cargas = {uf: (quando, em_dia) for uf, quando, em_dia in cur.fetchall()}
+    carregar = [uf for uf in ufs if uf not in cargas or not cargas[uf][1]]
+    return carregar, {uf: cargas[uf][0] for uf in ufs if uf not in carregar}
+
+
 def tirar_outras_ufs(conexao, manter: list[str]) -> int:
     """
     Tira os processos e o registro da carga das UFs fora de `manter` (numa transação) e, se tirou algo, devolve o espaço
@@ -435,9 +452,13 @@ def main() -> int:
             print(f"Não foi possível conectar ao banco: {erro}", file=sys.stderr)
             return 1
 
+    das_fazendas = []
     if a.das_fazendas:
-        ufs = ufs_das_fazendas(conexao)
-        print(f"UFs com fazenda: {', '.join(ufs) if ufs else 'nenhuma'}")
+        das_fazendas = ufs_das_fazendas(conexao)
+        print(f"UFs com fazenda: {', '.join(das_fazendas) if das_fazendas else 'nenhuma'}")
+        ufs, em_dia = ufs_para_carregar(conexao, das_fazendas)
+        for uf, quando in sorted(em_dia.items()):
+            print(f"{uf}: em dia (carregada em {quando:%d/%m/%Y}; atualiza com {DIAS_PARA_ATUALIZAR} dias)")
 
     falhas = 0
     for uf in ufs:
@@ -461,9 +482,9 @@ def main() -> int:
         except Exception as erro:  # noqa: BLE001 - erro do banco numa UF não para as outras
             falhas += 1
             print(f"{uf}: FALHOU ao gravar, {type(erro).__name__}: {erro}. A base anterior da UF continua valendo.", file=sys.stderr)
-    if a.das_fazendas and ufs:
+    if a.das_fazendas and das_fazendas:
         try:
-            tirar_outras_ufs(conexao, ufs)
+            tirar_outras_ufs(conexao, das_fazendas)
         except Exception as erro:  # noqa: BLE001 - a carga das UFs das fazendas já ficou gravada
             falhas += 1
             print(f"FALHOU ao tirar as outras UFs, {type(erro).__name__}: {erro}", file=sys.stderr)

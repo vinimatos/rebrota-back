@@ -112,9 +112,11 @@ services:
       - key: RECORTES_PASTAGEM_REFERENCIA
         sync: false
 
-  # Carga semanal da base de processos minerários da ANM (SIGMINE), segunda-feira 03:37 em Brasília.
-  # Só as UFs com fazenda cadastrada: as outras saem do banco (o Brasil inteiro passa de 350 MB no Neon) e a consulta
-  # por CAR nelas diz "não foi possível consultar". UF que falha mantém a carga anterior; o relatório mostra a data da base usada.
+  # Base de processos minerários da ANM (SIGMINE), todo dia às 03:37 em Brasília. Só as UFs com fazenda cadastrada:
+  # a de fazenda nova de outro estado é carregada no dia seguinte ao cadastro, e as outras são atualizadas uma vez por
+  # semana (carga de 7 dias ou mais). As UFs sem fazenda saem do banco (o Brasil inteiro passa de 350 MB no Neon) e a
+  # consulta por CAR nelas diz "não foi possível consultar". UF que falha mantém a carga anterior e é tentada de novo no
+  # dia seguinte; o relatório mostra a data da base usada. Rodada sem nada a baixar termina em segundos.
   - type: cron
     name: rebrota-carga-sigmine
     runtime: python
@@ -122,7 +124,7 @@ services:
     region: virginia
     branch: main
     rootDir: pipeline
-    schedule: "37 6 * * 1"
+    schedule: "37 6 * * *"
     buildCommand: pip install -r requirements-sigmine.txt
     startCommand: python carregar_sigmine.py --das-fazendas
     envVars:
