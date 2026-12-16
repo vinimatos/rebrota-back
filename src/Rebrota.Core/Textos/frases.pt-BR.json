@@ -89,7 +89,11 @@
     "hoje": "de hoje",
     "ontem": "de ontem",
     "haDias": "há {dias} dias",
-    "outraFoto": "Última foto boa desta área: {data}. O tempo nublado atrapalhou."
+    "outraFoto": "Última foto boa desta área: {data}. O tempo nublado atrapalhou.",
+    "_comentario": "Nuvem: passagens do satélite depois da foto do topo, em que a nuvem cobriu a fazenda. {datas}: '10 e 13 de dezembro'; acima de 3 passagens, {foto}: o dia da foto do topo, {n}: quantas, {data}: a última.",
+    "nuvemUma": "Na passagem de {datas}, as nuvens cobriram a fazenda.",
+    "nuvemVarias": "Nas passagens de {datas}, as nuvens cobriram a fazenda.",
+    "nuvemMuitas": "Desde {foto}, o satélite passou {n} vezes e as nuvens cobriram a fazenda em todas. A última passagem foi em {data}."
   },
   "regua": {
     "normal": "normal para {mes}",

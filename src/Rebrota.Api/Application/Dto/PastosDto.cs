@@ -3,8 +3,12 @@ namespace Rebrota.Api.Application.Dto;
 /// <summary>Selo da situação: o código (para cor e ícone) e o texto do produtor. A cor nunca é o único sinal.</summary>
 public sealed record SeloDto(string Codigo, string Texto);
 
-/// <summary>O resumo do alto da tela "Meus pastos".</summary>
-public sealed record ResumoPastosDto(string? Frase, string? Acao, SeloDto Selo, DateOnly? UltimaFoto, string? FraseFoto, Guid? AreaDaAcao);
+/// <summary>
+/// O resumo do alto da tela "Meus pastos". <c>FraseNuvens</c>, ao lado da data da foto: "Nas passagens de 10 e 13 de
+/// dezembro, as nuvens cobriram a fazenda." (nula quando o satélite não passou depois da foto).
+/// </summary>
+public sealed record ResumoPastosDto(string? Frase, string? Acao, SeloDto Selo, DateOnly? UltimaFoto, string? FraseFoto, Guid? AreaDaAcao,
+    string? FraseNuvens);
 
 /// <summary>"O que pode vir": a frase e a fonte da previsão.</summary>
 public sealed record PrevisaoDaAreaDto(string Frase, string Fonte);

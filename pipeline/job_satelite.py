@@ -14,7 +14,9 @@ Cada rodada:
      catálogo publica atrasadas) ou, sem nada lido, desde 1º de janeiro de 2018: área nova ou de desenho trocado recebe
      o histórico inteiro sozinha;
   3. lê só os pares (área, cena) que ainda não estão no banco e grava tudo da fazenda numa transação;
-  4. fecha o processamento com as imagens novas, as cenas com erro e o resumo.
+  4. grava as passagens do satélite sobre a fazenda (passagem_satelite), inclusive as que a nuvem cobriu: é com
+     elas que a tela diz "Nas passagens de 10 e 13 de dezembro, as nuvens cobriram a fazenda";
+  5. fecha o processamento com as imagens novas, as cenas com erro e o resumo.
 
 Cena que falha não avança o "lido até" da área: é tentada de novo na próxima rodada. Duas rodadas ao mesmo tempo
 não acontecem (trava do banco). O Landsat não entra aqui: o histórico dele vem do analisar_fazenda.py --landsat,
@@ -49,7 +51,8 @@ INICIO_HISTORICO = dt.date(2018, 1, 1)
 FOLGA_DIAS = 20          # o catálogo às vezes publica a cena dias depois da passagem
 HORA_AGENDADO = 4        # o agendado do dia começa a partir desta hora (Bahia)
 MINIMO_LIMPA = 80.0      # leitura válida: 80% ou mais da área sem nuvem (o banco também exige)
-NUVEM_MAXIMA = 60.0      # nuvem máxima da cena inteira, como no analisar_fazenda.py
+NUVEM_MAXIMA = 60.0      # nuvem máxima da cena inteira para ler a cena, como no analisar_fazenda.py
+TODAS_AS_CENAS = 101.0   # a busca traz as cenas com qualquer nuvem: as de mais de NUVEM_MAXIMA só viram passagem
 HORAS_TRAVADO = 6        # "executando" mais velho que isso é rodada que caiu no meio
 TRAVA = 4_127_331        # número da trava do banco (pg_try_advisory_lock) deste job
 
@@ -197,8 +200,32 @@ def montar_leituras(registros, area_ids):
     return list(imagens.values()), list(leituras.values()), sorted(recusadas), sem_pixel
 
 
-def gravar(con, imagens, leituras, lido_ate: dict) -> int:
-    """Imagens, leituras e o "lido até" de cada área numa transação. Devolve as imagens novas."""
+def nuvem_da_cena(item) -> float | None:
+    return _numero((item.properties or {}).get("eo:cloud_cover"))
+
+
+def para_ler(itens) -> list:
+    """As cenas que valem a leitura: nuvem da cena inteira abaixo de NUVEM_MAXIMA (a regra do analisar_fazenda.py)."""
+    return [it for it in itens if (n := nuvem_da_cena(it)) is not None and n < NUVEM_MAXIMA]
+
+
+def montar_passagens(itens, falhas, recusadas) -> list[dict]:
+    """As passagens do satélite que o job conferiu: lidas sem erro (agora ou antes) ou com nuvem demais para ler.
+    Cena com erro ou recusada pela trava de sanidade fica de fora: o aviso das nuvens não pode culpar a nuvem por ela.
+    Cena sem a nuvem informada também (não foi lida nem se sabe se estava coberta)."""
+    fora = {it.id for it in falhas} | set(recusadas)
+    passagens = {}
+    for it in itens:
+        nuvem = nuvem_da_cena(it)
+        if it.id in fora or nuvem is None:
+            continue
+        passagens[it.id] = {"cena": it.id, "data": data_do_item(it), "satelite": af.landsat.satelite(it.id),
+                            "nuvem": min(100.0, max(0.0, nuvem))}
+    return list(passagens.values())
+
+
+def gravar(con, imagens, leituras, lido_ate: dict, fazenda_id=None, passagens=()) -> int:
+    """Imagens, leituras, o "lido até" de cada área e as passagens da fazenda numa transação. Devolve as imagens novas."""
     novas = 0
     with con.transaction():
         for im in imagens:
@@ -217,6 +244,11 @@ def gravar(con, imagens, leituras, lido_ate: dict) -> int:
                 (l["area"], l["ndvi"], l["ndti"], l["p25"], l["p75"], l["pct"], l["valida"], l["cena"]))
         for area, dia in lido_ate.items():
             con.execute("UPDATE area SET satelite_lido_ate = %s WHERE id = %s", (dia, area))
+        for p in passagens:
+            con.execute(
+                """INSERT INTO passagem_satelite (fazenda_id, cena_id, data, satelite, nuvem_cena) VALUES (%s, %s, %s, %s, %s)
+                   ON CONFLICT (fazenda_id, cena_id) DO NOTHING""",
+                (fazenda_id, p["cena"], p["data"], p["satelite"], p["nuvem"]))
     return novas
 
 
@@ -233,13 +265,13 @@ def lido_ate_por_area(areas, grupos, falhas, hoje: dt.date) -> dict:
 
 def processar_fazenda(con, fazenda, hoje, buscar=None, processar=None, workers=4):
     """Lê e grava uma fazenda. buscar e processar trocam a busca no catálogo e a leitura das cenas (testes)."""
-    buscar = buscar or (lambda geom, inicio, fim: af.pular_cenas_pagas(af.buscar_cenas(geom, inicio, fim, NUVEM_MAXIMA)))
+    buscar = buscar or (lambda geom, inicio, fim: af.pular_cenas_pagas(af.buscar_cenas(geom, inicio, fim, TODAS_AS_CENAS)))
     processar = processar or (lambda itens, zonas: af.processar_itens(itens, zonas, workers, rodadas_extras=2))
     areas = fazenda["areas"]
     inicio = min(a["desde"] for a in areas)
     itens = buscar(fazenda["contorno"], inicio.isoformat(), hoje.isoformat())
     existentes = pares_existentes(con, [a["id"] for a in areas])
-    grupos = planejar(itens, areas, existentes)
+    grupos = planejar(para_ler(itens), areas, existentes)
     por_id = {a["id"]: a for a in areas}
 
     registros, falhas = [], {}
@@ -251,10 +283,11 @@ def processar_fazenda(con, fazenda, hoje, buscar=None, processar=None, workers=4
         falhas.update(f)
 
     imagens, leituras, recusadas, sem_pixel = montar_leituras(registros, [a["id"] for a in areas])
-    novas = gravar(con, imagens, leituras, lido_ate_por_area(areas, grupos, falhas, hoje))
+    passagens = montar_passagens(itens, falhas, recusadas)
+    novas = gravar(con, imagens, leituras, lido_ate_por_area(areas, grupos, falhas, hoje), fazenda["id"], passagens)
     cenas = len({it.id for g in grupos.values() for it in g})
     return {"cenas": cenas, "imagens_novas": novas, "leituras": len(leituras), "falhas": len(falhas),
-            "recusadas": len(recusadas), "sem_pixel": sem_pixel,
+            "recusadas": len(recusadas), "sem_pixel": sem_pixel, "passagens": len(passagens),
             "historico": sum(1 for a in areas if a["desde"] == INICIO_HISTORICO)}
 
 

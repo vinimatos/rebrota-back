@@ -2,15 +2,47 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Dapper;
+using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Tests;
 
-/// <summary>Meus pastos: comentário com foto no retorno, os nomes (erro por área) e o mapa.</summary>
+/// <summary>Meus pastos: comentário com foto no retorno, os nomes (erro por área), o mapa e o aviso das passagens com nuvem.</summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class PastosApiTestes(ApiDeTeste api)
 {
     private static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta) =>
         await resposta.Content.ReadFromJsonAsync<JsonElement>(ApiDeTeste.Json);
+
+    [FatoComApi]
+    public async Task PassagensComNuvem_DepoisDaFoto_SoDestaFazenda()
+    {
+        var (dono, login) = await api.PessoaAsync();
+        var (fazenda, pasto, _) = await api.FazendaAsync(dono);
+        var (outro, _) = await api.PessoaAsync();
+        var (fazendaDoOutro, _, _) = await api.FazendaAsync(outro);
+        var hoje = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("America/Bahia")).DateTime);
+        var foto = hoje.AddDays(-8);
+        await using (var c = await api.Fabrica.AbrirAsync())
+        {
+            var imagem = await c.ExecuteScalarAsync<long>(
+                "INSERT INTO imagem (data, satelite, cena_id) VALUES (@foto, 'sentinel-2c', @cena) RETURNING id", new { foto, cena = Guid.NewGuid().ToString() });
+            await c.ExecuteAsync("INSERT INTO leitura (area_id, imagem_id, ndvi, ndti, pct_limpa, valida) VALUES (@pasto, @imagem, 0.4, 0.1, 100, true)",
+                new { pasto, imagem });
+            // A passagem da foto, duas com nuvem depois dela (dois tiles no mesmo dia contam um) e uma de outra fazenda
+            foreach (var (f, dia) in new[] { (fazenda, foto), (fazenda, hoje.AddDays(-6)), (fazenda, hoje.AddDays(-3)), (fazenda, hoje.AddDays(-3)),
+                         (fazendaDoOutro, hoje.AddDays(-1)) })
+                await c.ExecuteAsync("INSERT INTO passagem_satelite (fazenda_id, cena_id, data, satelite, nuvem_cena) VALUES (@f, @cena, @dia, 'sentinel-2b', 45)",
+                    new { f, cena = Guid.NewGuid().ToString(), dia });
+        }
+
+        var resumo = (await CorpoAsync(await (await api.EntrarAsync(login)).GetAsync($"/api/v1/fazendas/{fazenda}/pastos")))
+            .GetProperty("data").GetProperty("resumo");
+
+        Assert.Equal(foto, DateOnly.Parse(resumo.GetProperty("ultimaFoto").GetString()!, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal($"Nas passagens de {Datas.ListaDeDias([hoje.AddDays(-6), hoje.AddDays(-3)], hoje)}, as nuvens cobriram a fazenda.",
+            resumo.GetProperty("fraseNuvens").GetString());
+    }
 
     [FatoComApi]
     public async Task Retorno_ComComentarioEFoto_SoFotoDeVerdade()

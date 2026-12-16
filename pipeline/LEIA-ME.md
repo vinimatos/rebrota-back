@@ -89,7 +89,14 @@ reaproveita; o `serie_cenas.csv` é o que vai para o sistema.
 No servidor não há KML nem arquivo: o `job_satelite.py` lê as áreas no banco, busca as cenas Sentinel-2 que faltam
 e grava `imagem` e `leitura` direto (o mesmo cálculo deste script). Área sem nada lido (nova, ou de desenho trocado)
 recebe o histórico desde 2018 na primeira rodada; depois, só as cenas desde `area.satelite_lido_ate`. A aplicação
-recalcula a faixa normal das áreas que ganharam leitura. No Render é o cron `rebrota-job-satelite` (de hora em hora:
+recalcula a faixa normal das áreas que ganharam leitura.
+
+O job também grava cada passagem do satélite sobre a fazenda (`passagem_satelite`), com nuvem ou sem: a busca traz as
+cenas com qualquer nuvem, lê só as com até 60% de nuvem na cena inteira e anota as outras sem ler. Cena com erro não
+conta como passagem (ela volta na próxima rodada). Com isso a tela "Meus pastos" explica a foto antiga na época de
+chuva: "Foto do satélite de 8 de dezembro (há 8 dias)" ganha ao lado "Nas passagens de 10 e 13 de dezembro, as nuvens
+cobriram a fazenda." Hoje há três Sentinel-2 (2A, 2B e 2C), cada um a cada 10 dias: na Campo Formoso, uma passagem a
+cada 2 ou 3 dias. No Render é o cron `rebrota-job-satelite` (de hora em hora:
 atende o "Processar agora" da fila e roda o agendado uma vez por dia, a partir das 4h da Bahia).
 
 ```bash

@@ -14,11 +14,12 @@ namespace Rebrota.Api.Handlers.QueryHandlers;
 /// <summary>
 /// A tela "Meus pastos" do protótipo (Pages/Fazenda/Pastos), sem o HTML e sem o mapa (que terá rota própria): o resumo
 /// e um cartão por área, com a situação, o que significa, o gado da área (só para quem vê os dados do produtor), o que
-/// pode vir, a última resposta ao "Isso bate?" e o aviso da parte nova de divisão.
+/// pode vir, a última resposta ao "Isso bate?" e o aviso da parte nova de divisão. Ao lado da data da foto, as passagens
+/// do satélite depois dela que a nuvem cobriu ("Nas passagens de 10 e 13 de dezembro, as nuvens cobriram a fazenda.").
 /// </summary>
 public sealed class ListarPastosQueryHandler(ServicoPainel painel, LeituraDoPastoService regra, ServicoAtencao atencao,
     RepositorioGado gado, ServicoGado regraGado, RepositorioRetornos retornos, RepositorioAreas areas, RepositorioDivisao divisao,
-    ServicoDivisao regraDivisao, ContextoDaFazenda contexto, IUsuarioAtual usuario, Relogio relogio)
+    ServicoDivisao regraDivisao, RepositorioLeituras leituras, ContextoDaFazenda contexto, IUsuarioAtual usuario, Relogio relogio)
     : IRequestHandler<ListarPastosQuery, BaseResult<PastosDto>>
 {
     public async Task<BaseResult<PastosDto>> Handle(ListarPastosQuery request, CancellationToken cancellationToken)
@@ -30,7 +31,9 @@ public sealed class ListarPastosQueryHandler(ServicoPainel painel, LeituraDoPast
         if (dados.Count == 0) return BaseResult<PastosDto>.CreateSuccess(new PastosDto(hoje, null, []), "Nenhuma área ainda.");
 
         var situacoes = dados.Select(d => d.Situacao).ToList();
-        var resumo = regra.Resumir(situacoes, hoje);
+        var passagens = situacoes.Max(s => s.DataUltimaFoto) is { } foto
+            ? await leituras.PassagensAsync(fazendaId, foto, hoje, cancellationToken) : [];
+        var resumo = regra.Resumir(situacoes, hoje, passagens);
         var porArea = dados.ToDictionary(d => d.Area.Id, d => d.Area);
         var lotes = contexto.Acesso.VeDadosDoProdutor ? await gado.NasAreasAsync(situacoes.Select(s => s.AreaId), cancellationToken) : null;
         var podeVir = await painel.OQuePodeVirAsync(fazendaId, [.. dados.Select(d => d.Area)], hoje, cancellationToken);
@@ -50,7 +53,8 @@ public sealed class ListarPastosQueryHandler(ServicoPainel painel, LeituraDoPast
         })];
 
         var dto = new PastosDto(hoje,
-            new ResumoPastosDto(resumo.Frase, resumo.Acao, Selo(resumo.Selo), resumo.UltimaFoto, resumo.FraseFoto, resumo.AreaDaAcao),
+            new ResumoPastosDto(resumo.Frase, resumo.Acao, Selo(resumo.Selo), resumo.UltimaFoto, resumo.FraseFoto, resumo.AreaDaAcao,
+                resumo.FraseNuvens),
             cartoes);
         return BaseResult<PastosDto>.CreateSuccess(dto, "Pastos.");
     }

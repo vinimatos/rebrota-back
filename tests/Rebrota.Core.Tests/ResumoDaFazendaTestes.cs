@@ -90,6 +90,37 @@ public class ResumoDaFazendaTestes
     }
 
     [Fact]
+    public void PassagensComNuvem_DepoisDaFotoDoTopo()
+    {
+        var area = Area("A", TipoArea.Pasto, 0.30, dia: 8);
+        DateOnly D(int mes, int dia) => new(2026, mes, dia);
+
+        // A passagem da própria foto, as de antes e as que ainda não chegaram (depois de hoje) não entram
+        var duas = _servico.Resumir([area], Hoje, [D(11, 3), D(11, 8), D(11, 10), D(11, 13), D(11, 13), D(11, 18)]);
+        Assert.Equal("Nas passagens de 10 e 13 de novembro, as nuvens cobriram a fazenda.", duas.FraseNuvens);
+
+        Assert.Equal("Na passagem de 13 de novembro, as nuvens cobriram a fazenda.",
+            _servico.Resumir([area], Hoje, [D(11, 13)]).FraseNuvens);
+        Assert.Equal("Desde 8 de novembro, o satélite passou 4 vezes e as nuvens cobriram a fazenda em todas. A última passagem foi em 15 de novembro.",
+            _servico.Resumir([area], Hoje, [D(11, 9), D(11, 10), D(11, 13), D(11, 15)]).FraseNuvens);
+
+        // Sem passagem depois da foto (ou sem saber das passagens), nada de aviso
+        Assert.Null(_servico.Resumir([area], Hoje, [D(11, 8)]).FraseNuvens);
+        Assert.Null(_servico.Resumir([area], Hoje).FraseNuvens);
+        // Sem foto nenhuma, a frase da foto e a das nuvens somem juntas
+        Assert.Null(_servico.Resumir([_servico.Avaliar(AreaAberta, [], Faixas, Hoje)], Hoje, [D(11, 13)]).FraseNuvens);
+    }
+
+    [Theory]
+    [InlineData("2026-12-10,2026-12-13", "10 e 13 de dezembro")]
+    [InlineData("2026-11-28,2026-12-03,2026-12-10", "28 de novembro, 3 e 10 de dezembro")]
+    [InlineData("2025-12-30,2026-01-02", "30 de dezembro de 2025 e 2 de janeiro")]
+    [InlineData("2026-12-13,2026-12-10,2026-12-13", "10 e 13 de dezembro")]
+    [InlineData("2026-12-10", "10 de dezembro")]
+    public void ListaDeDias_MesUmaVezSo(string datas, string esperado) =>
+        Assert.Equal(esperado, Datas.ListaDeDias(datas.Split(',').Select(DateOnly.Parse), new DateOnly(2026, 12, 16)));
+
+    [Fact]
     public void AvisoDeFoto_SoNoCartaoComOutraFotoOuFotoVelha()
     {
         var igual = Area("Igual ao topo", TipoArea.Pasto, 0.30, dia: 8);
