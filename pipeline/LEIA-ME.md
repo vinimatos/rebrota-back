@@ -141,8 +141,9 @@ python chuva_chirps.py FazCampoFormoso.kml --inicio 2018-01-01 --saida resultado
 - O pixel do CHIRPS tem cerca de 5 km e soma muita garoa (dias com menos de 5 mm). No sistema, a tela
   mostra primeiro a chuva que molhou o chão (dias de 5 mm ou mais) e a garoa à parte; no mês em que o
   produtor lança o pluviômetro, vale só o pluviômetro. A área técnica mostra, mês a mês, de onde veio o número.
-- O servidor do CHIRPS segura pedidos em paralelo: para baixar anos de uma vez, `--workers 1` foi mais rápido
-  (cerca de 14 dias por minuto) que o padrão.
+- O servidor do CHIRPS segura pedidos em paralelo: para baixar anos de uma vez, `--workers 1` foi mais rápido que o
+  padrão (dez anos da Campo Formoso em cerca de duas horas). Os dias recusados são tentados de novo no fim; o que ainda
+  faltar vem rodando o mesmo comando outra vez.
 
 ## Estudo do radar (`estudo_radar.py`, só estudo)
 
