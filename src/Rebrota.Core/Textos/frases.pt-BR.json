@@ -4850,6 +4850,11 @@
         "oQueFazer": "Veja se o gado está pisando dentro ou na beira da água. Cerque e dê a água num bebedouro, com piso firme em volta.",
         "porque": "O gado, principalmente o bezerro desmamado, sente o gosto e o cheiro e pode beber menos água suja. Bebendo menos, ele come menos e ganha menos peso."
       },
+      "corBarrentaFonte": {
+        "titulo": "Água barrenta",
+        "oQueFazer": "Lave o bebedouro e veja se o barro vem da fonte. Se a água já chega barrenta, leve uma amostra ao laboratório.",
+        "porque": "O gado, principalmente o bezerro desmamado, sente o gosto e o cheiro e pode beber menos água suja. Bebendo menos, ele come menos e ganha menos peso."
+      },
       "bebedouroSujo": {
         "titulo": "Bebedouro sujo",
         "oQueFazer": "Esvazie e esfregue. Depois desinfete com 1 parte de água sanitária para 32 de água (1 copo para 32 copos), deixe 15 minutos e enxágue bem.",

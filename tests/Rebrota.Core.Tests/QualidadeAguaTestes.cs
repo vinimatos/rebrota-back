@@ -83,6 +83,10 @@ public sealed class QualidadeAguaTestes
     {
         var ficha = new FichaFonte(Dia, null, CorAgua.Verde, false, EstadoBebedouro.Sujo, Piso: false, Sombra: true);
         Assert.Equal(["cor_verde", "bebedouro_sujo", "sem_piso"], RegraQualidadeAgua.Avisos(ficha, represa: false, F.Avisos).Select(a => a.Codigo));
+        // Barro na cisterna: o que fazer não é cercar (o gado não pisa dentro)
+        var barro = RegraQualidadeAgua.Avisos(ficha with { Cor = CorAgua.Barrenta }, represa: false, F.Avisos)[0];
+        Assert.Equal(("cor_barrenta", F.Avisos.CorBarrentaFonte.OQueFazer), (barro.Codigo, barro.OQueFazer));
+        Assert.NotEqual(F.Avisos.CorBarrenta.OQueFazer, barro.OQueFazer);
         var boa = new FichaFonte(Dia, false, CorAgua.Limpa, false, EstadoBebedouro.Limpo, true, true);
         Assert.Empty(RegraQualidadeAgua.Avisos(boa, represa: true, F.Avisos));
     }

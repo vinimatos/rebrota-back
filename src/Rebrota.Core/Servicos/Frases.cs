@@ -4456,6 +4456,8 @@ public sealed class FrasesAvisosDaFicha
     public FrasesAvisoDaFicha GadoEntra { get; init; } = new();
     public FrasesAvisoDaFicha CorVerde { get; init; } = new();
     public FrasesAvisoDaFicha CorBarrenta { get; init; } = new();
+    /// <summary>A água barrenta na cisterna, no poço ou na caixa (o gado não pisa dentro dela).</summary>
+    public FrasesAvisoDaFicha CorBarrentaFonte { get; init; } = new();
     public FrasesAvisoDaFicha BebedouroSujo { get; init; } = new();
     public FrasesAvisoDaFicha SemBebedouro { get; init; } = new();
     public FrasesAvisoDaFicha SemPiso { get; init; } = new();

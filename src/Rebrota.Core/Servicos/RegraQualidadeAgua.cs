@@ -71,7 +71,7 @@ public static class RegraQualidadeAgua
         if (ficha.BichoMorto == true) Avisar("bicho_morto", frases.BichoMorto, urgente: true);
         if (entra) Avisar("gado_entra", frases.GadoEntra);
         if (ficha.Cor == CorAgua.Verde) Avisar("cor_verde", frases.CorVerde);
-        if (ficha.Cor == CorAgua.Barrenta && !entra) Avisar("cor_barrenta", frases.CorBarrenta);
+        if (ficha.Cor == CorAgua.Barrenta && !entra) Avisar("cor_barrenta", represa ? frases.CorBarrenta : frases.CorBarrentaFonte);
         if (ficha.Bebedouro == EstadoBebedouro.Sujo) Avisar("bebedouro_sujo", frases.BebedouroSujo);
         if (ficha.Bebedouro == EstadoBebedouro.NaoTem && !entra) Avisar("sem_bebedouro", frases.SemBebedouro);
         if (ficha.Bebedouro != EstadoBebedouro.NaoTem && ficha.Piso == false) Avisar("sem_piso", frases.SemPiso);
