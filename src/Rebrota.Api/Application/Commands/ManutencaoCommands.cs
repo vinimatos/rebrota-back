@@ -21,6 +21,16 @@ public sealed record OcorrenciaCommand(long Estrutura, TipoOcorrencia? Tipo, str
 public sealed record AguaDaFonteCommand(long Estrutura, string? Capacidade, int? Nivel, int? Fundo, DateOnly? DataNivel, MetodoMedicao? Metodo,
     IReadOnlyList<Guid>? Lotes, Guid? Envio) : IRequest<BaseResult<AvisoDto>>;
 
+/// <summary>
+/// O carro-pipa que encheu a cisterna ou a caixa d'água: o dia, os litros (como a pessoa digitou), o valor (só quem vê
+/// dinheiro; o já lançado nas despesas pede <see cref="OutroGasto"/>) e como ela ficou depois (opcional, vira medição).
+/// </summary>
+public sealed record CarroPipaCommand(long Estrutura, DateOnly? Data, string? Litros, string? Valor, int? Nivel, bool OutroGasto, Guid? Envio)
+    : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>Exclui o carro-pipa lançado por engano (sai das contas e fica guardado).</summary>
+public sealed record ExcluirCarroPipaCommand(long Estrutura, long CarroPipa) : IRequest<BaseResult<AvisoDto>>;
+
 /// <summary>Corrige quantos são e as medidas.</summary>
 public sealed record MedidasDaEstruturaCommand(long Estrutura, string? Quantidade, string? Comprimento, string? Litros, string? Extensao)
     : IRequest<BaseResult<AvisoDto>>;

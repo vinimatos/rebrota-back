@@ -103,6 +103,21 @@ public sealed class ManutencaoController(IMediator mediator) : RebrotaController
         Responder(new AguaDaFonteCommand(estruturaId, corpo.Capacidade, corpo.Nivel, corpo.Fundo, corpo.DataNivel, corpo.Metodo, corpo.Lotes, corpo.Envio),
             cancelamento);
 
+    /// <summary>
+    /// O carro-pipa que encheu a cisterna ou a caixa d'água (com o <c>envio</c>): os litros ficam na ficha, o valor entra
+    /// nos gastos da fazenda e o nível de depois, quando informado, vira medição.
+    /// </summary>
+    [HttpPost("{estruturaId:long}/carros-pipa")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "lançou um carro-pipa numa cisterna")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> CarroPipa(Guid fazendaId, long estruturaId, [FromBody] CarroPipaRequest corpo, CancellationToken cancelamento) =>
+        Responder(new CarroPipaCommand(estruturaId, corpo.Data, corpo.Litros, corpo.Valor, corpo.Nivel, corpo.OutroGasto, corpo.Envio), cancelamento);
+
+    /// <summary>Exclui um carro-pipa (sai das contas e fica guardado).</summary>
+    [HttpDelete("{estruturaId:long}/carros-pipa/{carroPipaId:long}")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "excluiu um carro-pipa de uma cisterna")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> ExcluirCarroPipa(Guid fazendaId, long estruturaId, long carroPipaId, CancellationToken cancelamento) =>
+        Responder(new ExcluirCarroPipaCommand(estruturaId, carroPipaId), cancelamento);
+
     /// <summary>Corrige quantos são e as medidas.</summary>
     [HttpPut("{estruturaId:long}/medidas")]
     [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "corrigiu as medidas de uma estrutura")]

@@ -48,10 +48,13 @@ public sealed record LoteDaFonteDto(Guid Id, string Nome, bool AquiAgora, bool E
 
 /// <summary>
 /// A água da fonte (cisterna, caixa d'água, poço, água encanada): se acaba (poço e água encanada não), se tem nível,
-/// quanto cabe, o fundo, os níveis e os fundos para escolher, os lotes e as últimas medições.
+/// quanto cabe, o fundo, os níveis e os fundos para escolher, os lotes, as últimas medições e os carros-pipa (com o resumo dos últimos 30 dias).
 /// </summary>
 public sealed record AguaDaFonteDto(bool NaoAcaba, bool TemNivel, string? Capacidade, int? Fundo, IReadOnlyList<NivelDto> Niveis, IReadOnlyList<NivelDto> Fundos,
-    IReadOnlyList<LoteDaFonteDto> Lotes, IReadOnlyList<MedicaoAgua> Medicoes);
+    IReadOnlyList<LoteDaFonteDto> Lotes, IReadOnlyList<MedicaoAgua> Medicoes, IReadOnlyList<CarroPipaDto> CarrosPipa, string? ResumoDosCarrosPipa);
+
+/// <summary>Um carro-pipa da cisterna ou caixa d'água; o valor só para quem vê dinheiro (nulo para o vaqueiro).</summary>
+public sealed record CarroPipaDto(long Id, DateOnly Data, int Litros, decimal? Valor, string? Quem);
 
 /// <summary>Uma mudança de pasto já feita, em palavras.</summary>
 public sealed record MudancaDaEstruturaDto(long Id, string Texto, DateOnly Data, string? Quem);

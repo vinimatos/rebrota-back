@@ -124,6 +124,44 @@ public sealed class ManutencaoNoBancoTestes(BancoDeTeste banco) : IClassFixture<
     }
 
     [FatoComBanco]
+    public async Task CarroPipa_ComNivelViraMedicao_EnvioRepetidoNaoDuplica_SoSeExclui()
+    {
+        var (usuario, fazenda) = await CriarAsync();
+        var (_, outra) = await CriarAsync();
+        var cisterna = await Repositorio.CriarEstruturaAsync(fazenda, TipoEstrutura.Cisterna, "Cisterna da casa", null, null, null, usuario);
+        var poco = await Repositorio.CriarEstruturaAsync(fazenda, TipoEstrutura.Poco, "Poço", null, null, null, usuario);
+        var envio = Guid.NewGuid();
+        var pipa = new CarroPipaNovo(new DateOnly(2026, 11, 18), 16000, 350m, 100, usuario, envio);
+        Assert.True(await Repositorio.RegistrarCarroPipaAsync(fazenda, cisterna, pipa));
+        // O celular reenviou o mesmo formulário: nem o carro-pipa nem a medição entram de novo
+        Assert.False(await Repositorio.RegistrarCarroPipaAsync(fazenda, cisterna, pipa));
+        // Sem o nível de depois: só o carro-pipa
+        Assert.True(await Repositorio.RegistrarCarroPipaAsync(fazenda, cisterna, new CarroPipaNovo(new DateOnly(2026, 11, 25), 8000, null, null, usuario, null)));
+
+        var pipas = await Repositorio.CarrosPipaAsync(fazenda, cisterna);
+        Assert.Equal([8000, 16000], pipas.Select(p => p.Litros));
+        Assert.Equal((350m, "Cássio"), (pipas[1].Valor!.Value, pipas[1].Quem));
+        var medicao = Assert.Single(await Repositorio.MedicoesAsync(fazenda, cisterna));
+        Assert.Equal((100, new DateOnly(2026, 11, 18), MetodoMedicao.Olhado), (medicao.NivelPct, medicao.Data, medicao.Metodo));
+        Assert.Equal(100, Assert.Single(await Repositorio.EstruturasAsync(fazenda), e => e.Id == cisterna).NivelPct);
+
+        // Poço não se enche de carro-pipa; cisterna de outra fazenda: nada é gravado
+        await Assert.ThrowsAsync<PostgresException>(() => Repositorio.RegistrarCarroPipaAsync(fazenda, poco, pipa with { Envio = null }));
+        Assert.False(await Repositorio.RegistrarCarroPipaAsync(outra, cisterna, pipa with { Envio = null }));
+
+        // Exclusão lógica, uma vez só; a medição que veio junto fica
+        Assert.False(await Repositorio.ExcluirCarroPipaAsync(fazenda, poco, pipas[1].Id, usuario));
+        Assert.True(await Repositorio.ExcluirCarroPipaAsync(fazenda, cisterna, pipas[1].Id, usuario));
+        Assert.False(await Repositorio.ExcluirCarroPipaAsync(fazenda, cisterna, pipas[1].Id, usuario));
+        Assert.Equal(8000, Assert.Single(await Repositorio.CarrosPipaAsync(fazenda)).Litros);
+        Assert.Single(await Repositorio.MedicoesAsync(fazenda, cisterna));
+
+        await using var c = await banco.Fabrica.AbrirAsync();
+        await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteAsync("UPDATE carro_pipa SET litros = 1000 WHERE estrutura_id = @cisterna", new { cisterna }));
+        await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteAsync("DELETE FROM carro_pipa WHERE estrutura_id = @cisterna", new { cisterna }));
+    }
+
+    [FatoComBanco]
     public async Task Medicao_SoEmCisternaOuCaixaDaguaDaMesmaFazenda()
     {
         var (usuario, fazenda) = await CriarAsync();

@@ -298,6 +298,55 @@ public sealed class ServicoManutencao(Frases frases)
     public const int DiasMaximosMedicao = 60;
 
     /// <summary>
+    /// O carro-pipa que encheu a cisterna ou a caixa d'água: o dia (até hoje), os litros (como a pessoa digitou; não mais
+    /// que cabe, quando se sabe quanto cabe), o valor (opcional; nulo quando quem lança não vê dinheiro) e como ela ficou
+    /// depois (opcional, na escala do nível; só para dias dos últimos <see cref="DiasMaximosMedicao"/>, como a medição).
+    /// Erros por campo ("Data", "Litros", "Valor", "Nivel").
+    /// </summary>
+    public (Dictionary<string, string> Erros, int Litros, decimal? Valor) ValidarCarroPipa(Estrutura fonte, DateOnly? data, string? litros, string? valor,
+        int? nivelDepois, DateOnly hoje)
+    {
+        var t = Textos;
+        var erros = new Dictionary<string, string>();
+        if (data is null) erros["Data"] = t.PipaErroDia;
+        else if (data > hoje) erros["Data"] = t.PipaErroDiaFuturo;
+        var lidos = Numeros.Ler(litros);
+        if (lidos is null || lidos < 100 || lidos > 1_000_000 || lidos != Math.Floor(lidos.Value)) erros["Litros"] = t.PipaErroLitros;
+        else if (fonte.CapacidadeLitros is { } cabe && lidos > cabe)
+            erros["Litros"] = Preencher(t.PipaErroMaisQueCabe, ("capacidade", Numeros.Inteiro(cabe)));
+        decimal? custo = null;
+        if (!string.IsNullOrWhiteSpace(valor))
+        {
+            custo = Numeros.Ler(valor);
+            if (custo is not { } c || c < 0 || c > 100_000_000) erros["Valor"] = t.PipaErroValor;
+        }
+        if (nivelDepois is { } nivel)
+        {
+            if (Niveis.All(n => n.Pct != nivel)) erros["Nivel"] = t.PipaErroNivel;
+            else if (data is { } dia && dia <= hoje && dia < hoje.AddDays(-DiasMaximosMedicao))
+                erros["Nivel"] = Preencher(t.PipaErroNivelAntigo, ("dias", DiasMaximosMedicao.ToString(Numeros.PtBr)));
+        }
+        return (erros, erros.ContainsKey("Litros") ? 0 : (int)lidos!.Value, erros.ContainsKey("Valor") ? null : custo);
+    }
+
+    /// <summary>
+    /// O resumo dos carros-pipa dos últimos <paramref name="dias"/> dias ("Nos últimos 30 dias vieram 32.000 litros em 2
+    /// carros-pipa"), com o gasto para quem vê dinheiro. Nulo sem nenhum no período.
+    /// </summary>
+    public string? ResumoDosCarrosPipa(IReadOnlyList<CarroPipa> pipas, DateOnly hoje, bool veDinheiro, int dias = 30)
+    {
+        var t = Textos;
+        var doPeriodo = pipas.Where(p => p.Data > hoje.AddDays(-dias) && p.Data <= hoje).ToList();
+        if (doPeriodo.Count == 0) return null;
+        var litros = Numeros.Inteiro(doPeriodo.Sum(p => p.Litros));
+        var texto = doPeriodo.Count == 1
+            ? Preencher(t.PipaResumoUm, ("dias", dias.ToString(Numeros.PtBr)), ("litros", litros))
+            : Preencher(t.PipaResumoVarios, ("dias", dias.ToString(Numeros.PtBr)), ("litros", litros), ("vezes", doPeriodo.Count.ToString(Numeros.PtBr)));
+        var gasto = doPeriodo.Sum(p => p.Valor ?? 0);
+        return veDinheiro && gasto > 0 ? $"{texto} {Preencher(t.PipaResumoGasto, ("valor", Numeros.Reais(gasto)))}" : texto;
+    }
+
+    /// <summary>
     /// Como está cada estrutura: o problema fica em aberto até um reparo da mesma estrutura no mesmo dia ou depois; a
     /// próxima revisão é a da ocorrência mais recente que marcou uma, e está vencida quando passou e nada foi lançado
     /// desde então. Primeiro as que pedem atenção.
@@ -339,4 +388,13 @@ public sealed class ServicoManutencao(Frases frases)
     public static IEnumerable<Despesa> ComoDespesas(IEnumerable<Ocorrencia> ocorrencias, IReadOnlyList<Estrutura> estruturas) =>
         ocorrencias.Where(o => o.Custo is > 0).Select(o => new Despesa(-1_000_000_000L - o.Id, CategoriaDespesa.Manutencao,
             $"{estruturas.FirstOrDefault(e => e.Id == o.EstruturaId)?.Nome ?? "Estrutura"}: {o.Descricao}", o.Custo!.Value, o.Data, null, null));
+
+    /// <summary>
+    /// O custo dos carros-pipa como despesas do relatório (tipo "Outros"), sem gravar como despesa. O número fica abaixo
+    /// dos da manutenção (−2 bilhões menos o do carro-pipa), para não se confundir com eles.
+    /// </summary>
+    public IEnumerable<Despesa> ComoDespesas(IEnumerable<CarroPipa> pipas, IReadOnlyList<Estrutura> estruturas) =>
+        pipas.Where(p => p.Valor is > 0).Select(p => new Despesa(-2_000_000_000L - p.Id, CategoriaDespesa.Outros,
+            Preencher(Textos.PipaDespesa, ("litros", Numeros.Inteiro(p.Litros)), ("nome", estruturas.FirstOrDefault(e => e.Id == p.EstruturaId)?.Nome ?? "cisterna")),
+            p.Valor!.Value, p.Data, null, null));
 }
