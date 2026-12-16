@@ -29,8 +29,8 @@ A ordem no semiárido é **chuva → chão molhado → capim verdeja 1 a 3 seman
   Média de cada zona com recuo de 10 m da borda e no mínimo 50 pixels.
 - Verde: fotos boas (80% ou mais limpas) do Sentinel-2 e do Landsat 8/9 ajustado ao Sentinel-2:
   192 na área aberta e 226 na caatinga.
-- Chuva: CHIRPS 3.0 diário no ponto da fazenda, de 1/1/2017 a 31/10/2026 (o último dia publicado), menos 3 dias de
-  abril de 2019 que o servidor recusou. Os casos sem a chuva completa ficam fora das comparações.
+- Chuva: CHIRPS 3.0 diário no ponto da fazenda, de 1/1/2017 a 31/10/2026 (o último dia publicado). Os casos sem a
+  chuva completa (radar de novembro e dezembro de 2026) ficam fora das comparações.
 - Treino ano a ano: para testar um ano, o modelo aprende só com os outros anos (inclusive o normal da época).
 
 ## 1. O radar acompanha o verde?
@@ -68,17 +68,17 @@ verdejou) quando o verde mudou 0,03 ou mais.
 
 | Zona e período | Casos | Nada mudou | Época | Época + chuva | Época + radar | Época + radar + chuva |
 |---|---|---|---|---|---|---|
-| Área aberta, ano todo | 145 | 0,133 | 0,136 | 0,132 | 0,103 | **0,100** |
-| Área aberta, chuva (nov a abr) | 68 | 0,138 | 0,155 | 0,155 | 0,082 | **0,074** |
-| Área aberta, seca (mai a out) | 77 | 0,128 | 0,119 | **0,111** | 0,122 | 0,123 |
-| Caatinga, ano todo | 209 | 0,098 | 0,090 | 0,083 | 0,084 | **0,081** |
-| Caatinga, chuva (nov a abr) | 102 | 0,093 | 0,119 | 0,101 | 0,098 | **0,093** |
-| Caatinga, seca (mai a out) | 107 | 0,103 | **0,062** | 0,067 | 0,070 | 0,069 |
+| Área aberta, ano todo | 152 | 0,132 | 0,138 | 0,133 | 0,102 | **0,099** |
+| Área aberta, chuva (nov a abr) | 72 | 0,137 | 0,151 | 0,152 | 0,079 | **0,073** |
+| Área aberta, seca (mai a out) | 80 | 0,128 | 0,125 | **0,116** | 0,123 | 0,122 |
+| Caatinga, ano todo | 217 | 0,102 | 0,090 | 0,085 | 0,086 | **0,084** |
+| Caatinga, chuva (nov a abr) | 107 | 0,103 | 0,119 | 0,107 | 0,103 | **0,100** |
+| Caatinga, seca (mai a out) | 110 | 0,101 | **0,061** | 0,064 | 0,070 | 0,067 |
 
-Acerto do sentido na área aberta, época das chuvas: época 53%, época + chuva 62%, época + radar 92%, tudo junto 89%.
+Acerto do sentido na área aberta, época das chuvas: época 57%, época + chuva 67%, época + radar 92%, tudo junto 90%.
 
 Na área aberta, na época das chuvas (quando a nuvem mais atrapalha), **o radar corta o erro pela metade e a chuva
-sozinha não ajuda nada** (0,155 com e sem ela). O radar vê o que a chuva não diz: quanto o capim respondeu. Na seca, a
+sozinha não ajuda nada** (0,151 sem ela, 0,152 com ela). O radar vê o que a chuva não diz: quanto o capim respondeu. Na seca, a
 chuva ajuda um pouco e o radar não. Na caatinga, chuva e radar dão ganhos pequenos e parecidos.
 
 ## 4. A umidade de hoje anuncia o verde de daqui a 10 a 30 dias?
@@ -101,8 +101,8 @@ sentido nos 6 casos que mudaram, contra 3 de 6 da época. São 9 casos, pouco pa
 
 ## Conclusão
 
-- **Serve:** o radar como "foto debaixo da nuvem" na área aberta, na época das chuvas. Erro de 0,155 (época) para
-  0,074 (radar + chuva) e o sentido certo 9 em cada 10 vezes. É o caso do aviso
+- **Serve:** o radar como "foto debaixo da nuvem" na área aberta, na época das chuvas. Erro de 0,151 (época) para
+  0,073 (radar + chuva) e o sentido certo 9 em cada 10 vezes. É o caso do aviso
   "Nublado em 10 e 13 dez": o sistema poderia dizer se o pasto continua verdejando mesmo sem foto.
 - **Não serve:** a umidade do radar (ou a chuva) como previsão do verde de daqui a 2 a 4 semanas. "Vem verde por aí"
   não se sustenta com estes dados.
