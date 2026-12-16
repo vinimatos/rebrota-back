@@ -299,6 +299,28 @@ O banco de produção tinha a base da ANM dos 27 estados (369 dos 399 MB) com fa
 - **Testes:** `pipeline/test_carregar_sigmine.py`, com banco de verdade e o download simulado.
 - Nada muda na API, no banco nem no front.
 
+## Ficha da água e medida do sal (16/12/2026)
+
+A tela Qualidade da água (`GET .../agua/qualidade`) passa a ter, além do laudo do laboratório, o que o produtor vê e
+mede sem técnico, sempre com o que fazer e o porquê tirados de documento da Embrapa (os links vêm em `referencias`):
+
+- **Ficha da fonte** (`PUT .../agua/qualidade/ficha`, uma por fonte por dia, em `ficha_fonte_agua`): o gado entra na
+  represa, a cor da água, bicho morto, o bebedouro (limpo, sujo, não tem), o piso em volta e a sombra. As perguntas e as
+  respostas vêm da API (`perguntas`); cada resposta ruim vira um aviso (`fichas[].ficha.avisos`), o bicho morto primeiro
+  e marcado como urgente. Base: Embrapa, "Água na pecuária", cap. 5 (cercar a represa, bebedouro, piso áspero, água
+  sanitária 1:32 por 15 minutos, sombra, botulismo, alga na seca, até 9% mais ganho no bezerro com água boa).
+- **Medida do sal** (`POST .../agua/qualidade/sal`, `DELETE .../agua/qualidade/sal/{medidaId}`, em `medida_sal_agua`):
+  a leitura do medidor de bolso como apareceu na tela, em µS/cm, mS/cm (= dS/m) ou ppm (= mg/L). A faixa é da tabela da
+  Embrapa Semiárido: Runyan e Bader para a condutividade, Bagley e outros para os sólidos, cada uma com a frase da sua
+  fonte. Mostra também a troca aos poucos e os lotes de vaca, novilha e bezerro que bebem ali quando a tabela pede
+  cuidado com vaca prenhe, vaca dando leite e animal novo. Sem sinal: `envio`.
+- **Pastos longe da água** (`longe`): a parte de cada pasto a mais de 300 m da represa ou da fonte e do bebedouro
+  marcados no mapa, calculada no PostGIS. Parte menor que 1 tarefa ou que 5% do pasto não aparece.
+- Banco: migration `0107_ficha_e_sal_da_agua.sql` (a fonte tem de ser da fazenda, conferido por gatilho; a medida não se
+  apaga). Testes: `QualidadeAguaTestes`, `QualidadeAguaNoBancoTestes` e dois em `AguaApiTestes`.
+- O laudo do laboratório continua como veio, sem conta do app em cima. Ficaram de fora, para depois: o aviso de seca
+  pelo nível da represa e o tamanho do bebedouro para o lote.
+
 ## Virada (quando o front estiver no ar)
 
 **Pronto neste repositório** (o protótipo não foi alterado):

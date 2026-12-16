@@ -82,6 +82,7 @@ public sealed class Frases
     public FrasesGuiaDeTransito GuiaDeTransito { get; init; } = new();
     public FrasesDetalheLote DetalheLote { get; init; } = new();
     public FrasesSugestoesSeca SugestoesSeca { get; init; } = new();
+    public FrasesQualidadeAgua QualidadeAgua { get; init; } = new();
 
     private static readonly JsonSerializerOptions Opcoes = new() { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip };
 
@@ -4380,4 +4381,106 @@ public sealed class FrasesGuiaDeTransito
     public string Levar { get; init; } = "";
     public string Atalho { get; init; } = "";
     public List<string> Passos { get; init; } = [];
+}
+
+/// <summary>Ficha da fonte de água e medida do sal (frases.pt-BR.json, seção "qualidadeAgua").</summary>
+public sealed class FrasesQualidadeAgua
+{
+    public string Subtitulo { get; init; } = "";
+    public IReadOnlyList<FrasesPerguntaFicha> Perguntas { get; init; } = [];
+    public string FichaTitulo { get; init; } = "";
+    public string FichaResponder { get; init; } = "";
+    public string FichaDe { get; init; } = "";
+    public string FichaTudoCerto { get; init; } = "";
+    public string FichaGuardada { get; init; } = "";
+    public string FichaGuardadaAvisos { get; init; } = "";
+    public string FichaGuardadaUmAviso { get; init; } = "";
+    public FrasesAvisosDaFicha Avisos { get; init; } = new();
+    public string SalTitulo { get; init; } = "";
+    public string SalSemMedida { get; init; } = "";
+    public string SalComoMedir { get; init; } = "";
+    public string SalGuardada { get; init; } = "";
+    public string SalExcluida { get; init; } = "";
+    public IReadOnlyList<FrasesOpcao> Unidades { get; init; } = [];
+    public FrasesFaixasSal Faixas { get; init; } = new();
+    public FrasesFaixasSal PelaCondutividade { get; init; } = new();
+    public FrasesFaixasSal PelosSolidos { get; init; } = new();
+    public string AosPoucos { get; init; } = "";
+    public string BebemAqui { get; init; } = "";
+    public string CuidadoCom { get; init; } = "";
+    public string LongeTitulo { get; init; } = "";
+    public string LongeLinha { get; init; } = "";
+    public string LongeOQueFazer { get; init; } = "";
+    public string LongePorque { get; init; } = "";
+    public string LongeConta { get; init; } = "";
+    public string LongeSemPontos { get; init; } = "";
+    public string LongeTudoPerto { get; init; } = "";
+    public string ReferenciasTitulo { get; init; } = "";
+    public IReadOnlyList<FrasesLink> Referencias { get; init; } = [];
+}
+
+/// <summary>Uma pergunta da ficha: a chave no pedido, o texto, as respostas e quando ela aparece.</summary>
+public sealed class FrasesPerguntaFicha
+{
+    public string Chave { get; init; } = "";
+    public string Texto { get; init; } = "";
+    /// <summary>Só para represa (o gado entrar na água).</summary>
+    public bool SoRepresa { get; init; }
+    /// <summary>Só quando a fonte tem bebedouro (o piso em volta dele).</summary>
+    public bool SoComBebedouro { get; init; }
+    public IReadOnlyList<FrasesOpcao> Opcoes { get; init; } = [];
+}
+
+public sealed class FrasesOpcao
+{
+    public string Valor { get; init; } = "";
+    public string Texto { get; init; } = "";
+}
+
+public sealed class FrasesLink
+{
+    public string Titulo { get; init; } = "";
+    public string Link { get; init; } = "";
+}
+
+public sealed class FrasesAvisoDaFicha
+{
+    public string Titulo { get; init; } = "";
+    public string OQueFazer { get; init; } = "";
+    public string Porque { get; init; } = "";
+}
+
+public sealed class FrasesAvisosDaFicha
+{
+    public FrasesAvisoDaFicha BichoMorto { get; init; } = new();
+    public FrasesAvisoDaFicha GadoEntra { get; init; } = new();
+    public FrasesAvisoDaFicha CorVerde { get; init; } = new();
+    public FrasesAvisoDaFicha CorBarrenta { get; init; } = new();
+    /// <summary>A água barrenta na cisterna, no poço ou na caixa (o gado não pisa dentro dela).</summary>
+    public FrasesAvisoDaFicha CorBarrentaFonte { get; init; } = new();
+    public FrasesAvisoDaFicha BebedouroSujo { get; init; } = new();
+    public FrasesAvisoDaFicha SemBebedouro { get; init; } = new();
+    public FrasesAvisoDaFicha SemPiso { get; init; } = new();
+    public FrasesAvisoDaFicha SemSombra { get; init; } = new();
+}
+
+/// <summary>Uma frase por faixa do sal (a tabela dos sólidos não tem o "uso limitado": fica vazia).</summary>
+public sealed class FrasesFaixasSal
+{
+    public string Excelente { get; init; } = "";
+    public string MuitoBoa { get; init; } = "";
+    public string ServeParaOGado { get; init; } = "";
+    public string Limitada { get; init; } = "";
+    public string MuitoLimitada { get; init; } = "";
+    public string NaoUse { get; init; } = "";
+
+    public string Da(FaixaSal faixa) => faixa switch
+    {
+        FaixaSal.Excelente => Excelente,
+        FaixaSal.MuitoBoa => MuitoBoa,
+        FaixaSal.ServeParaOGado => ServeParaOGado,
+        FaixaSal.Limitada => Limitada,
+        FaixaSal.MuitoLimitada => MuitoLimitada,
+        _ => NaoUse,
+    };
 }
