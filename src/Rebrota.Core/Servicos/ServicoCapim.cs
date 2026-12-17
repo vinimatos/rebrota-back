@@ -4,8 +4,9 @@ using static Rebrota.Core.Servicos.Frases;
 namespace Rebrota.Core.Servicos;
 
 /// <summary>
-/// Coleta da altura do capim e do corte de 1 m², sem banco e sem tela. Por enquanto só guarda: os dados servem
-/// para, mais tarde, calibrar quantos dias o pasto aguenta. Medir quando o lote entra e a cada 15 dias.
+/// A medida do capim do pasto e o corte de 1 m², sem banco e sem tela. A medida usa a escala única (<see cref="AlturaCapim"/>,
+/// com a cobertura e o estado) e também vira a medida da lotação (<see cref="ServicoCapimPelaAltura"/>); com os cortes,
+/// serve para calibrar mais tarde quantos dias o pasto aguenta. Medir quando o lote entra e a cada 15 dias.
 /// </summary>
 public sealed class ServicoCapim(Frases frases)
 {
@@ -33,8 +34,8 @@ public sealed class ServicoCapim(Frases frases)
         if (ultima is null) return null;
         var proxima = ultima.Data.AddDays(IntervaloDias);
         return new(false, entradaDoLote is null
-            ? Preencher(Textos.Ultima, ("altura", ultima.Altura.Nome().ToLowerInvariant()), ("data", Datas.PorExtenso(ultima.Data, hoje)))
-            : Preencher(Textos.UltimaComProxima, ("altura", ultima.Altura.Nome().ToLowerInvariant()), ("data", Datas.PorExtenso(ultima.Data, hoje)),
+            ? Preencher(Textos.Ultima, ("altura", Textos.Altura(ultima.Altura).ToLowerInvariant()), ("data", Datas.PorExtenso(ultima.Data, hoje)))
+            : Preencher(Textos.UltimaComProxima, ("altura", Textos.Altura(ultima.Altura).ToLowerInvariant()), ("data", Datas.PorExtenso(ultima.Data, hoje)),
                 ("proxima", Datas.PorExtenso(proxima, hoje))));
     }
 
@@ -83,7 +84,7 @@ public sealed class ServicoCapim(Frases frases)
         }
         if (porAltura.Count > 0)
             lista.Add(Preencher(Textos.PorAltura, ("lista", string.Join("; ", porAltura.Select(a =>
-                Preencher(Textos.PorAlturaItem, ("altura", a.Altura == AlturaCapim.Joelho ? "no joelho" : $"na {a.Altura.Nome().ToLowerInvariant()}"), ("kg", Numeros.UmaCasa(a.MediaKgM2)), ("cortes", a.Cortes)))))));
+                Preencher(Textos.PorAlturaItem, ("altura", Textos.Altura(a.Altura).ToLowerInvariant()), ("kg", Numeros.UmaCasa(a.MediaKgM2)), ("cortes", a.Cortes)))))));
         return lista;
     }
 

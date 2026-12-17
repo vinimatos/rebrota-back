@@ -113,10 +113,24 @@ public sealed class AreaApiTestes(ApiDeTeste api)
         var envio = Guid.NewGuid().ToString();
         var hoje = c.Hoje.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
-        var primeira = await CorpoAsync(await cliente.PostAsync($"{rota}/medidas", Formulario(("data", hoje), ("altura", "Cintura"), ("envio", envio))));
+        // A escala única: rente ao chão (a seca do sertão), cobrindo pouco do chão, seco
+        MultipartFormDataContent Medida() => Formulario(("data", hoje), ("altura", "rente_ao_chao"), ("cobertura", "pouca"), ("estado", "seco"), ("envio", envio));
+        var primeira = await CorpoAsync(await cliente.PostAsync($"{rota}/medidas", Medida()));
         Assert.True(primeira.GetProperty("success").GetBoolean(), primeira.ToString());
-        var segunda = await CorpoAsync(await cliente.PostAsync($"{rota}/medidas", Formulario(("data", hoje), ("altura", "Cintura"), ("envio", envio))));
+        var segunda = await CorpoAsync(await cliente.PostAsync($"{rota}/medidas", Medida()));
         Assert.True(segunda.GetProperty("data").GetProperty("jaRegistrado").GetBoolean());
+        // A mesma medida já entra na conta da lotação, uma vez só
+        var naLotacao = (await CorpoAsync(await cliente.GetAsync($"/api/v1/fazendas/{c.Fazenda}/lotacao"))).GetProperty("data").GetProperty("pastos")
+            .EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == c.Pasto).GetProperty("medida").GetString()!;
+        foreach (var trecho in new[] { "rente ao chão", "cobre pouco do chão", "seco" })
+            Assert.Contains(trecho, naLotacao, StringComparison.Ordinal);
+
+        // Da fila antiga do celular ("Joelho", sem cobertura nem estado): a altura vale, pede o resto
+        var antiga = await cliente.PostAsync($"{rota}/medidas", Formulario(("data", hoje), ("altura", "Joelho"), ("envio", Guid.NewGuid().ToString())));
+        Assert.Equal(HttpStatusCode.BadRequest, antiga.StatusCode);
+        var camposAntiga = (await CorpoAsync(antiga)).GetProperty("campos");
+        Assert.False(camposAntiga.TryGetProperty("altura", out _), camposAntiga.ToString());
+        Assert.True(camposAntiga.TryGetProperty("cobertura", out _) && camposAntiga.TryGetProperty("estado", out _), camposAntiga.ToString());
 
         var semAltura = Formulario(("data", hoje));
         var arquivo = new ByteArrayContent([1, 2, 3]);

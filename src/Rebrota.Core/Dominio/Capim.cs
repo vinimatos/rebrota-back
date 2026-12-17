@@ -1,10 +1,18 @@
 namespace Rebrota.Core.Dominio;
 
-/// <summary>Altura do capim, como o produtor vê no campo: até a canela, o joelho ou a cintura.</summary>
-public enum AlturaCapim { Canela, Joelho, Cintura }
+/// <summary>
+/// Até onde o capim do pasto chega no corpo de quem está em pé nele: a única escala de altura do app, a mesma no "Medir o
+/// capim" do pasto e na conta da lotação. De rente ao chão (a seca do sertão, com o pasto rapado) à cintura. Cada uma é
+/// uma faixa de centímetros (<see cref="Servicos.ServicoCapimPelaAltura.Centimetros"/>). Medidas antigas do pasto só têm
+/// canela, joelho ou cintura (migration 0018); a 0111 abriu as cinco.
+/// </summary>
+public enum AlturaCapim { RenteAoChao, Tornozelo, Canela, Joelho, Cintura }
 
-/// <summary>Uma medida da altura do capim (com ou sem foto).</summary>
-public sealed record MedidaCapim(long Id, DateOnly Data, AlturaCapim Altura, bool TemFoto);
+/// <summary>
+/// Uma medida do capim do pasto (com ou sem foto). <paramref name="Cobertura"/> e <paramref name="Estado"/>: nulos nas
+/// medidas de antes da escala única (só a altura).
+/// </summary>
+public sealed record MedidaCapim(long Id, DateOnly Data, AlturaCapim Altura, bool TemFoto, CoberturaDoChao? Cobertura = null, EstadoDoCapim? Estado = null);
 
 /// <summary>
 /// Um corte de 1 m²: o peso do capim cortado rente ao chão no quadrado, pesado verde. Opcional, o peso seco em gramas, de
@@ -42,22 +50,6 @@ public sealed record CapimPorAltura(AlturaCapim Altura, int Cortes, decimal Medi
 
 /// <summary>O lembrete do cartão "Altura do capim": se está na hora de medir e a frase.</summary>
 public sealed record LembreteCapim(bool NaHora, string Frase);
-
-public static class RotulosCapim
-{
-    public static string Nome(this AlturaCapim altura) => altura switch
-    {
-        AlturaCapim.Canela => "Até a canela",
-        AlturaCapim.Joelho => "Até o joelho",
-        _ => "Até a cintura",
-    };
-}
-
-/// <summary>
-/// Até onde o capim do pasto chega no corpo de quem está em pé nele, a medida do produtor para a conta da lotação (de
-/// rente ao chão à cintura). Diferente de <see cref="AlturaCapim"/>, a do lembrete de 15 dias da página do pasto.
-/// </summary>
-public enum AlturaPeloCorpo { RenteAoChao, Tornozelo, Canela, Joelho, Cintura }
 
 /// <summary>Quanto do chão do pasto o capim cobre, olhando o pasto como um todo.</summary>
 public enum CoberturaDoChao { Pouca, Metade, QuaseToda }

@@ -112,6 +112,9 @@ public sealed record SituacaoArea(
 /// <param name="FraseNuvens">"O satélite passou em 10 e 13 de dezembro, mas as nuvens cobriram a fazenda. Vale a última
 /// foto boa.": aparece ao tocar no chip. Nula quando não houve passagem depois da foto do topo.</param>
 /// <param name="NuvensCurta">O chip ao lado da foto: "Nublado em 10 e 13 dez". Nula junto com a frase.</param>
+/// <param name="Contagem">"3 de 6 pastos mais secos que nos outros anos, nesta época.": a frase do número do Início. Nula
+/// sem nenhuma área mais seca.</param>
+/// <param name="MaisSecas">As áreas mais secas que nos outros anos (Atenção e Crítico), da pior para a melhor.</param>
 public sealed record ResumoFazenda(
     string? Frase,
     string? Acao,
@@ -122,6 +125,8 @@ public sealed record ResumoFazenda(
     Guid? AreaDaAcao = null,
     string? FraseNuvens = null,
     string? NuvensCurta = null,
+    string? Contagem = null,
+    IReadOnlyList<Guid>? MaisSecas = null,
     DateOnly? ProximaPassagem = null,
     string? ProximaPassagemCurta = null);
 

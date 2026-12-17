@@ -12,13 +12,13 @@ public sealed class CapimPelaAlturaTestes
     public void Canela_Metade_Da320A1240KgPorTarefa()
     {
         // (177 + 111 x 15) x 40% x 0,4356 ha = 321 → 320; (177 + 111 x 35) x 70% x 0,4356 ha = 1.239 → 1.240
-        Assert.Equal(new CapimPelaAltura(320m, 1240m), ServicoCapimPelaAltura.Estimar(AlturaPeloCorpo.Canela, CoberturaDoChao.Metade, ParametrosPasto.Padrao));
+        Assert.Equal(new CapimPelaAltura(320m, 1240m), ServicoCapimPelaAltura.Estimar(AlturaCapim.Canela, CoberturaDoChao.Metade, ParametrosPasto.Padrao));
     }
 
     [Fact]
     public void MaisAltoOuMaisCoberto_NuncaDaMenos()
     {
-        var alturas = Enum.GetValues<AlturaPeloCorpo>();
+        var alturas = Enum.GetValues<AlturaCapim>();
         var coberturas = Enum.GetValues<CoberturaDoChao>();
         foreach (var c in coberturas)
             for (var i = 1; i < alturas.Length; i++)
@@ -44,7 +44,7 @@ public sealed class CapimPelaAlturaTestes
             new(2, CatalogoParametrosPasto.ChaveCapimBase, 0m, null, "Técnico", DateTimeOffset.UnixEpoch),
         ]);
         // Rente ao chão, quase todo: de 0 cm (0 kg) a 5 cm x 50 kg/ha x 100% x 0,4356 ha = 109 → 110
-        Assert.Equal(new CapimPelaAltura(0m, 110m), ServicoCapimPelaAltura.Estimar(AlturaPeloCorpo.RenteAoChao, CoberturaDoChao.QuaseToda, mudado));
+        Assert.Equal(new CapimPelaAltura(0m, 110m), ServicoCapimPelaAltura.Estimar(AlturaCapim.RenteAoChao, CoberturaDoChao.QuaseToda, mudado));
     }
 
     [Fact]
@@ -61,11 +61,37 @@ public sealed class CapimPelaAlturaTestes
     [Fact]
     public void FrasesDasOpcoes_TodasPreenchidas()
     {
-        var t = Frases.Padrao.Lotacao;
-        foreach (var a in Enum.GetValues<AlturaPeloCorpo>()) Assert.False(string.IsNullOrWhiteSpace(t.Altura(a)));
+        var t = Frases.Padrao.Capim;
+        foreach (var a in Enum.GetValues<AlturaCapim>()) Assert.False(string.IsNullOrWhiteSpace(t.Altura(a)));
         foreach (var c in Enum.GetValues<CoberturaDoChao>()) Assert.False(string.IsNullOrWhiteSpace(t.CoberturaNaFrase(c)));
         foreach (var e in Enum.GetValues<EstadoDoCapim>()) Assert.False(string.IsNullOrWhiteSpace(t.Estado(e)));
         Assert.False(string.IsNullOrWhiteSpace(t.ErroAltura));
+    }
+
+    [Fact]
+    public void EscalaUnica_CincoAlturasDoChaoACintura_FaixasEmSequencia()
+    {
+        // A mesma escala nas duas telas; na seca do sertão o capim rente ao chão e no tornozelo também tem resposta
+        Assert.Equal([AlturaCapim.RenteAoChao, AlturaCapim.Tornozelo, AlturaCapim.Canela, AlturaCapim.Joelho, AlturaCapim.Cintura],
+            Enum.GetValues<AlturaCapim>());
+        var anterior = 0m;
+        foreach (var a in Enum.GetValues<AlturaCapim>())
+        {
+            var (de, ate) = ServicoCapimPelaAltura.Centimetros(a);
+            Assert.Equal(anterior, de);
+            Assert.True(ate > de);
+            anterior = ate;
+        }
+        // O buffel do Semiárido com 10 a 15 cm de resíduo (Embrapa Semiárido) cai no tornozelo
+        Assert.Equal((5m, 15m), ServicoCapimPelaAltura.Centimetros(AlturaCapim.Tornozelo));
+    }
+
+    [Fact]
+    public void Rotulos_EntramNoMeioDaFrase()
+    {
+        var t = Frases.Padrao.Capim;
+        Assert.Equal(["rente ao chão", "no tornozelo", "na canela", "no joelho", "na cintura"],
+            Enum.GetValues<AlturaCapim>().Select(a => t.Altura(a).ToLowerInvariant()));
     }
 }
 
@@ -95,23 +121,33 @@ public sealed class CapimPelaAlturaNoBancoTestes(BancoDeTeste banco) : IClassFix
     {
         var (usuario, fazenda, pasto) = await CriarAsync();
         var lotacao = new RepositorioLotacao(banco.Fabrica);
+        var capim = new RepositorioCapim(banco.Fabrica);
         var envio = Guid.NewGuid();
         var faixa = new CapimPelaAltura(320m, 1240m);
-        Assert.True(await lotacao.RegistrarMedidaPelaAlturaAsync(fazenda, pasto, Dia, AlturaPeloCorpo.Canela, CoberturaDoChao.Metade, EstadoDoCapim.Seco,
-            faixa, null, usuario, envio));
-        // O reenvio da fila do celular não grava de novo
-        Assert.False(await lotacao.RegistrarMedidaPelaAlturaAsync(fazenda, pasto, Dia, AlturaPeloCorpo.Canela, CoberturaDoChao.Metade, EstadoDoCapim.Seco,
-            faixa, null, usuario, envio));
+        var id = await capim.RegistrarMedidaDoCapimAsync(fazenda, pasto, Dia, AlturaCapim.Canela, CoberturaDoChao.Metade, EstadoDoCapim.Seco,
+            faixa, null, null, " ", usuario, envio);
+        Assert.NotNull(id);
+        // O reenvio da fila do celular não grava de novo (em nenhuma das duas)
+        Assert.Null(await capim.RegistrarMedidaDoCapimAsync(fazenda, pasto, Dia, AlturaCapim.Canela, CoberturaDoChao.Metade, EstadoDoCapim.Seco,
+            faixa, null, null, null, usuario, envio));
+
+        // A mesma medida vale na tela do pasto (lembrete de 15 dias), com a cobertura e o estado
+        Assert.Equal([new MedidaCapim(id!.Value, Dia, AlturaCapim.Canela, false, CoberturaDoChao.Metade, EstadoDoCapim.Seco)], await capim.MedidasAsync(pasto, 5));
 
         var medida = (await lotacao.UltimasMedidasAsync(fazenda))[pasto];
         Assert.Equal(320m, medida.KgSecoPorTarefa);
         Assert.Equal(320m, medida.EmUso.KgPorTarefa);
         Assert.False(medida.DoCorte);
-        Assert.Equal((AlturaPeloCorpo.Canela, CoberturaDoChao.Metade, EstadoDoCapim.Seco, 1240m), medida.PelaAltura);
+        Assert.Equal((AlturaCapim.Canela, CoberturaDoChao.Metade, EstadoDoCapim.Seco, 1240m), medida.PelaAltura);
 
         // A medida à mão (do técnico) continua sem altura
         Assert.True(await lotacao.RegistrarMedidaAsync(fazenda, pasto, Dia.AddDays(1), 650m, null, usuario, Guid.NewGuid()));
         Assert.Null((await lotacao.UltimasMedidasAsync(fazenda))[pasto].PelaAltura);
+
+        // Pasto de outra fazenda: não grava em nenhuma das duas
+        Assert.Null(await capim.RegistrarMedidaDoCapimAsync(Guid.NewGuid(), pasto, Dia, AlturaCapim.RenteAoChao, CoberturaDoChao.Pouca, EstadoDoCapim.Seco,
+            new CapimPelaAltura(10m, 130m), null, null, null, usuario, Guid.NewGuid()));
+        Assert.Single(await capim.MedidasAsync(pasto, 5));
     }
 
     [FatoComBanco]

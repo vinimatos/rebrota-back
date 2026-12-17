@@ -77,7 +77,7 @@ public class PainelGerencialTestes
     {
         var e = Entradas() with { Pastagens = new EntradasPastagens(5, 2, true, 1, 4, 2) };
         var pastagens = Servico.Montar(e).Single(g => g.Grupo == GrupoPainel.Pastagens);
-        Assert.Equal(["2 de 5 áreas mais secas que o normal.", "4 pastos sem gado, 1 pasto com gado", "2 pastos"], pastagens.Indicadores.Select(i => i.Valor));
+        Assert.Equal(["2 de 5 pastos mais secos que nos outros anos, nesta época.", "4 pastos sem gado, 1 pasto com gado", "2 pastos"], pastagens.Indicadores.Select(i => i.Valor));
         Assert.All(pastagens.Indicadores, i => Assert.Equal(DestinoPainel.Pastos, i.Destino));
 
         var semLeitura = Servico.Montar(Entradas() with { Pastagens = new EntradasPastagens(0, 0, false, null, null, 0) })[0];

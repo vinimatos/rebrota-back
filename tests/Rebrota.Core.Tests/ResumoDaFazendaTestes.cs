@@ -30,6 +30,31 @@ public class ResumoDaFazendaTestes
     }
 
     [Fact]
+    public void MaisSecas_AMesmaContagemDoInicio_DaPiorParaAMelhor()
+    {
+        var atencao = Area("Baixada", TipoArea.Pasto, 0.27);
+        var critico = Area("Manga de baixo", TipoArea.Pasto, 0.20, capim: 0.05);
+        var normal = Area("Pasto novo", TipoArea.Pasto, 0.30);
+        var semFoto = _servico.Avaliar(new AreaParaLeitura(Guid.NewGuid(), "Sem foto", TipoArea.Pasto, 5m), [], Faixas, Hoje);
+        Assert.Equal(Selo.Atencao, atencao.Selo);
+
+        var resumo = _servico.Resumir([atencao, normal, critico, semFoto], Hoje);
+
+        Assert.Equal([critico.AreaId, atencao.AreaId], resumo.MaisSecas);
+        // O total conta todas as áreas, como o número do Início
+        Assert.Equal("2 de 4 pastos mais secos que nos outros anos, nesta época.", resumo.Contagem);
+    }
+
+    [Fact]
+    public void NenhumaMaisSeca_SemContagem()
+    {
+        var resumo = _servico.Resumir([Area("A", TipoArea.Pasto, 0.30), Area("B", TipoArea.Pasto, 0.35)], Hoje);
+
+        Assert.Null(resumo.Contagem);
+        Assert.Empty(resumo.MaisSecas!);
+    }
+
+    [Fact]
     public void Resumo_NuncaRepeteAFrasePrincipalDeUmCartao()
     {
         SituacaoArea[] areas =

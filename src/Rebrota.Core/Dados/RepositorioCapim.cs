@@ -3,17 +3,59 @@ using Rebrota.Core.Dominio;
 
 namespace Rebrota.Core.Dados;
 
-/// <summary>Altura do capim e corte de 1 m², com a foto guardada no banco (como a do retorno de campo).</summary>
+/// <summary>Medida do capim e corte de 1 m², com a foto guardada no banco (como a do retorno de campo).</summary>
 public sealed class RepositorioCapim(FabricaConexao fabrica)
 {
     public async Task<IReadOnlyList<MedidaCapim>> MedidasAsync(Guid areaId, int limite, CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
-        return [.. (await conexao.QueryAsync<(long Id, DateOnly Data, string Altura, bool TemFoto)>("""
-            SELECT id, data, altura, foto IS NOT NULL FROM medida_capim WHERE area_id = @areaId ORDER BY data DESC, id DESC LIMIT @limite
-            """, new { areaId, limite })).Select(m => new MedidaCapim(m.Id, m.Data, ValoresBanco.DoBanco<AlturaCapim>(m.Altura), m.TemFoto))];
+        return [.. (await conexao.QueryAsync<(long Id, DateOnly Data, string Altura, bool TemFoto, string? Cobertura, string? Estado)>("""
+            SELECT id, data, altura, foto IS NOT NULL, cobertura, estado FROM medida_capim
+            WHERE area_id = @areaId ORDER BY data DESC, id DESC LIMIT @limite
+            """, new { areaId, limite })).Select(m => new MedidaCapim(m.Id, m.Data, ValoresBanco.DoBanco<AlturaCapim>(m.Altura), m.TemFoto,
+                m.Cobertura is { } c ? ValoresBanco.DoBanco<CoberturaDoChao>(c) : null, m.Estado is { } e ? ValoresBanco.DoBanco<EstadoDoCapim>(e) : null))];
     }
 
+    /// <summary>
+    /// A medida do capim na escala única (até onde chega, quanto do chão cobre e como está), venha ela da tela do pasto ou
+    /// da lotação, numa transação só: em <c>medida_capim</c> (o lembrete de 15 dias e a calibração com os cortes, com o
+    /// lote que estava no pasto e a foto) e em <c>area_forragem</c> com origem "altura" (a conta da lotação, com a faixa
+    /// estimada; a ponta de baixo é a que a conta usa). O mesmo envio grava uma vez só nas duas.
+    /// </summary>
+    /// <returns>O número da medida; nulo quando este envio já tinha sido gravado ou a área não é da fazenda.</returns>
+    public async Task<long?> RegistrarMedidaDoCapimAsync(Guid fazendaId, Guid areaId, DateOnly data, AlturaCapim altura, CoberturaDoChao cobertura,
+        EstadoDoCapim estado, CapimPelaAltura estimativa, Guid? loteId, FotoRetorno? foto, string? observacao, Guid usuarioId, Guid? envio,
+        CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
+        var valores = new
+        {
+            fazendaId, areaId, data, altura = altura.Banco(), cobertura = cobertura.Banco(), estado = estado.Banco(), loteId,
+            tipo = foto?.Tipo, conteudo = foto?.Conteudo, usuarioId, envio, de = estimativa.De, ate = estimativa.Ate,
+            observacao = string.IsNullOrWhiteSpace(observacao) ? null : observacao.Trim(),
+        };
+        var id = await conexao.ExecuteScalarAsync<long?>("""
+            INSERT INTO medida_capim (area_id, data, altura, cobertura, estado, lote_id, foto_tipo, foto, usuario_id, envio)
+            SELECT a.id, @data, @altura, @cobertura, @estado, @loteId, @tipo, @conteudo, @usuarioId, @envio
+            FROM area a WHERE a.id = @areaId AND a.fazenda_id = @fazendaId
+            ON CONFLICT DO NOTHING RETURNING id
+            """, valores, transacao);
+        if (id is null)
+        {
+            await transacao.RollbackAsync(cancelamento);
+            return null;
+        }
+        await conexao.ExecuteAsync("""
+            INSERT INTO area_forragem (area_id, data, kg_seco_tarefa, kg_ate, observacao, usuario_id, envio, origem, altura, cobertura, estado)
+            VALUES (@areaId, @data, @de, @ate, @observacao, @usuarioId, @envio, 'altura', @altura, @cobertura, @estado)
+            ON CONFLICT DO NOTHING
+            """, valores, transacao);
+        await transacao.CommitAsync(cancelamento);
+        return id;
+    }
+
+    /// <summary>Só a altura, sem a cobertura e o estado (como as medidas de antes da escala única; usada nos testes e cenários).</summary>
     /// <param name="envio">Código do formulário: enviado de novo, não grava outra vez.</param>
     /// <returns>O número da medida; nulo quando este envio já tinha sido gravado.</returns>
     public async Task<long?> RegistrarMedidaAsync(Guid areaId, DateOnly data, AlturaCapim altura, Guid? loteId, FotoRetorno? foto, Guid usuarioId,

@@ -8,8 +8,12 @@ namespace Rebrota.Api.Application.Commands;
 /// <summary>Uma foto enviada (opcional): o tipo e o tamanho que vieram, e o conteúdo quando cabe no limite.</summary>
 public sealed record FotoEnviada(string? Tipo, long Tamanho, byte[]? Conteudo);
 
-/// <summary>A altura do capim (canela, joelho ou cintura), com foto opcional do mesmo ponto. <c>Envio</c>: o reenvio não grava de novo.</summary>
-public sealed record RegistrarMedidaCapimCommand(Guid AreaId, DateOnly? Data, AlturaCapim? Altura, Guid? Envio, FotoEnviada? Foto)
+/// <summary>
+/// A medida do capim na escala única (altura, cobertura e estado, como o banco grava), com foto opcional do mesmo ponto.
+/// Vale também para a lotação. <c>Envio</c>: o reenvio não grava de novo.
+/// </summary>
+public sealed record RegistrarMedidaCapimCommand(Guid AreaId, DateOnly? Data, string? Altura, string? Cobertura, string? Estado, Guid? Envio,
+    FotoEnviada? Foto)
     : IRequest<BaseResult<AvisoDto>>;
 
 /// <summary>O corte de 1 m² (peso verde em kg, como digitado) e, opcional, o peso seco em gramas.</summary>

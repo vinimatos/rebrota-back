@@ -4,11 +4,16 @@ using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Controllers.v1.Requests;
 
-/// <summary>A altura do capim (<c>multipart/form-data</c>): dia, altura (canela, joelho ou cintura), envio e foto opcional.</summary>
+/// <summary>
+/// A medida do capim (<c>multipart/form-data</c>), a mesma da lotação: dia, <c>altura</c> (rente_ao_chao, tornozelo, canela,
+/// joelho, cintura), <c>cobertura</c> (pouca, metade, quase_toda), <c>estado</c> (verde, meio_seco, seco), envio e foto opcional.
+/// </summary>
 public sealed class MedidaCapimRequest
 {
     public DateOnly? Data { get; init; }
-    public AlturaCapim? Altura { get; init; }
+    public string? Altura { get; init; }
+    public string? Cobertura { get; init; }
+    public string? Estado { get; init; }
     public Guid? Envio { get; init; }
     public IFormFile? Foto { get; init; }
 }

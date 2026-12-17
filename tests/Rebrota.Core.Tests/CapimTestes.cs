@@ -28,7 +28,7 @@ public class CapimTestes
         Assert.True(naHora.NaHora);
         Assert.StartsWith("A última medida foi em 2 de novembro. Meça de novo", naHora.Frase);
         Assert.False(cedo.NaHora);
-        Assert.Equal("Última medida: até a canela, em 3 de novembro. Próxima a partir de 18 de novembro.", cedo.Frase);
+        Assert.Equal("Última medida: na canela, em 3 de novembro. Próxima a partir de 18 de novembro.", cedo.Frase);
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class CapimTestes
         Assert.Null(Servico.Lembrete([], null, Hoje));
         var l = Servico.Lembrete([M(8, 1, AlturaCapim.Cintura)], null, Hoje)!;
         Assert.False(l.NaHora);
-        Assert.Equal("Última medida: até a cintura, em 1 de agosto.", l.Frase);
+        Assert.Equal("Última medida: na cintura, em 1 de agosto.", l.Frase);
     }
 
     [Fact]

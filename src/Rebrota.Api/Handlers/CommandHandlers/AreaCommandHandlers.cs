@@ -28,11 +28,30 @@ public static class FotosEnviadas
 }
 
 /// <summary>
+/// As três respostas da medida do capim (a escala única das duas telas), como o banco grava ("rente_ao_chao", "metade",
+/// "seco"). Faltando alguma, o erro vai no campo.
+/// </summary>
+public static class RespostasDoCapim
+{
+    public static (AlturaCapim Altura, CoberturaDoChao Cobertura, EstadoDoCapim Estado)? Ler(string? altura, string? cobertura, string? estado,
+        FrasesCapim t, Erros erros)
+    {
+        // A fila do celular pode ter medidas feitas na tela antiga do pasto, com o nome da altura ("Joelho")
+        if (altura is "Canela" or "Joelho" or "Cintura") altura = altura.ToLowerInvariant();
+        var alturaOk = ValoresBanco.TentarDoBanco(altura, out AlturaCapim a);
+        var coberturaOk = ValoresBanco.TentarDoBanco(cobertura, out CoberturaDoChao c);
+        var estadoOk = ValoresBanco.TentarDoBanco(estado, out EstadoDoCapim e);
+        erros.Se(!alturaOk, "altura", t.ErroAltura).Se(!coberturaOk, "cobertura", t.ErroCobertura).Se(!estadoOk, "estado", t.ErroEstado);
+        return alturaOk && coberturaOk && estadoOk ? (a, c, e) : null;
+    }
+}
+
+/// <summary>
 /// "Altura do capim" (porta dos POST de <c>Area/Capim</c>): a medida da altura, o corte de 1 m² (com o peso seco
 /// opcional) e o "Usar como medida do pasto". Pasto ou piquete; quem vê o gado.
 /// </summary>
 public sealed class CapimCommandHandlers(ContextoDaFazenda contexto, ItensDaFazenda itens, RepositorioCapim capim, RepositorioHoraDeMudar mudanca,
-    RepositorioLotacao lotacao, ServicoCapim regraCapim, Frases frases, IUsuarioAtual usuario, Relogio relogio) :
+    RepositorioLotacao lotacao, ServicoCapim regraCapim, Frases frases, IUsuarioAtual usuario, Relogio relogio, RepositorioParametrosPasto parametros) :
     IRequestHandler<RegistrarMedidaCapimCommand, BaseResult<AvisoDto>>,
     IRequestHandler<RegistrarCorteCapimCommand, BaseResult<AvisoDto>>,
     IRequestHandler<UsarCorteCommand, BaseResult<AvisoDto>>
@@ -47,12 +66,14 @@ public sealed class CapimCommandHandlers(ContextoDaFazenda contexto, ItensDaFaze
         var erros = new Erros();
         var foto = FotosEnviadas.Ler(request.Foto, erros);
         erros.Se(request.Data is null, "data", "Informe o dia da medida.")
-            .Se(request.Data > hoje, "data", "A medida não pode ser depois de hoje.")
-            .Se(request.Altura is null, "altura", "Escolha até onde o capim chega.");
-        if (erros.Algum) return erros.Falha<AvisoDto>();
+            .Se(request.Data > hoje, "data", "A medida não pode ser depois de hoje.");
+        var respostas = RespostasDoCapim.Ler(request.Altura, request.Cobertura, request.Estado, frases.Capim, erros);
+        if (erros.Algum || respostas is not var (altura, cobertura, estado)) return erros.Falha<AvisoDto>();
+        // A mesma medida vale para a lotação (a conta de quanto gado a comida aguenta)
         var lotes = await mudanca.LotesNoPastoAsync(area.Id, cancelamento);
-        var gravou = await capim.RegistrarMedidaAsync(area.Id, request.Data!.Value, request.Altura!.Value, lotes.Count > 0 ? lotes[0].Id : null, foto,
-            usuario.Id, request.Envio, cancelamento);
+        var gravou = await capim.RegistrarMedidaDoCapimAsync(contexto.Id, area.Id, request.Data!.Value, altura, cobertura, estado,
+            ServicoCapimPelaAltura.Estimar(altura, cobertura, await parametros.ParametrosAsync(cancelamento)), lotes.Count > 0 ? lotes[0].Id : null,
+            foto, null, usuario.Id, request.Envio, cancelamento);
         return gravou is null ? JaRegistrado() : Salvo(frases.Capim.Salvo, gravou);
     }
 
