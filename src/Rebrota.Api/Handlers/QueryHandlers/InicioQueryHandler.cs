@@ -257,7 +257,7 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
             veGado,
             podeSimular,
             new VisaoGeralDto(
-                [.. visao.Numeros.Select(n => new NumeroNoPainelDto(n.Numero, n.Rotulo, n.Valor, n.Falta, n.Acao, n.Destino, LinkPainel(n.Destino)))],
+                [.. visao.Numeros.Select(n => new NumeroNoPainelDto(n.Numero, n.Rotulo, n.Valor, n.Falta, n.Acao, n.Destino, LinkPainel(n.Destino), n.Detalhe))],
                 visao.Atencao,
                 visao.Financeiro is { } f ? new FinanceiroNoPainelDto(f.Frase, f.Acao, f.Destino, LinkPainel(f.Destino), f.Barras) : null),
             [.. grupos.Select(g => new GrupoNoPainelDto(g.Grupo, g.Titulo, g.Atencao, g.SeloAtencao,

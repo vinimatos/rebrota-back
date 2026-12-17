@@ -54,7 +54,7 @@ public sealed class ListarPastosQueryHandler(ServicoPainel painel, LeituraDoPast
 
         var dto = new PastosDto(hoje,
             new ResumoPastosDto(resumo.Frase, resumo.Acao, Selo(resumo.Selo), resumo.UltimaFoto, resumo.FraseFoto, resumo.AreaDaAcao,
-                resumo.FraseNuvens, resumo.NuvensCurta),
+                resumo.FraseNuvens, resumo.NuvensCurta, resumo.Contagem, resumo.MaisSecas ?? []),
             cartoes);
         return BaseResult<PastosDto>.CreateSuccess(dto, "Pastos.");
     }

@@ -194,6 +194,11 @@ public sealed class FrasesResumo
 
     /// <summary>Botão do painel que leva aos pastos (ao cartão da área da ação, quando há).</summary>
     public string VerPastos { get; init; } = "";
+
+    /// <summary>"Meus pastos": o nome da lista de atalhos para os cartões das áreas mais secas, e o atalho para as que não
+    /// cabem nela ("+{n} pastos").</summary>
+    public string MaisSecas { get; init; } = "";
+    public string OutrasMaisSecas { get; init; } = "";
 }
 
 public sealed class FrasesFoto
@@ -1040,6 +1045,17 @@ public sealed class FrasesPainel
     public string CondicaoBoa { get; init; } = "";
     public string CondicaoUma { get; init; } = "";
     public string CondicaoVarias { get; init; } = "";
+
+    /// <summary>
+    /// "3 de 6 pastos mais secos que nos outros anos, nesta época.": a mesma frase no painel do Início e no alto de
+    /// "Meus pastos" (o produtor toca no número e encontra o mesmo número do outro lado).
+    /// </summary>
+    public string CondicaoDosPastos(int secos, int total) => secos switch
+    {
+        0 => CondicaoBoa,
+        1 => Frases.Preencher(CondicaoUma, ("m", total)),
+        _ => Frases.Preencher(CondicaoVarias, ("n", secos), ("m", total)),
+    };
     public string SemLeitura { get; init; } = "";
     public string Descanso { get; init; } = "";
     public string DescansoValor { get; init; } = "";
@@ -1096,7 +1112,15 @@ public sealed class FrasesPainel
     public string PastosSecos { get; init; } = "";
     public string SemDesenho { get; init; } = "";
     public string SemLeituraCurta { get; init; } = "";
+    public string PastosBoaDetalhe { get; init; } = "";
+    public string PastoSecoDetalhe { get; init; } = "";
+    public string PastosSecosDetalhe { get; init; } = "";
+    public string SemDesenhoDetalhe { get; init; } = "";
+    public string SemLeituraDetalhe { get; init; } = "";
     public string AutonomiaEstimada { get; init; } = "";
+    public string AutonomiaDetalhe { get; init; } = "";
+    public string AguaUmaDetalhe { get; init; } = "";
+    public string AguaVariasDetalhe { get; init; } = "";
     public string VerPrevisao { get; init; } = "";
     public string InformarComida { get; init; } = "";
     public string UmDia { get; init; } = "";

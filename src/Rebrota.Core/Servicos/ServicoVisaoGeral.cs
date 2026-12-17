@@ -8,9 +8,11 @@ public enum NumeroPainel { Despesas, Agua, Rebanho, Pastos, Autonomia }
 
 /// <summary>
 /// Um número do alto do Início: o rótulo, o valor e a tela que abre. Valor nulo: falta lançar o dado, e a ação leva a
-/// cadastrar ("Cadastrar lote"); com valor, a ação leva à tela dele ("Ver rebanho").
+/// cadastrar ("Cadastrar lote"); com valor, a ação leva à tela dele ("Ver rebanho"). <paramref name="Detalhe"/>: uma linha
+/// curta embaixo do valor que diz o que ele quer dizer ("3 de 6 pastos" / "mais secos que nos outros anos, nesta época"),
+/// para o número não ficar solto.
 /// </summary>
-public sealed record NumeroNoPainel(NumeroPainel Numero, string Rotulo, string? Valor, string Acao, DestinoPainel Destino)
+public sealed record NumeroNoPainel(NumeroPainel Numero, string Rotulo, string? Valor, string Acao, DestinoPainel Destino, string? Detalhe = null)
 {
     public bool Falta => Valor is null;
 }
@@ -61,8 +63,11 @@ public sealed partial class ServicoPainelGerencial
         : new(NumeroPainel.Despesas, Textos.DespesasMes, Numeros.Reais(f.Gastos.Meses.FirstOrDefault(m => m.Mes == hoje.Month)?.Total ?? 0),
             Textos.VerDespesas, DestinoPainel.Relatorio);
 
+    // A água pela represa mais baixa: o detalhe diz qual é (e de quantas), senão "Boa" não diz de onde
     private NumeroNoPainel AguaNumero(EntradasAgua a) => a.Pior is { } pior
-        ? new(NumeroPainel.Agua, Textos.AguaNumero, pior.Selo, Textos.VerAgua, DestinoPainel.Agua)
+        ? new(NumeroPainel.Agua, Textos.AguaNumero, pior.Selo, Textos.VerAgua, DestinoPainel.Agua,
+            a.Represas == 1 ? Preencher(Textos.AguaUmaDetalhe, ("nome", pior.Nome))
+                : Preencher(Textos.AguaVariasDetalhe, ("nome", pior.Nome), ("n", a.Represas)))
         : new(NumeroPainel.Agua, Textos.AguaNumero, null, Textos.CadastrarRepresa, DestinoPainel.NovaRepresa);
 
     private NumeroNoPainel RebanhoNumero(EntradasRebanho r) => r.Lotacao.Animais == 0
@@ -71,13 +76,20 @@ public sealed partial class ServicoPainelGerencial
             r.Lotacao.Animais == 1 ? Textos.UmAnimal : Preencher(Textos.VariosAnimais, ("n", Numeros.Inteiro(r.Lotacao.Animais))),
             Textos.VerRebanho, DestinoPainel.Gado);
 
-    /// <summary>Os pastos numa palavra: "Boa" sem área mais seca que o normal; senão quantas estão ("2 de 6 secos").</summary>
-    private NumeroNoPainel PastosNumero(EntradasPastagens p) => new(NumeroPainel.Pastos, Textos.CondicaoPastos,
-        p.Areas == 0 ? Textos.SemDesenho
-        : !p.ComLeitura ? Textos.SemLeituraCurta
-        : p.AreasEmAtencao == 0 ? Textos.Boa
-        : Preencher(Textos.PastosSecos, ("n", p.AreasEmAtencao), ("m", p.Areas)),
-        Textos.VerPastagens, DestinoPainel.Pastos);
+    /// <summary>
+    /// Os pastos pela foto do satélite, comparados com a mesma época dos outros anos (o selo de cada área: atenção ou
+    /// crítico conta como mais seco). O valor diz quantos ("3 de 6 pastos") e o detalhe, o que isso quer dizer ("mais
+    /// secos que nos outros anos, nesta época"): "secos" sozinho confundia, porque na seca todo pasto está seco.
+    /// </summary>
+    private NumeroNoPainel PastosNumero(EntradasPastagens p)
+    {
+        var (valor, detalhe) = p.Areas == 0 ? (Textos.SemDesenho, Textos.SemDesenhoDetalhe)
+            : !p.ComLeitura ? (Textos.SemLeituraCurta, Textos.SemLeituraDetalhe)
+            : p.AreasEmAtencao == 0 ? (Textos.Boa, Textos.PastosBoaDetalhe)
+            : (Preencher(Textos.PastosSecos, ("n", p.AreasEmAtencao), ("m", p.Areas)),
+                p.AreasEmAtencao == 1 ? Textos.PastoSecoDetalhe : Textos.PastosSecosDetalhe);
+        return new(NumeroPainel.Pastos, Textos.CondicaoPastos, valor, Textos.VerPastagens, DestinoPainel.Pastos, detalhe);
+    }
 
     /// <summary>
     /// Até quando a comida guardada dá sem chuva, em dias. Sem rebanho ou sem o que o gado come e o estoque, falta
@@ -97,7 +109,7 @@ public sealed partial class ServicoPainelGerencial
                 1 => Textos.UmDia,
                 var dias => Preencher(Textos.VariosDias, ("n", dias)),
             };
-        return new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, valor, Textos.VerPrevisao, DestinoPainel.Autonomia);
+        return new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, valor, Textos.VerPrevisao, DestinoPainel.Autonomia, Textos.AutonomiaDetalhe);
     }
 
     /// <summary>A faixa de atenção: o ponto mais grave ("Dose atrasada: Garrotes") e quantos mais; pedido de ajuda não conta.</summary>
