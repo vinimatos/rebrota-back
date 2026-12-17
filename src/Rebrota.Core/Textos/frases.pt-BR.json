@@ -4147,17 +4147,23 @@
     "escolherBotao": "Ver esta no mapa"
   },
   "vendaPorAnimal": {
-    "_comentario": "Venda animal por animal (tela de dinheiro): a resposta e as linhas da conta, prontas para a tela. Marcas: {valor}, {n}, {arrobas}, {preco}, {kg}, {pct}, {restam}.",
+    "_comentario": "Venda combinada com o comprador, pela quantidade ou pelo brinco (tela de dinheiro): a resposta e as linhas da conta, prontas para a tela, e a simulação de uma venda mais à frente. Marcas: {valor}, {n}, {arrobas}, {preco}, {kg}, {pct}, {restam}, {data}, {ganho}, {de}, {ate}, {brincos}, {livres}.",
     "resposta": "Você recebe {valor} por {n} animais.",
     "linhaArrobas": "{arrobas} arrobas × {preco}",
     "linhaCabecas": "{n} cabeças × {preco}",
     "linhaQuilos": "{kg} kg × {preco}",
+    "linhaTotal": "Valor do lote ({n} cabeças)",
     "linhaFunrural": "Funrural ({pct}%)",
     "linhaComissao": "Comissão ({pct}%)",
     "linhaFrete": "Frete",
     "descontosPassam": "Os descontos passam do valor da venda. Confira o frete.",
     "registrada": "{valor}. Saíram {n} brincos; o lote passa a ter {restam} animais.",
-    "encerrada": "{valor}. Saíram todos os brincos e o lote foi encerrado como vendido; o histórico fica guardado."
+    "encerrada": "{valor}. Saíram todos os brincos e o lote foi encerrado como vendido; o histórico fica guardado.",
+    "registradaQuantidade": "{valor}. Saíram {n} animais; o lote passa a ter {restam}.",
+    "encerradaQuantidade": "{valor}. Saíram todos os animais e o lote foi encerrado como vendido; o histórico fica guardado.",
+    "simulacao": "Simulação para {data}: com {ganho} de ganho por dia, o peso médio vai de {de} para uns {ate}. Nada é gravado.",
+    "simulacaoSemGanho": "Simulação para {data}, com o peso de hoje: o lote ainda não tem duas pesagens recentes para saber quanto ganha por dia. Nada é gravado.",
+    "brincosNaQuantidade": "O lote tem {brincos} animais com brinco. Pela quantidade, saem no máximo {livres}; para vender mais, escolha pelo brinco quais saem."
   },
   "mercado": {
     "_comentario": "Mercado do boi (tela de dinheiro, só gado de corte): o preço da praça mais perto, como ele andou, o boi magro e os lotes. Sem siglas e sem previsão. Marcas: {praca}, {km}, {onde}, {data}, {dias}, {valor}, {lotes}, {menor}, {diaMenor}, {maior}, {diaMaior}, {arrobas}, {peso}, {kg}, {preco}, {mes}, {regiao}, {minimo}, {agora}, {depois}, {mesDepois}.",

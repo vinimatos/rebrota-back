@@ -60,14 +60,23 @@ public sealed class RepositorioVendaEComida(FabricaConexao fabrica)
         return await conexao.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM venda WHERE lote_id = @loteId AND envio = @envio)", new { loteId, envio });
     }
 
+    /// <summary>Quantos animais ativos do lote têm brinco (a venda pela quantidade não pode levar os que têm).</summary>
+    public async Task<int> ComBrincoAsync(Guid loteId, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return await conexao.ExecuteScalarAsync<int>("SELECT count(*) FROM animal WHERE lote_id = @loteId AND saiu_em IS NULL", new { loteId });
+    }
+
     /// <summary>
-    /// Grava a venda animal por animal (o romaneio), com o lote e os animais travados: a venda com o combinado, os brincos
-    /// com o peso e o valor de cada um e a saída de cada animal ("vendido"); o lote baixa ou encerra como na venda pelo
-    /// lote. O mesmo envio de novo não grava.
+    /// Grava a venda combinada com o comprador (a forma do preço, os descontos e as parcelas), com o lote travado.
+    /// Pelo brinco (<paramref name="peloBrinco"/>): os animais travados, cada brinco com o peso e o valor dele e a saída de
+    /// cada um ("vendido"). Pela quantidade: sem brinco; ela não leva os animais que têm brinco, a não ser que venda o lote
+    /// todo, quando eles saem junto. O lote baixa ou encerra como na venda pelo lote; o mesmo envio de novo não grava.
     /// </summary>
     /// <returns>Gravado, LoteEncerrado, JaRegistrado ou LoteMudou (o lote ou algum animal mudou no meio-tempo).</returns>
-    public async Task<ResultadoSaude> RegistrarVendaPorAnimalAsync(Guid fazendaId, Guid loteId, DateOnly data, IReadOnlyList<AnimalNaVenda> animais,
-        CondicoesDaVenda condicoes, ContaDaVendaPorAnimal conta, string? comprador, Guid usuarioId, Guid? envio = null, CancellationToken cancelamento = default)
+    public async Task<ResultadoSaude> RegistrarVendaCombinadaAsync(Guid fazendaId, Guid loteId, DateOnly data, IReadOnlyList<AnimalNaVenda> animais,
+        bool peloBrinco, CondicoesDaVenda condicoes, ContaDaVendaPorAnimal conta, string? comprador, Guid usuarioId, Guid? envio = null,
+        CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
         await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
@@ -76,13 +85,22 @@ public sealed class RepositorioVendaEComida(FabricaConexao fabrica)
         if (envio is not null && await conexao.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM venda WHERE lote_id = @loteId AND envio = @envio)",
                 new { loteId, envio }, transacao))
             return ResultadoSaude.JaRegistrado;
-        if (quantidade is not { } qtd || animais.Count > qtd) return ResultadoSaude.LoteMudou;
-        var ids = animais.Select(a => a.Id).ToArray();
-        var ativos = await conexao.ExecuteScalarAsync<int>("""
-            SELECT count(*) FROM (SELECT id FROM animal WHERE id = ANY(@ids) AND lote_id = @loteId AND fazenda_id = @fazendaId AND saiu_em IS NULL FOR UPDATE) a
-            """, new { ids, loteId, fazendaId }, transacao);
-        if (ativos != ids.Distinct().Count() || ativos != animais.Count) return ResultadoSaude.LoteMudou;
+        if (quantidade is not { } qtd || animais.Count > qtd || animais.Count == 0) return ResultadoSaude.LoteMudou;
         var todos = animais.Count == qtd;
+        var ids = peloBrinco ? animais.Select(a => a.Id).ToArray() : [];
+        if (peloBrinco)
+        {
+            var ativos = await conexao.ExecuteScalarAsync<int>("""
+                SELECT count(*) FROM (SELECT id FROM animal WHERE id = ANY(@ids) AND lote_id = @loteId AND fazenda_id = @fazendaId AND saiu_em IS NULL FOR UPDATE) a
+                """, new { ids, loteId, fazendaId }, transacao);
+            if (ativos != ids.Distinct().Count() || ativos != animais.Count) return ResultadoSaude.LoteMudou;
+        }
+        else if (!todos)
+        {
+            var comBrinco = await conexao.ExecuteScalarAsync<int>("SELECT count(*) FROM animal WHERE lote_id = @loteId AND saiu_em IS NULL", new { loteId },
+                transacao);
+            if (animais.Count > qtd - comBrinco) return ResultadoSaude.LoteMudou;
+        }
         var vendaId = await conexao.ExecuteScalarAsync<long>("""
             INSERT INTO venda (fazenda_id, lote_id, data, animais, peso_medio_kg, preco_arroba, valor, comprador, encerrou_lote, usuario_id, envio,
                                forma_preco, rendimento_pct, funrural_pct, comissao_pct, frete, valor_bruto, parcelas, primeira_parcela)
@@ -98,9 +116,16 @@ public sealed class RepositorioVendaEComida(FabricaConexao fabrica)
             funrural = condicoes.FunruralPct, comissao = condicoes.ComissaoPct, frete = conta.Frete, bruto = conta.Bruto,
             parcelas = (short)conta.Parcelas.Count, primeira = conta.Parcelas.Count > 1 ? conta.Parcelas[0].Data : (DateOnly?)null,
         }, transacao);
-        await conexao.ExecuteAsync("INSERT INTO venda_animal (venda_id, animal_id, peso_kg, valor) VALUES (@vendaId, @Id, @PesoKg, @Valor)",
-            animais.Select((a, i) => new { vendaId, a.Id, a.PesoKg, Valor = conta.PorAnimal[i] }), transacao);
-        await conexao.ExecuteAsync("UPDATE animal SET saiu_em = @data, saida_motivo = 'vendido' WHERE id = ANY(@ids)", new { ids, data }, transacao);
+        if (peloBrinco)
+        {
+            await conexao.ExecuteAsync("INSERT INTO venda_animal (venda_id, animal_id, peso_kg, valor) VALUES (@vendaId, @Id, @PesoKg, @Valor)",
+                animais.Select((a, i) => new { vendaId, a.Id, a.PesoKg, Valor = conta.PorAnimal[i] }), transacao);
+            await conexao.ExecuteAsync("UPDATE animal SET saiu_em = @data, saida_motivo = 'vendido' WHERE id = ANY(@ids)", new { ids, data }, transacao);
+        }
+        else if (todos)
+            // O lote todo pela quantidade: os brincos que havia nele saem junto
+            await conexao.ExecuteAsync("UPDATE animal SET saiu_em = @data, saida_motivo = 'vendido' WHERE lote_id = @loteId AND saiu_em IS NULL",
+                new { loteId, data }, transacao);
         await BaixarDoLoteAsync(conexao, transacao, loteId, data, animais.Count, qtd, usuarioId);
         await transacao.CommitAsync(cancelamento);
         return todos ? ResultadoSaude.LoteEncerrado : ResultadoSaude.Gravado;

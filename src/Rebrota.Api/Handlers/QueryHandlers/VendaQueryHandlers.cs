@@ -46,6 +46,20 @@ public static class VendaDoLote
     public static async Task<CicloConfinamento?> EngordaAsync(RepositorioCiclos ciclos, Lote lote, CancellationToken cancelamento) =>
         (await ciclos.ListarAsync(lote.FazendaId, cancelamento)).FirstOrDefault(c => c.Status == StatusCiclo.Andamento && c.Dados.LoteId == lote.Id);
 
+    /// <summary>
+    /// A venda pela quantidade não leva os animais que têm brinco (eles saem só pelo brinco), a não ser o lote todo. A
+    /// mensagem quando a quantidade passa dos sem brinco; nula quando cabe.
+    /// </summary>
+    public static async Task<string?> BrincosNaQuantidadeAsync(RepositorioVendaEComida vendas, Lote lote, int quantos, Frases frases,
+        CancellationToken cancelamento)
+    {
+        if (quantos <= 0 || quantos >= lote.Quantidade) return null;
+        var comBrinco = await vendas.ComBrincoAsync(lote.Id, cancelamento);
+        var livres = Math.Max(0, lote.Quantidade - comBrinco);
+        return quantos <= livres ? null
+            : Frases.Preencher(frases.VendaPorAnimal.BrincosNaQuantidade, ("brincos", Numeros.Inteiro(comBrinco)), ("livres", Numeros.Inteiro(livres)));
+    }
+
     /// <summary>"O lote tomou ivermectina em 1 de dezembro: só pode ir para o abate a partir de…".</summary>
     public static string? Carencia(EventoSaude? e, Frases frases, DateOnly hoje) => e is null ? null
         : Frases.Preencher(frases.Saude.CarenciaVenda, ("produto", e.Produto ?? e.Tipo.Nome().ToLowerInvariant()), ("data", Formatos.Data(e.Data, hoje)),
