@@ -42,8 +42,12 @@ public sealed class PastosApiTestes(ApiDeTeste api)
         Assert.Equal(foto, DateOnly.Parse(resumo.GetProperty("ultimaFoto").GetString()!, System.Globalization.CultureInfo.InvariantCulture));
         DateOnly[] nubladas = [hoje.AddDays(-6), hoje.AddDays(-3)];
         Assert.Equal($"Nublado em {Datas.ListaDeDias(nubladas, hoje, curta: true)}", resumo.GetProperty("nuvensCurta").GetString());
-        Assert.Equal($"O satélite passou em {Datas.ListaDeDias(nubladas, hoje)}, mas as nuvens cobriram a fazenda. Vale a última foto boa.",
-            resumo.GetProperty("fraseNuvens").GetString());
+        // O 2B da foto (8 dias atrás) volta daqui a 2 dias: a primeira das voltas (as outras, em 4 e 7 dias)
+        var proxima = hoje.AddDays(2);
+        Assert.Equal(proxima, DateOnly.Parse(resumo.GetProperty("proximaPassagem").GetString()!, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal($"Próxima passagem: {Datas.Curta(proxima, hoje)}", resumo.GetProperty("proximaPassagemCurta").GetString());
+        Assert.Equal($"O satélite passou em {Datas.ListaDeDias(nubladas, hoje)}, mas as nuvens cobriram a fazenda. Vale a última foto boa. "
+            + $"Ele volta em {Datas.PorExtenso(proxima, hoje)}.", resumo.GetProperty("fraseNuvens").GetString());
     }
 
     [FatoComApi]

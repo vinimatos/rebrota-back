@@ -41,6 +41,20 @@ public sealed class RepositorioLeituras(FabricaConexao fabrica)
             """, new { fazendaId, depoisDe, ate })];
     }
 
+    /// <summary>
+    /// Os dias em que o Sentinel-2 passou sobre a fazenda depois de <paramref name="depoisDe"/> e até <paramref name="ate"/>
+    /// (com nuvem ou sem): é deles que sai a próxima passagem.
+    /// </summary>
+    public async Task<IReadOnlyList<DateOnly>> PassagensDoSentinel2Async(Guid fazendaId, DateOnly depoisDe, DateOnly ate, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return [.. await conexao.QueryAsync<DateOnly>("""
+            SELECT DISTINCT data FROM passagem_satelite
+            WHERE fazenda_id = @fazendaId AND satelite LIKE 'sentinel-2%' AND data > @depoisDe AND data <= @ate
+            ORDER BY data
+            """, new { fazendaId, depoisDe, ate })];
+    }
+
     /// <summary>A fazenda já tem foto boa do Landsat numa área ativa (o aviso "Mais fotos do seu pasto").</summary>
     public async Task<bool> TemFotoDoLandsatAsync(Guid fazendaId, CancellationToken cancelamento = default)
     {

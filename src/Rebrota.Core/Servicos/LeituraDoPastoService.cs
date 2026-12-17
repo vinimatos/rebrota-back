@@ -99,10 +99,16 @@ public sealed class LeituraDoPastoService(Frases frases)
     /// Quando há áreas mais secas que nos outros anos: <see cref="ResumoFazenda.Contagem"/>, a mesma frase do número do
     /// Início ("3 de 6 pastos mais secos..."), e <see cref="ResumoFazenda.MaisSecas"/>, quais são.
     /// </summary>
-    public ResumoFazenda Resumir(IReadOnlyList<SituacaoArea> areas, DateOnly hoje, IEnumerable<DateOnly>? passagens = null)
+    /// <param name="passagensSentinel2">As passagens do Sentinel-2 dos últimos dias (para a próxima passagem); nulo: sem previsão.</param>
+    public ResumoFazenda Resumir(IReadOnlyList<SituacaoArea> areas, DateOnly hoje, IEnumerable<DateOnly>? passagens = null,
+        IEnumerable<DateOnly>? passagensSentinel2 = null)
     {
         var ultimaFoto = areas.Max(a => a.DataUltimaFoto);
         var nuvens = ultimaFoto is { } topo ? Nuvens(topo, passagens ?? [], hoje) : null;
+        var proxima = ultimaFoto is null ? null : ProximaPassagem(passagensSentinel2 ?? [], hoje);
+        if (nuvens is not null && proxima is { } dia)
+            nuvens = nuvens with { Frase = $"{nuvens.Frase} {Preencher(frases.Foto.Volta, ("quando", Quando(dia, hoje, curta: false)))}" };
+        var curtaDaProxima = proxima is { } d ? Preencher(frases.Foto.Proxima, ("quando", Quando(d, hoje, curta: true))) : null;
         var avisos = new Dictionary<Guid, string>();
         foreach (var area in areas)
         {
@@ -115,7 +121,7 @@ public sealed class LeituraDoPastoService(Frases frases)
             .OrderByDescending(a => a.Gravidade).ThenByDescending(a => a.Tarefas).ToList();
         if (comSelo.Count == 0)
             return new ResumoFazenda(null, null, Selo.SemDados, ultimaFoto, ultimaFoto is { } u ? FraseFoto(u, hoje) : null, avisos,
-                FraseNuvens: nuvens?.Frase, NuvensCurta: nuvens?.Curta);
+                FraseNuvens: nuvens?.Frase, NuvensCurta: nuvens?.Curta, ProximaPassagem: proxima, ProximaPassagemCurta: curtaDaProxima);
 
         var mes = Datas.NomeDoMes(comSelo.Max(a => a.DataUltimaFoto)!.Value.Month);
         var maisVerdes = comSelo.Count(a => a.Situacao is Situacao.Acima or Situacao.MuitoAcima);
@@ -138,8 +144,43 @@ public sealed class LeituraDoPastoService(Frases frases)
             nuvens?.Frase,
             nuvens?.Curta,
             maisSecas.Count == 0 ? null : frases.Painel.CondicaoDosPastos(maisSecas.Count, areas.Count),
-            maisSecas);
+            maisSecas,
+            proxima,
+            curtaDaProxima);
     }
+
+    /// <summary>Cada Sentinel-2 (2A, 2B, 2C) passa sobre o mesmo lugar a cada 10 dias, sempre na mesma hora.</summary>
+    public const int CicloDoSentinel2 = 10;
+
+    /// <summary>Só as passagens destes últimos dias preveem a próxima: um satélite que parou some da conta sozinho.</summary>
+    public const int DiasParaPrever = 30;
+
+    /// <summary>
+    /// O próximo dia em que o Sentinel-2 passa sobre a fazenda, a partir de hoje: cada passagem recente (de qualquer
+    /// um dos satélites, em qualquer órbita) volta 10 dias depois; vale a mais próxima. Nulo sem passagem nos últimos
+    /// <see cref="DiasParaPrever"/> dias. A de hoje conta como "hoje" enquanto não chega ao banco; depois, vale a seguinte.
+    /// </summary>
+    public static DateOnly? ProximaPassagem(IEnumerable<DateOnly> passagensSentinel2, DateOnly hoje)
+    {
+        var recentes = passagensSentinel2.Where(d => d <= hoje && hoje.DayNumber - d.DayNumber < DiasParaPrever).Distinct().ToList();
+        var aPartirDe = recentes.Contains(hoje) ? hoje.AddDays(1) : hoje;
+        DateOnly? proxima = null;
+        foreach (var dia in recentes)
+        {
+            var ciclos = Math.Max(1, (aPartirDe.DayNumber - dia.DayNumber + CicloDoSentinel2 - 1) / CicloDoSentinel2);
+            var volta = dia.AddDays(ciclos * CicloDoSentinel2);
+            if (proxima is null || volta < proxima) proxima = volta;
+        }
+        return proxima;
+    }
+
+    /// <summary>"hoje", "amanhã" ou o dia ("18 dez" no chip, "em 18 de dezembro" na frase).</summary>
+    private string Quando(DateOnly dia, DateOnly hoje, bool curta) => (dia.DayNumber - hoje.DayNumber) switch
+    {
+        <= 0 => frases.Foto.Hoje,
+        1 => frases.Foto.Amanha,
+        _ => curta ? Datas.Curta(dia, hoje) : Preencher(frases.Foto.EmDia, ("data", Datas.PorExtenso(dia, hoje))),
+    };
 
     /// <summary>Até este número de passagens com nuvem, a frase diz os dias; acima, quantas foram e a última.</summary>
     public const int PassagensListadas = 3;

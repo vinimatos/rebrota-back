@@ -94,8 +94,9 @@ recalcula a faixa normal das áreas que ganharam leitura.
 O job também grava cada passagem do satélite sobre a fazenda (`passagem_satelite`), com nuvem ou sem: a busca traz as
 cenas com qualquer nuvem, lê só as com até 60% de nuvem na cena inteira e anota as outras sem ler. Cena com erro não
 conta como passagem (ela volta na próxima rodada). Com isso a tela "Meus pastos" explica a foto antiga na época de
-chuva: ao lado de "Foto do satélite: 8 dez · há 8 dias" aparece "Nublado em 10 e 13 dez". Hoje há três Sentinel-2 (2A, 2B e 2C), cada um a cada 10 dias: na Campo Formoso, uma passagem a
-cada 2 ou 3 dias. No Render é o cron `rebrota-job-satelite` (de hora em hora:
+chuva: ao lado de "Foto do satélite: 8 dez · há 8 dias" aparece "Nublado em 10 e 13 dez". Hoje há três Sentinel-2 (2A, 2B e 2C), cada um a cada 10 dias, sempre na mesma órbita sobre a Campo Formoso
+(tile 24LUP): as passagens vêm a cada 2, 3 e 5 dias (em dezembro de 2026: 3, 8, 10, 13, 18, 20, 23). É dessa repetição
+que a tela tira "Próxima passagem: 18 dez" (cada passagem dos últimos 30 dias volta 10 dias depois; vale a mais próxima). No Render é o cron `rebrota-job-satelite` (de hora em hora:
 atende o "Processar agora" da fila e roda o agendado uma vez por dia, a partir das 4h da Bahia).
 
 ```bash

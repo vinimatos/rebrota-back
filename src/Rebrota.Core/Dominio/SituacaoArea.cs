@@ -126,7 +126,9 @@ public sealed record ResumoFazenda(
     string? FraseNuvens = null,
     string? NuvensCurta = null,
     string? Contagem = null,
-    IReadOnlyList<Guid>? MaisSecas = null);
+    IReadOnlyList<Guid>? MaisSecas = null,
+    DateOnly? ProximaPassagem = null,
+    string? ProximaPassagemCurta = null);
 
 /// <summary>As passagens com nuvem depois da foto do topo: o chip curto e a frase que explica.</summary>
 public sealed record AvisoDasNuvens(string Curta, string Frase);

@@ -12,7 +12,8 @@ public sealed record SeloDto(string Codigo, string Texto);
 /// (o atalho para o cartão de cada uma).
 /// </summary>
 public sealed record ResumoPastosDto(string? Frase, string? Acao, SeloDto Selo, DateOnly? UltimaFoto, string? FraseFoto, Guid? AreaDaAcao,
-    string? FraseNuvens, string? NuvensCurta, string? Contagem, IReadOnlyList<Guid> MaisSecas);
+    string? FraseNuvens, string? NuvensCurta, string? Contagem, IReadOnlyList<Guid> MaisSecas, DateOnly? ProximaPassagem = null,
+    string? ProximaPassagemCurta = null);
 
 /// <summary>"O que pode vir": a frase e a fonte da previsão.</summary>
 public sealed record PrevisaoDaAreaDto(string Frase, string Fonte);
