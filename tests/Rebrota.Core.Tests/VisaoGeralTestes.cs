@@ -39,6 +39,49 @@ public class VisaoGeralTestes
         Assert.DoesNotContain(v.Numeros, n => n.Falta);
     }
 
+    // O mesmo pasto, o mesmo id (dois lotes no mesmo pasto)
+    private static readonly Dictionary<string, Guid> Pastos = [];
+
+    private static LoteResumo Lote(int quantidade, string? pasto = null, bool curral = false) => new()
+    {
+        Id = Guid.NewGuid(), Nome = "Lote", Quantidade = quantidade,
+        AreaId = pasto is null ? null : Pastos.TryGetValue(pasto, out var id) ? id : Pastos[pasto] = Guid.NewGuid(),
+        AreaNome = pasto, CurralId = curral ? Guid.NewGuid() : null, CurralNome = curral ? "Curral 1" : null,
+    };
+
+    private static NumeroNoPainel Rebanho(int lotes, params LoteResumo[] doLote) =>
+        Servico.Visao(Entradas() with
+        {
+            Rebanho = new EntradasRebanho(new LotacaoDaArea(doLote.Sum(l => l.Quantidade), 90, lotes, 0), 2, 40, null, null, GadoNoLugar.DosLotes(doLote)),
+        }).Numeros.Single(n => n.Numero == NumeroPainel.Rebanho);
+
+    [Fact]
+    public void Rebanho_QuantosLotesEQuantosEmCadaPasto_DoMaiorParaOMenor()
+    {
+        // Os garrotes e os bezerros em pastos diferentes; dois lotes no mesmo pasto somam
+        var r = Rebanho(3, Lote(36, "Baixada"), Lote(30, "Pasto da Palma"), Lote(20, "Pasto da Palma"));
+
+        Assert.Equal(("86 animais", "em 3 lotes"), (r.Valor, r.Detalhe));
+        Assert.Equal([new LinhaDoNumero("50", "Pasto da Palma"), new LinhaDoNumero("36", "Baixada")], r.Linhas);
+        Assert.Equal("em 1 lote", Rebanho(1, Lote(12, "Baixada")).Detalhe);
+    }
+
+    [Fact]
+    public void Rebanho_ConfinamentoESemLugar_TemLinhaPropria()
+    {
+        var r = Rebanho(3, Lote(40, "Baixada"), Lote(25, curral: true), Lote(5));
+
+        Assert.Equal([new LinhaDoNumero("40", "Baixada"), new LinhaDoNumero("25", "Confinamento"), new LinhaDoNumero("5", "Sem pasto marcado")], r.Linhas);
+    }
+
+    [Fact]
+    public void Rebanho_MaisDeTresLugares_OsDoisMaioresEORestoJunto()
+    {
+        var r = Rebanho(5, Lote(40, "A"), Lote(30, "B"), Lote(10, "C"), Lote(5, "D"), Lote(1, "E"));
+
+        Assert.Equal([new LinhaDoNumero("40", "A"), new LinhaDoNumero("30", "B"), new LinhaDoNumero("16", "Mais 3 lugares")], r.Linhas);
+    }
+
     [Fact]
     public void SemDado_FaltaLancarELevaACadastrar()
     {

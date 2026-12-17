@@ -10,12 +10,17 @@ public enum NumeroPainel { Despesas, Agua, Rebanho, Pastos, Autonomia }
 /// Um número do alto do Início: o rótulo, o valor e a tela que abre. Valor nulo: falta lançar o dado, e a ação leva a
 /// cadastrar ("Cadastrar lote"); com valor, a ação leva à tela dele ("Ver rebanho"). <paramref name="Detalhe"/>: uma linha
 /// curta embaixo do valor que diz o que ele quer dizer ("3 de 6 pastos" / "mais secos que nos outros anos, nesta época"),
-/// para o número não ficar solto.
+/// para o número não ficar solto. <paramref name="Linhas"/>: o número aberto em partes, curtas, embaixo do detalhe (o
+/// rebanho: "50 · Pasto da Palma", "36 · Baixada").
 /// </summary>
-public sealed record NumeroNoPainel(NumeroPainel Numero, string Rotulo, string? Valor, string Acao, DestinoPainel Destino, string? Detalhe = null)
+public sealed record NumeroNoPainel(NumeroPainel Numero, string Rotulo, string? Valor, string Acao, DestinoPainel Destino, string? Detalhe = null,
+    IReadOnlyList<LinhaDoNumero>? Linhas = null)
 {
     public bool Falta => Valor is null;
 }
+
+/// <summary>Uma parte do número ("50" em "Pasto da Palma").</summary>
+public sealed record LinhaDoNumero(string Valor, string Nome);
 
 /// <summary>
 /// "Atenção à fazenda" numa faixa só: quantos pontos pedem atenção, a frase do mais grave (ou "nada pedindo atenção")
@@ -70,11 +75,35 @@ public sealed partial class ServicoPainelGerencial
                 : Preencher(Textos.AguaVariasDetalhe, ("nome", pior.Nome), ("n", a.Represas)))
         : new(NumeroPainel.Agua, Textos.AguaNumero, null, Textos.CadastrarRepresa, DestinoPainel.NovaRepresa);
 
-    private NumeroNoPainel RebanhoNumero(EntradasRebanho r) => r.Lotacao.Animais == 0
-        ? new(NumeroPainel.Rebanho, Textos.Rebanho, null, Textos.CadastrarLote, DestinoPainel.NovoLote)
-        : new(NumeroPainel.Rebanho, Textos.Rebanho,
-            r.Lotacao.Animais == 1 ? Textos.UmAnimal : Preencher(Textos.VariosAnimais, ("n", Numeros.Inteiro(r.Lotacao.Animais))),
-            Textos.VerRebanho, DestinoPainel.Gado);
+    /// <summary>Até tantos lugares, um por linha; acima, os maiores e o resto somado numa linha só.</summary>
+    public const int LugaresNoRebanho = 3;
+
+    /// <summary>
+    /// Quantos animais, em quantos lotes e onde estão: um lugar por linha, do que tem mais gado para o que tem menos
+    /// ("50 · Pasto da Palma", "36 · Baixada"), para o produtor seguir do rebanho para os pastos logo ao lado. Os currais
+    /// somam numa linha ("Confinamento"); lote sem lugar, em "Sem pasto marcado".
+    /// </summary>
+    private NumeroNoPainel RebanhoNumero(EntradasRebanho r)
+    {
+        if (r.Lotacao.Animais == 0) return new(NumeroPainel.Rebanho, Textos.Rebanho, null, Textos.CadastrarLote, DestinoPainel.NovoLote);
+        var valor = r.Lotacao.Animais == 1 ? Textos.UmAnimal : Preencher(Textos.VariosAnimais, ("n", Numeros.Inteiro(r.Lotacao.Animais)));
+        var detalhe = r.Lotacao.Lotes == 1 ? Textos.EmUmLote : Preencher(Textos.EmVariosLotes, ("n", r.Lotacao.Lotes));
+        var lugares = (r.Lugares ?? []).Where(l => l.Animais > 0)
+            .OrderByDescending(l => l.Animais).ThenBy(l => l.Tipo).ThenBy(l => l.Nome, StringComparer.CurrentCulture).ToList();
+        LinhaDoNumero Linha(int animais, string nome) => new(Numeros.Inteiro(animais), nome);
+        List<LinhaDoNumero> linhas = lugares.Count <= LugaresNoRebanho
+            ? [.. lugares.Select(l => Linha(l.Animais, NomeDoLugar(l)))]
+            : [.. lugares.Take(LugaresNoRebanho - 1).Select(l => Linha(l.Animais, NomeDoLugar(l))),
+                Linha(lugares.Skip(LugaresNoRebanho - 1).Sum(l => l.Animais), Preencher(Textos.OutrosLugares, ("n", lugares.Count - LugaresNoRebanho + 1)))];
+        return new(NumeroPainel.Rebanho, Textos.Rebanho, valor, Textos.VerRebanho, DestinoPainel.Gado, detalhe, linhas);
+    }
+
+    private string NomeDoLugar(GadoNoLugar l) => l.Tipo switch
+    {
+        LugarDoGado.Pasto => l.Nome ?? Textos.SemPastoMarcado,
+        LugarDoGado.Confinamento => Textos.Confinamento,
+        _ => Textos.SemPastoMarcado,
+    };
 
     /// <summary>
     /// Os pastos pela foto do satélite, comparados com a mesma época dos outros anos (o selo de cada área: atenção ou
