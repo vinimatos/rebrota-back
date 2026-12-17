@@ -17,6 +17,19 @@ public sealed class ItensDaFazenda(ContextoDaFazenda contexto, RepositorioAreas 
     public async Task<Area?> AreaMesmoInativaAsync(Guid areaId, CancellationToken cancelamento) =>
         await areas.ObterAsync(areaId, cancelamento) is { } area && area.FazendaId == contexto.Id ? area : null;
 
+    /// <summary>
+    /// A mensagem do 404 de uma área. A que saiu da lista desta fazenda (dividida, juntada, cerca mudada ou represa
+    /// tirada) diz para onde a tela vai: a lista de agora (<c>/fazenda/{id}/pastos</c> ou, a represa, <c>/agua</c>). O
+    /// celular pode ter guardado a lista de antes e abrir a área que já saiu. A que não existe ou é de outra fazenda
+    /// fica só com a <paramref name="mensagem"/>.
+    /// </summary>
+    public async Task<string> NaoEncontradaAsync(Guid areaId, string mensagem, CancellationToken cancelamento) =>
+        await AreaMesmoInativaAsync(areaId, cancelamento) is { Ativa: false } area
+            ? area.Tipo == TipoArea.Represa
+                ? $"Esta represa saiu da lista: /fazenda/{contexto.Id}/agua"
+                : $"Este pasto mudou: /fazenda/{contexto.Id}/pastos"
+            : mensagem;
+
     /// <summary>Uma represa ativa desta fazenda.</summary>
     public async Task<Area?> RepresaAsync(Guid areaId, CancellationToken cancelamento) =>
         await AreaAsync(areaId, cancelamento) is { Tipo: TipoArea.Represa } represa ? represa : null;

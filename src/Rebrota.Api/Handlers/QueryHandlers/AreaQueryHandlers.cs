@@ -23,7 +23,8 @@ public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
 {
     public async Task<BaseResult<AreaDetalheDto>> Handle(AreaDetalheQuery request, CancellationToken cancelamento)
     {
-        if (await itens.AreaAsync(request.AreaId, cancelamento) is not { } area) return BaseResult<AreaDetalheDto>.NaoEncontrado("Área não encontrada.");
+        if (await itens.AreaAsync(request.AreaId, cancelamento) is not { } area)
+            return BaseResult<AreaDetalheDto>.NaoEncontrado(await itens.NaoEncontradaAsync(request.AreaId, "Área não encontrada.", cancelamento));
         // A água da represa fica na tela Água, no cartão dela
         if (area.Tipo == TipoArea.Represa)
             return BaseResult<AreaDetalheDto>.NaoEncontrado($"A represa fica na tela Água: /fazenda/{contexto.Id}/agua#represa-{area.Id}");
@@ -132,7 +133,7 @@ public sealed class SaidasQueryHandler(ContextoDaFazenda contexto, ItensDaFazend
     public async Task<BaseResult<SaidasDto>> Handle(SaidasQuery request, CancellationToken cancelamento)
     {
         if (await itens.AreaAsync(request.AreaId, cancelamento) is not { Tipo: TipoArea.Pasto or TipoArea.Piquete } area)
-            return BaseResult<SaidasDto>.NaoEncontrado("Pasto não encontrado.");
+            return BaseResult<SaidasDto>.NaoEncontrado(await itens.NaoEncontradaAsync(request.AreaId, "Pasto não encontrado.", cancelamento));
         var contadas = await mudanca.InformadasAsync(area.Id, cancelamento);
         return BaseResult<SaidasDto>.CreateSuccess(new(area.Nome, relogio.Hoje, [.. Enumerable.Range(0, Vezes).Select(i => i < contadas.Count
             ? new SaidaContadaDto(contadas[i].Mes.Month, contadas[i].Mes.Year, contadas[i].Parte, false)

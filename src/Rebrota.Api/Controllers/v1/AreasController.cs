@@ -22,7 +22,10 @@ public sealed class AreasController(IMediator mediator) : RebrotaControllerBase(
 {
     private const long LimiteDoFormulario = RepositorioRetornos.TamanhoMaximoFoto + 1024 * 1024;
 
-    /// <summary>O detalhe da área (a represa responde 404 e fica na tela Água).</summary>
+    /// <summary>
+    /// O detalhe da área. A represa responde 404 com o endereço dela na tela Água; a área que saiu da lista (dividida,
+    /// juntada, cerca mudada), 404 com a lista de agora (<see cref="ItensDaFazenda.NaoEncontradaAsync"/>).
+    /// </summary>
     [HttpGet]
     [AcessoFazenda(UsoDaFazenda.Ler, SoQuemEDaFazenda = true)]
     public Task<ActionResult<BaseResult<AreaDetalheDto>>> Detalhe(Guid fazendaId, Guid areaId, CancellationToken cancelamento) =>

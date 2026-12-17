@@ -78,6 +78,30 @@ public sealed class AreaApiTestes(ApiDeTeste api)
         // A represa fica na tela Água; área de outra fazenda não existe aqui
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"{raiz}/{c.Represa}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"{raiz}/{outro.Pasto}")).StatusCode);
+        Assert.Equal("Área não encontrada.", (await CorpoAsync(await cliente.GetAsync($"{raiz}/{outro.Pasto}"))).GetProperty("message").GetString());
+    }
+
+    [FatoComApi]
+    public async Task AreaQueSaiuDaLista_404ComAListaDeAgora()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var outro = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var raiz = $"/api/v1/fazendas/{c.Fazenda}/areas";
+        // O pasto dividido (ou juntado, ou com a cerca mudada) sai da lista; o de outra fazenda também
+        await using (var conexao = await api.Fabrica.AbrirAsync())
+            await conexao.ExecuteAsync("UPDATE area SET ativa = false WHERE id = ANY(@ids)", new { ids = new[] { c.Pasto, outro.Pasto } });
+
+        foreach (var rota in new[] { $"{raiz}/{c.Pasto}", $"{raiz}/{c.Pasto}/saidas" })
+        {
+            var resposta = await cliente.GetAsync(rota);
+            Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
+            Assert.Equal($"Este pasto mudou: /fazenda/{c.Fazenda}/pastos", (await CorpoAsync(resposta)).GetProperty("message").GetString());
+        }
+        // O de outra fazenda continua só "não encontrada": a resposta não diz que ele existe
+        var deOutra = await cliente.GetAsync($"{raiz}/{outro.Pasto}");
+        Assert.Equal(HttpStatusCode.NotFound, deOutra.StatusCode);
+        Assert.Equal("Área não encontrada.", (await CorpoAsync(deOutra)).GetProperty("message").GetString());
     }
 
     [FatoComApi]
