@@ -109,13 +109,7 @@ public sealed partial class ServicoPainelGerencial(Frases frases)
     {
         var linhas = new List<IndicadorPainel>
         {
-            new(Textos.Condicao, !p.ComLeitura ? Textos.SemLeitura
-                : p.AreasEmAtencao switch
-                {
-                    0 => Textos.CondicaoBoa,
-                    1 => Preencher(Textos.CondicaoUma, ("m", p.Areas)),
-                    var n => Preencher(Textos.CondicaoVarias, ("n", n), ("m", p.Areas)),
-                }, DestinoPainel.Pastos),
+            new(Textos.Condicao, !p.ComLeitura ? Textos.SemLeitura : Textos.CondicaoDosPastos(p.AreasEmAtencao, p.Areas), DestinoPainel.Pastos),
         };
         if (p is { ComGado: { } com, SemGado: { } sem } && com + sem > 0)
             linhas.Add(new(Textos.Descanso, Preencher(Textos.DescansoValor, ("sem", Pastos(sem)), ("com", Pastos(com))), DestinoPainel.Pastos));

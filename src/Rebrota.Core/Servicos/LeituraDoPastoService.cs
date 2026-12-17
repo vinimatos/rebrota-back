@@ -96,6 +96,8 @@ public sealed class LeituraDoPastoService(Frases frases)
     /// <paramref name="passagens"/>: os dias em que o satélite passou sobre a fazenda (o job grava, com nuvem ou sem).
     /// As que vieram depois da foto do topo não deram foto boa em área nenhuma: a nuvem cobriu a fazenda
     /// (<see cref="Nuvens"/>).
+    /// Quando há áreas mais secas que nos outros anos: <see cref="ResumoFazenda.Contagem"/>, a mesma frase do número do
+    /// Início ("3 de 6 pastos mais secos..."), e <see cref="ResumoFazenda.MaisSecas"/>, quais são.
     /// </summary>
     public ResumoFazenda Resumir(IReadOnlyList<SituacaoArea> areas, DateOnly hoje, IEnumerable<DateOnly>? passagens = null)
     {
@@ -122,6 +124,8 @@ public sealed class LeituraDoPastoService(Frases frases)
             : frases.Resumo.Normal;
         var areaDaAcao = comSelo.FirstOrDefault(a => a.AcaoNoResumo is not null);
         var acao = areaDaAcao?.AcaoNoResumo;
+        // As mais secas que nos outros anos (Atenção e Crítico), da pior para a melhor: as mesmas que o Início conta
+        List<Guid> maisSecas = [.. comSelo.Where(a => a.Selo is Selo.Atencao or Selo.Critico).Select(a => a.AreaId)];
 
         return new ResumoFazenda(
             Preencher(modelo, ("mes", mes)),
@@ -132,7 +136,9 @@ public sealed class LeituraDoPastoService(Frases frases)
             avisos,
             areaDaAcao?.AreaId,
             nuvens?.Frase,
-            nuvens?.Curta);
+            nuvens?.Curta,
+            maisSecas.Count == 0 ? null : frases.Painel.CondicaoDosPastos(maisSecas.Count, areas.Count),
+            maisSecas);
     }
 
     /// <summary>Até este número de passagens com nuvem, a frase diz os dias; acima, quantas foram e a última.</summary>
