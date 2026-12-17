@@ -96,8 +96,8 @@ public sealed class LotacaoQueryHandler(ContextoDaFazenda contexto, LotacaoDaFaz
         string Medida(Area p) => dados.Medidas.TryGetValue(p.Id, out var m)
             ? m.PelaAltura is { } pa
                 ? Frases.Preencher(t.MedidaPelaAltura, ("de", Numeros.Kg(m.KgSecoPorTarefa)), ("ate", Numeros.Kg(pa.Ate)),
-                    ("data", Formatos.Data(m.Data, hoje)), ("altura", t.Altura(pa.Altura).ToLowerInvariant()), ("cobertura", t.CoberturaNaFrase(pa.Cobertura)),
-                    ("estado", t.Estado(pa.Estado).ToLowerInvariant()))
+                    ("data", Formatos.Data(m.Data, hoje)), ("altura", frases.Capim.Altura(pa.Altura).ToLowerInvariant()),
+                    ("cobertura", frases.Capim.CoberturaNaFrase(pa.Cobertura)), ("estado", frases.Capim.Estado(pa.Estado).ToLowerInvariant()))
                 : Frases.Preencher(!m.DoCorte ? t.Medida : m.Cortes is > 1 ? t.MedidaDosCortes : t.MedidaDoCorte,
                     ("kg", Numeros.Kg(m.KgSecoPorTarefa)), ("data", Formatos.Data(m.Data, hoje)), ("cortes", m.Cortes ?? 1))
             : dados.DoSatelite.TryGetValue(p.Id, out var sat) && dados.Calibracao is { } cal

@@ -20,12 +20,12 @@ namespace Rebrota.Core.Servicos;
 public static class ServicoCapimPelaAltura
 {
     /// <summary>A faixa de centímetros de cada altura pelo corpo.</summary>
-    public static (decimal De, decimal Ate) Centimetros(AlturaPeloCorpo altura) => altura switch
+    public static (decimal De, decimal Ate) Centimetros(AlturaCapim altura) => altura switch
     {
-        AlturaPeloCorpo.RenteAoChao => (0m, 5m),
-        AlturaPeloCorpo.Tornozelo => (5m, 15m),
-        AlturaPeloCorpo.Canela => (15m, 35m),
-        AlturaPeloCorpo.Joelho => (35m, 60m),
+        AlturaCapim.RenteAoChao => (0m, 5m),
+        AlturaCapim.Tornozelo => (5m, 15m),
+        AlturaCapim.Canela => (15m, 35m),
+        AlturaCapim.Joelho => (35m, 60m),
         _ => (60m, 100m),
     };
 
@@ -38,7 +38,7 @@ public static class ServicoCapimPelaAltura
     };
 
     /// <summary>Os kg de capim seco por tarefa, de 10 em 10, com os números dos parâmetros do pasto em uso.</summary>
-    public static CapimPelaAltura Estimar(AlturaPeloCorpo altura, CoberturaDoChao cobertura, ParametrosPasto parametros)
+    public static CapimPelaAltura Estimar(AlturaCapim altura, CoberturaDoChao cobertura, ParametrosPasto parametros)
     {
         var porCm = parametros.Valor(CatalogoParametrosPasto.ChaveCapimPorCm);
         var baseKg = parametros.Valor(CatalogoParametrosPasto.ChaveCapimBase);

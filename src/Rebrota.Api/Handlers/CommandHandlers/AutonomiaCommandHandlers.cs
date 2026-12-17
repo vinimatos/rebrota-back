@@ -14,11 +14,11 @@ namespace Rebrota.Api.Handlers.CommandHandlers;
 
 /// <summary>
 /// A medida do capim na tela da lotação (porta de <c>OnPost</c> e <c>OnPostTirar</c> de <c>Autonomia/Lotacao</c>): grava a
-/// medida de um pasto, pela altura do produtor (convertida em kg pelos parâmetros do pasto, <see cref="ServicoCapimPelaAltura"/>)
+/// medida de um pasto, pela altura do produtor (a mesma do "Medir o capim" do pasto, gravada nos dois lugares; convertida em kg pelos parâmetros do pasto, <see cref="ServicoCapimPelaAltura"/>)
 /// ou pelos kg de capim seco por tarefa do técnico (o reenvio do mesmo <c>envio</c> não grava de novo), e tira a lançada por engano.
 /// </summary>
 public sealed class LotacaoCommandHandlers(ContextoDaFazenda contexto, RepositorioAreas areas, RepositorioLotacao repositorio, Frases frases,
-    IUsuarioAtual usuario, Relogio relogio, RepositorioParametrosPasto parametros) :
+    IUsuarioAtual usuario, Relogio relogio, RepositorioParametrosPasto parametros, RepositorioCapim capim, RepositorioHoraDeMudar mudanca) :
     IRequestHandler<MedirCapimDaLotacaoCommand, BaseResult<AvisoDto>>,
     IRequestHandler<TirarMedidaDaLotacaoCommand, BaseResult<AvisoDto>>
 {
@@ -32,25 +32,27 @@ public sealed class LotacaoCommandHandlers(ContextoDaFazenda contexto, Repositor
         // Com os kg digitados vale a medida do técnico; sem eles, a do produtor pela altura
         var doTecnico = !string.IsNullOrWhiteSpace(request.Kg);
         var kg = Numeros.Ler(request.Kg);
-        var alturaOk = ValoresBanco.TentarDoBanco(request.Altura, out AlturaPeloCorpo altura);
-        var coberturaOk = ValoresBanco.TentarDoBanco(request.Cobertura, out CoberturaDoChao cobertura);
-        var estadoOk = ValoresBanco.TentarDoBanco(request.Estado, out EstadoDoCapim estado);
         var erros = new Erros()
             .Se(request.Pasto is not { } pasto || pastos.All(p => p.Id != pasto), "pasto", t.ErroPasto)
             .Se(doTecnico && (kg is not { } valor || valor < 0 || valor > 100000), "kg", t.ErroKg)
-            .Se(!doTecnico && !alturaOk, "altura", t.ErroAltura)
-            .Se(!doTecnico && !coberturaOk, "cobertura", t.ErroCobertura)
-            .Se(!doTecnico && !estadoOk, "estado", t.ErroEstado)
             .Se(request.Data is null || request.Data > relogio.Hoje, "data", t.ErroData)
             .Se(request.Observacao?.Length > 300, "observacao", "Use até 300 letras.");
+        // A medida do produtor: as mesmas três perguntas do "Medir o capim" do pasto (escala única)
+        var respostas = doTecnico ? null : RespostasDoCapim.Ler(request.Altura, request.Cobertura, request.Estado, frases.Capim, erros);
         if (erros.Algum) return erros.Falha<AvisoDto>();
         var link = new LinkDoAvisoDto(t.Titulo, Volta(request.Ate));
-        var gravou = doTecnico
-            ? await repositorio.RegistrarMedidaAsync(contexto.Id, request.Pasto!.Value, request.Data!.Value, Math.Round(kg!.Value, 1), request.Observacao,
-                usuario.Id, request.Envio, cancelamento)
-            : await repositorio.RegistrarMedidaPelaAlturaAsync(contexto.Id, request.Pasto!.Value, request.Data!.Value, altura, cobertura, estado,
-                ServicoCapimPelaAltura.Estimar(altura, cobertura, await parametros.ParametrosAsync(cancelamento)), request.Observacao,
-                usuario.Id, request.Envio, cancelamento);
+        bool gravou;
+        if (respostas is var (altura, cobertura, estado))
+        {
+            // Grava também a medida do pasto (o lembrete de 15 dias da tela do pasto), com o lote que está nele
+            var lotes = await mudanca.LotesNoPastoAsync(request.Pasto!.Value, cancelamento);
+            gravou = await capim.RegistrarMedidaDoCapimAsync(contexto.Id, request.Pasto!.Value, request.Data!.Value, altura, cobertura, estado,
+                ServicoCapimPelaAltura.Estimar(altura, cobertura, await parametros.ParametrosAsync(cancelamento)), lotes.Count > 0 ? lotes[0].Id : null,
+                null, request.Observacao, usuario.Id, request.Envio, cancelamento) is not null;
+        }
+        else
+            gravou = await repositorio.RegistrarMedidaAsync(contexto.Id, request.Pasto!.Value, request.Data!.Value, Math.Round(kg!.Value, 1),
+                request.Observacao, usuario.Id, request.Envio, cancelamento);
         if (!gravou)
             return BaseResult<AvisoDto>.CreateSuccess(new(t.MedidaJaGravada, JaRegistrado: true, Link: link), t.MedidaJaGravada);
         return BaseResult<AvisoDto>.CreateSuccess(new(t.MedidaGravada, Destaque: t.MedidaGravada, Link: link), t.MedidaGravada);
