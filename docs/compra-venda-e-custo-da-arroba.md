@@ -13,7 +13,9 @@ no prejuízo"), e aparece também no Mercado do boi e na conta do lote.
 
 ## Situação
 
-**Só plano.** Nada foi feito no código nem no banco. As decisões que dependem do responsável estão na seção 6.
+**Fase A1 feita** (venda pelo brinco: migration 0109, `ServicoVendaPorAnimal`, rotas `lotes/{loteId}/venda/animais`,
+`.../venda/animais/conta` e `lotes/{loteId}/vendas/animais`; tela de 3 passos no front). As outras fases são plano.
+As decisões que dependem do responsável estão na seção 6.
 
 Este plano é de função nova. No `rebrota-front`, a migração segue a regra "paridade antes de melhoria": as telas daqui
 entram como etapa própria, depois de combinada, e não no meio da migração de uma tela.

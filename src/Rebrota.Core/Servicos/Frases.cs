@@ -72,6 +72,7 @@ public sealed class Frases
     public FrasesPracas Pracas { get; init; } = new();
     public FrasesResultadoLote ResultadoLote { get; init; } = new();
     public FrasesMercado Mercado { get; init; } = new();
+    public FrasesVendaPorAnimal VendaPorAnimal { get; init; } = new();
     public FrasesSuplementoPaga SuplementoPaga { get; init; } = new();
     public FrasesReproducao Reproducao { get; init; } = new();
     public FrasesPrevisaoDoTempo PrevisaoDoTempo { get; init; } = new();
@@ -4524,4 +4525,19 @@ public sealed class FrasesFaixasSal
         FaixaSal.MuitoLimitada => MuitoLimitada,
         _ => NaoUse,
     };
+}
+
+/// <summary>A venda animal por animal: a resposta e as linhas da conta (marcas {valor}, {n}, {arrobas}, {preco}, {kg}, {pct}, {restam}).</summary>
+public sealed class FrasesVendaPorAnimal
+{
+    public string Resposta { get; init; } = "";
+    public string LinhaArrobas { get; init; } = "";
+    public string LinhaCabecas { get; init; } = "";
+    public string LinhaQuilos { get; init; } = "";
+    public string LinhaFunrural { get; init; } = "";
+    public string LinhaComissao { get; init; } = "";
+    public string LinhaFrete { get; init; } = "";
+    public string DescontosPassam { get; init; } = "";
+    public string Registrada { get; init; } = "";
+    public string Encerrada { get; init; } = "";
 }

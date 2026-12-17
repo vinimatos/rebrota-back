@@ -6,3 +6,14 @@ namespace Rebrota.Api.Controllers.v1.Requests;
 /// </summary>
 public sealed record VendaRequest(string? Animais, string? Peso, string? PrecoArroba, string? Valor, string? Comprador, DateOnly? Data, Guid? Envio,
     bool SemAbate = false);
+
+/// <summary>Um brinco na venda animal por animal, com o peso que vale nesta venda (como digitado; vazio na venda por cabeça sem peso).</summary>
+public sealed record AnimalVendidoRequest(Guid Id, string? Peso);
+
+/// <summary>
+/// A venda animal por animal: os brincos, a forma do preço (<c>arroba_carcaca</c>, <c>arroba_viva</c>, <c>cabeca</c>,
+/// <c>quilo</c>), o preço, o rendimento de carcaça, os descontos, as parcelas, o comprador, o dia, o código do formulário e
+/// a confirmação de que os animais não vão para o abate (quando há carência em aberto). Números como digitados.
+/// </summary>
+public sealed record VendaPorAnimalRequest(IReadOnlyList<AnimalVendidoRequest>? Animais, string? Forma, string? Preco, string? Rendimento, string? Funrural,
+    string? Comissao, string? Frete, string? Parcelas, DateOnly? PrimeiraParcela, string? Comprador, DateOnly? Data, Guid? Envio, bool SemAbate = false);
