@@ -47,7 +47,7 @@ public static class CombinadoDaVenda
         var preco = Numeros.Reais(c.Preco).Replace(",00", "", StringComparison.Ordinal);
         var bruto = c.Forma switch
         {
-            FormaDoPreco.ArrobaCarcaca or FormaDoPreco.ArrobaViva => Frases.Preencher(t.LinhaArrobas, ("arrobas", Numeros.UmaCasa(conta.Arrobas ?? 0)),
+            FormaDoPreco.ArrobaCarcaca or FormaDoPreco.ArrobaViva => Frases.Preencher(t.LinhaArrobas, ("arrobas", (conta.Arrobas ?? 0).ToString("#,##0.00", Numeros.PtBr)),
                 ("preco", preco)),
             FormaDoPreco.Quilo => Frases.Preencher(t.LinhaQuilos, ("kg", Numeros.UmaCasa(conta.PesoKg)), ("preco", preco)),
             _ => Frases.Preencher(t.LinhaCabecas, ("n", Numeros.Inteiro(conta.Animais)), ("preco", preco)),
