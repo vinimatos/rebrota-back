@@ -4146,6 +4146,19 @@
     "escolherTexto": "Há mais de um CAR onde você está ou perto daqui (fazendas vizinhas, divisa ou localização pouco precisa). Escolha a sua: o desenho aparece no mapa antes de cadastrar.",
     "escolherBotao": "Ver esta no mapa"
   },
+  "vendaPorAnimal": {
+    "_comentario": "Venda animal por animal (tela de dinheiro): a resposta e as linhas da conta, prontas para a tela. Marcas: {valor}, {n}, {arrobas}, {preco}, {kg}, {pct}, {restam}.",
+    "resposta": "Você recebe {valor} por {n} animais.",
+    "linhaArrobas": "{arrobas} arrobas × {preco}",
+    "linhaCabecas": "{n} cabeças × {preco}",
+    "linhaQuilos": "{kg} kg × {preco}",
+    "linhaFunrural": "Funrural ({pct}%)",
+    "linhaComissao": "Comissão ({pct}%)",
+    "linhaFrete": "Frete",
+    "descontosPassam": "Os descontos passam do valor da venda. Confira o frete.",
+    "registrada": "{valor}. Saíram {n} brincos; o lote passa a ter {restam} animais.",
+    "encerrada": "{valor}. Saíram todos os brincos e o lote foi encerrado como vendido; o histórico fica guardado."
+  },
   "mercado": {
     "_comentario": "Mercado do boi (tela de dinheiro, só gado de corte): o preço da praça mais perto, como ele andou, o boi magro e os lotes. Sem siglas e sem previsão. Marcas: {praca}, {km}, {onde}, {data}, {dias}, {valor}, {lotes}, {menor}, {diaMenor}, {maior}, {diaMaior}, {arrobas}, {peso}, {kg}, {preco}, {mes}, {regiao}, {minimo}, {agora}, {depois}, {mesDepois}.",
     "titulo": "Mercado do boi",

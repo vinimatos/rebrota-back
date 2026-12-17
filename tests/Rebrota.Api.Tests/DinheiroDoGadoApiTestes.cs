@@ -70,4 +70,53 @@ public sealed class DinheiroDoGadoApiTestes(ApiDeTeste api)
         Assert.Equal(c.Lote, margem.GetProperty("loteId").GetGuid());
         Assert.Equal(91_000m, margem.GetProperty("receita").GetDecimal());
     }
+
+    [FatoComApi]
+    public async Task VenderPeloBrinco_ContaFechaEReenvio()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var raiz = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}";
+        var outro = await new RepositorioAnimais(api.Fabrica).CriarAsync(c.Fazenda, c.Lote, "102", null, null, null, c.Dono)
+            ?? throw new InvalidOperationException("Animal não gravou.");
+
+        var tela = (await CorpoAsync(await cliente.GetAsync($"{raiz}/venda/animais"))).GetProperty("data");
+        Assert.Equal(2, tela.GetProperty("animais").GetArrayLength());
+        Assert.Equal(28, tela.GetProperty("semBrinco").GetInt32());
+        var primeiro = tela.GetProperty("animais")[0];
+        Assert.Equal(("101", 310m, false), (primeiro.GetProperty("brinco").GetString(), primeiro.GetProperty("pesoKg").GetDecimal(),
+            primeiro.GetProperty("pesoVelho").GetBoolean()));
+        Assert.Equal("arroba_carcaca", tela.GetProperty("padroes").GetProperty("forma").GetString());
+
+        // (310 + 290) / 30 = 20 arrobas x R$ 330 = R$ 6.600, menos 1,5% de funrural
+        var conta = (await CorpoAsync(await cliente.GetAsync(
+            $"{raiz}/venda/animais/conta?peso=310&peso=290&forma=arroba_viva&preco=330&funrural=1,5&comissao=0"))).GetProperty("data");
+        Assert.Empty(conta.GetProperty("erros").EnumerateObject());
+        Assert.Equal(6501m, conta.GetProperty("conta").GetProperty("liquido").GetDecimal());
+        Assert.Equal(2, conta.GetProperty("conta").GetProperty("linhas").GetArrayLength());
+        var semRendimento = (await CorpoAsync(await cliente.GetAsync($"{raiz}/venda/animais/conta?peso=310&forma=arroba_carcaca&preco=318")))
+            .GetProperty("data");
+        Assert.True(semRendimento.GetProperty("erros").TryGetProperty("rendimento", out _), semRendimento.ToString());
+
+        var venda = new
+        {
+            animais = new[] { new { id = c.Animal, peso = "310" }, new { id = outro, peso = "290" } },
+            forma = "arroba_viva", preco = "330", funrural = "1,5", comissao = "0", frete = "", parcelas = "2", primeiraParcela = c.Hoje.AddDays(30),
+            comprador = "Frigorífico", data = c.Hoje, envio = Guid.NewGuid(),
+        };
+        var vendeu = await CorpoAsync(await cliente.PostAsJsonAsync($"{raiz}/vendas/animais", venda));
+        Assert.True(vendeu.GetProperty("success").GetBoolean(), vendeu.ToString());
+        Assert.Contains("28 animais", vendeu.GetProperty("data").GetProperty("detalhe").GetString());
+        Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync($"{raiz}/vendas/animais", venda))).GetProperty("data").GetProperty("jaRegistrado")
+            .GetBoolean());
+        Assert.Equal(28, (await new RepositorioGado(api.Fabrica).ObterAsync(c.Lote))!.Quantidade);
+        Assert.Empty(await new RepositorioAnimais(api.Fabrica).DoLoteAsync(c.Lote));
+
+        // O brinco que já saiu não é vendido de novo
+        var deNovo = await cliente.PostAsJsonAsync($"{raiz}/vendas/animais", venda with { envio = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.BadRequest, deNovo.StatusCode);
+        Assert.True((await CorpoAsync(deNovo)).GetProperty("campos").TryGetProperty("animais", out _));
+        var vendas = (await CorpoAsync(await cliente.GetAsync($"/api/v1/fazendas/{c.Fazenda}/gado/vendas"))).GetProperty("data");
+        Assert.Equal(6501m, Assert.Single(vendas.GetProperty("vendas").EnumerateArray()).GetProperty("valor").GetDecimal());
+    }
 }

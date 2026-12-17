@@ -1,6 +1,8 @@
 using System.Globalization;
 using Dapper;
+using Npgsql;
 using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
 
 namespace Rebrota.Core.Dados;
 
@@ -46,25 +48,83 @@ public sealed class RepositorioVendaEComida(FabricaConexao fabrica)
             fazendaId, loteId, data, animais, pesoMedioKg, precoArroba, valor,
             comprador = string.IsNullOrWhiteSpace(comprador) ? null : comprador.Trim(), todos, usuarioId, envio,
         }, transacao);
-        if (todos)
+        await BaixarDoLoteAsync(conexao, transacao, loteId, data, animais, qtd, usuarioId);
+        await transacao.CommitAsync(cancelamento);
+        return todos ? ResultadoSaude.LoteEncerrado : ResultadoSaude.Gravado;
+    }
+
+    /// <summary>Se este envio (o código do formulário) já gravou uma venda no lote: o reenvio da fila do celular.</summary>
+    public async Task<bool> EnvioGravadoAsync(Guid loteId, Guid envio, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return await conexao.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM venda WHERE lote_id = @loteId AND envio = @envio)", new { loteId, envio });
+    }
+
+    /// <summary>
+    /// Grava a venda animal por animal (o romaneio), com o lote e os animais travados: a venda com o combinado, os brincos
+    /// com o peso e o valor de cada um e a saída de cada animal ("vendido"); o lote baixa ou encerra como na venda pelo
+    /// lote. O mesmo envio de novo não grava.
+    /// </summary>
+    /// <returns>Gravado, LoteEncerrado, JaRegistrado ou LoteMudou (o lote ou algum animal mudou no meio-tempo).</returns>
+    public async Task<ResultadoSaude> RegistrarVendaPorAnimalAsync(Guid fazendaId, Guid loteId, DateOnly data, IReadOnlyList<AnimalNaVenda> animais,
+        CondicoesDaVenda condicoes, ContaDaVendaPorAnimal conta, string? comprador, Guid usuarioId, Guid? envio = null, CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
+        var quantidade = await conexao.QuerySingleOrDefaultAsync<int?>(
+            "SELECT quantidade FROM lote WHERE id = @loteId AND fazenda_id = @fazendaId AND ativo FOR UPDATE", new { loteId, fazendaId }, transacao);
+        if (envio is not null && await conexao.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM venda WHERE lote_id = @loteId AND envio = @envio)",
+                new { loteId, envio }, transacao))
+            return ResultadoSaude.JaRegistrado;
+        if (quantidade is not { } qtd || animais.Count > qtd) return ResultadoSaude.LoteMudou;
+        var ids = animais.Select(a => a.Id).ToArray();
+        var ativos = await conexao.ExecuteScalarAsync<int>("""
+            SELECT count(*) FROM (SELECT id FROM animal WHERE id = ANY(@ids) AND lote_id = @loteId AND fazenda_id = @fazendaId AND saiu_em IS NULL FOR UPDATE) a
+            """, new { ids, loteId, fazendaId }, transacao);
+        if (ativos != ids.Distinct().Count() || ativos != animais.Count) return ResultadoSaude.LoteMudou;
+        var todos = animais.Count == qtd;
+        var vendaId = await conexao.ExecuteScalarAsync<long>("""
+            INSERT INTO venda (fazenda_id, lote_id, data, animais, peso_medio_kg, preco_arroba, valor, comprador, encerrou_lote, usuario_id, envio,
+                               forma_preco, rendimento_pct, funrural_pct, comissao_pct, frete, valor_bruto, parcelas, primeira_parcela)
+            VALUES (@fazendaId, @loteId, @data, @quantos, @pesoMedio, @precoArroba, @liquido, @comprador, @todos, @usuarioId, @envio,
+                    @forma, @rendimento, @funrural, @comissao, @frete, @bruto, @parcelas, @primeira)
+            RETURNING id
+            """, new
+        {
+            fazendaId, loteId, data, quantos = animais.Count, pesoMedio = conta.PesoKg > 0 ? conta.PesoMedioKg : (decimal?)null,
+            precoArroba = ServicoVendaPorAnimal.PrecoArroba(condicoes), liquido = conta.Liquido,
+            comprador = string.IsNullOrWhiteSpace(comprador) ? null : comprador.Trim(), todos, usuarioId, envio,
+            forma = condicoes.Forma.Banco(), rendimento = condicoes.Forma == FormaDoPreco.ArrobaCarcaca ? condicoes.RendimentoPct : (decimal?)null,
+            funrural = condicoes.FunruralPct, comissao = condicoes.ComissaoPct, frete = conta.Frete, bruto = conta.Bruto,
+            parcelas = (short)conta.Parcelas.Count, primeira = conta.Parcelas.Count > 1 ? conta.Parcelas[0].Data : (DateOnly?)null,
+        }, transacao);
+        await conexao.ExecuteAsync("INSERT INTO venda_animal (venda_id, animal_id, peso_kg, valor) VALUES (@vendaId, @Id, @PesoKg, @Valor)",
+            animais.Select((a, i) => new { vendaId, a.Id, a.PesoKg, Valor = conta.PorAnimal[i] }), transacao);
+        await conexao.ExecuteAsync("UPDATE animal SET saiu_em = @data, saida_motivo = 'vendido' WHERE id = ANY(@ids)", new { ids, data }, transacao);
+        await BaixarDoLoteAsync(conexao, transacao, loteId, data, animais.Count, qtd, usuarioId);
+        await transacao.CommitAsync(cancelamento);
+        return todos ? ResultadoSaude.LoteEncerrado : ResultadoSaude.Gravado;
+    }
+
+    /// <summary>Vender todos encerra o lote ("vendido", fechando o lugar e o que ele come); vender parte baixa a quantidade, com o rastro.</summary>
+    private static async Task BaixarDoLoteAsync(NpgsqlConnection conexao, NpgsqlTransaction transacao, Guid loteId, DateOnly data, int animais, int qtd,
+        Guid usuarioId)
+    {
+        if (animais == qtd)
         {
             await conexao.ExecuteAsync("UPDATE lote_local SET ate = greatest(@data, desde) WHERE lote_id = @loteId AND ate IS NULL", new { loteId, data }, transacao);
             await conexao.ExecuteAsync("UPDATE suplemento SET ate = greatest(@data, desde) WHERE lote_id = @loteId AND ate IS NULL", new { loteId, data }, transacao);
             await conexao.ExecuteAsync("UPDATE lote SET ativo = false, encerrado_em = @data, motivo_encerramento = 'vendido' WHERE id = @loteId",
                 new { loteId, data }, transacao);
+            return;
         }
-        else
+        await conexao.ExecuteAsync("UPDATE lote SET quantidade = quantidade - @animais WHERE id = @loteId", new { loteId, animais }, transacao);
+        await conexao.ExecuteAsync("""
+            INSERT INTO lote_alteracao (lote_id, campo, antes, depois, data, usuario_id) VALUES (@loteId, 'quantidade', @antes, @depois, @data, @usuarioId)
+            """, new
         {
-            await conexao.ExecuteAsync("UPDATE lote SET quantidade = quantidade - @animais WHERE id = @loteId", new { loteId, animais }, transacao);
-            await conexao.ExecuteAsync("""
-                INSERT INTO lote_alteracao (lote_id, campo, antes, depois, data, usuario_id) VALUES (@loteId, 'quantidade', @antes, @depois, @data, @usuarioId)
-                """, new
-            {
-                loteId, antes = qtd.ToString(CultureInfo.InvariantCulture), depois = (qtd - animais).ToString(CultureInfo.InvariantCulture), data, usuarioId,
-            }, transacao);
-        }
-        await transacao.CommitAsync(cancelamento);
-        return todos ? ResultadoSaude.LoteEncerrado : ResultadoSaude.Gravado;
+            loteId, antes = qtd.ToString(CultureInfo.InvariantCulture), depois = (qtd - animais).ToString(CultureInfo.InvariantCulture), data, usuarioId,
+        }, transacao);
     }
 
     // ------------------------------------------------------------------ reservas no campo
