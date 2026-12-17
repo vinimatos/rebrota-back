@@ -208,6 +208,10 @@ public sealed class FrasesFoto
     public string NuvemUma { get; init; } = "";
     public string NuvemVarias { get; init; } = "";
     public string NuvemMuitas { get; init; } = "";
+    public string Proxima { get; init; } = "";
+    public string Amanha { get; init; } = "";
+    public string Volta { get; init; } = "";
+    public string EmDia { get; init; } = "";
 }
 
 public sealed class FrasesRegua

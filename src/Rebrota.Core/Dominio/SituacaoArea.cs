@@ -121,7 +121,9 @@ public sealed record ResumoFazenda(
     IReadOnlyDictionary<Guid, string> AvisoFoto,
     Guid? AreaDaAcao = null,
     string? FraseNuvens = null,
-    string? NuvensCurta = null);
+    string? NuvensCurta = null,
+    DateOnly? ProximaPassagem = null,
+    string? ProximaPassagemCurta = null);
 
 /// <summary>As passagens com nuvem depois da foto do topo: o chip curto e a frase que explica.</summary>
 public sealed record AvisoDasNuvens(string Curta, string Frase);

@@ -10,7 +10,7 @@ public sealed record SeloDto(string Codigo, string Texto);
 /// quando o satélite não passou depois da foto.
 /// </summary>
 public sealed record ResumoPastosDto(string? Frase, string? Acao, SeloDto Selo, DateOnly? UltimaFoto, string? FraseFoto, Guid? AreaDaAcao,
-    string? FraseNuvens, string? NuvensCurta);
+    string? FraseNuvens, string? NuvensCurta, DateOnly? ProximaPassagem = null, string? ProximaPassagemCurta = null);
 
 /// <summary>"O que pode vir": a frase e a fonte da previsão.</summary>
 public sealed record PrevisaoDaAreaDto(string Frase, string Fonte);

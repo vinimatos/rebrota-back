@@ -85,7 +85,7 @@
     "verPastos": "Ver os pastos"
   },
   "foto": {
-    "_comentario": "Topo da tela: chip curto com a foto boa mais recente ({data} curta: '8 dez'). Nuvem: passagens do satélite depois dela em que a nuvem cobriu a fazenda. nuvemCurta* vai no chip ({datas}: '10 e 13 dez'; {n}: quantas); nuvemUma, nuvemVarias e nuvemMuitas, ao tocar no chip ({datas}: '10 e 13 de dezembro'; acima de 3 passagens, {foto}: o dia da foto, {n}: quantas, {data}: a última).",
+    "_comentario": "Topo da tela: chip curto com a foto boa mais recente ({data} curta: '8 dez'). Nuvem: passagens do satélite depois dela em que a nuvem cobriu a fazenda. nuvemCurta* vai no chip ({datas}: '10 e 13 dez'; {n}: quantas); nuvemUma, nuvemVarias e nuvemMuitas, ao tocar no chip ({datas}: '10 e 13 de dezembro'; acima de 3 passagens, {foto}: o dia da foto, {n}: quantas, {data}: a última). proxima: o chip do dia em que o satélite volta ({quando}: 'hoje', 'amanhã' ou '18 dez'); volta: a frase que segue a das nuvens ({quando}: 'hoje', 'amanhã' ou emDia, 'em 18 de dezembro').",
     "topo": "Foto do satélite: {data} · {quando}",
     "hoje": "hoje",
     "ontem": "ontem",
@@ -95,7 +95,11 @@
     "nuvemCurtaMuitas": "Nublado em {n} passagens",
     "nuvemUma": "O satélite passou em {datas}, mas as nuvens cobriram a fazenda. Vale a última foto boa.",
     "nuvemVarias": "O satélite passou em {datas}, mas as nuvens cobriram a fazenda. Vale a última foto boa.",
-    "nuvemMuitas": "Desde {foto}, o satélite passou {n} vezes e as nuvens cobriram a fazenda em todas (a última em {data}). Vale a última foto boa."
+    "nuvemMuitas": "Desde {foto}, o satélite passou {n} vezes e as nuvens cobriram a fazenda em todas (a última em {data}). Vale a última foto boa.",
+    "proxima": "Próxima passagem: {quando}",
+    "amanha": "amanhã",
+    "volta": "Ele volta {quando}.",
+    "emDia": "em {data}"
   },
   "regua": {
     "normal": "normal para {mes}",
