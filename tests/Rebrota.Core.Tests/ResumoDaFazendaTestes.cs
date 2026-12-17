@@ -23,7 +23,7 @@ public class ResumoDaFazendaTestes
         var resumo = _servico.Resumir([caatinga, outra, manga], Hoje);
 
         Assert.Equal("A fazenda está mais seca que o normal para novembro.", resumo.Frase);
-        Assert.Equal("Esta semana: confira se o pasto da Manga de baixo está rapado e quanto gado está nele.", resumo.Acao);
+        Assert.Equal("Esta semana: confira em Manga de baixo se o pasto está rapado e quanto gado está nele.", resumo.Acao);
         Assert.Equal(Selo.Critico, resumo.Selo);
         // O botão do painel leva ao cartão da área de onde saiu a ação
         Assert.Equal(manga.AreaId, resumo.AreaDaAcao);
