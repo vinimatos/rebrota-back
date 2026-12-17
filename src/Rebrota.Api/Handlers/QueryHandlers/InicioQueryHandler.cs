@@ -214,7 +214,8 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
             pior is not null ? new RepresaNoPainel(pior.Nome, pior.Selo(), pior.Nivel is NivelAgua.Acabando or NivelAgua.Seca or NivelAgua.Atencao) : null,
             represas.Max(r => r.DataFoto), frasesAutonomia?.Agua);
         EntradasRebanho? entradasRebanho = rebanho is { } lotacao
-            ? new(lotacao, comGado.Count, comGado.Sum(a => a.Tarefas), pesagens.Values.SelectMany(p => p).Select(p => (DateOnly?)p.Data).Max(), leiteDia)
+            ? new(lotacao, comGado.Count, comGado.Sum(a => a.Tarefas), pesagens.Values.SelectMany(p => p).Select(p => (DateOnly?)p.Data).Max(), leiteDia,
+                GadoNoLugar.DosLotes(lotesAtivos))
             : null;
 
         EntradasFinanceiro? financeiro = null;
@@ -257,7 +258,8 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
             veGado,
             podeSimular,
             new VisaoGeralDto(
-                [.. visao.Numeros.Select(n => new NumeroNoPainelDto(n.Numero, n.Rotulo, n.Valor, n.Falta, n.Acao, n.Destino, LinkPainel(n.Destino), n.Detalhe))],
+                [.. visao.Numeros.Select(n => new NumeroNoPainelDto(n.Numero, n.Rotulo, n.Valor, n.Falta, n.Acao, n.Destino, LinkPainel(n.Destino), n.Detalhe,
+                    [.. (n.Linhas ?? []).Select(l => new LinhaDoNumeroDto(l.Valor, l.Nome))]))],
                 visao.Atencao,
                 visao.Financeiro is { } f ? new FinanceiroNoPainelDto(f.Frase, f.Acao, f.Destino, LinkPainel(f.Destino), f.Barras) : null),
             [.. grupos.Select(g => new GrupoNoPainelDto(g.Grupo, g.Titulo, g.Atencao, g.SeloAtencao,

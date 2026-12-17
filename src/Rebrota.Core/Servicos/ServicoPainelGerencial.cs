@@ -49,7 +49,21 @@ public sealed record EntradasAgua(int Represas, RepresaNoPainel? Pior, DateOnly?
 
 /// <param name="TarefasComGado">Tarefas dos pastos com gado.</param>
 /// <param name="LeiteDia">Leite da fazenda por dia na última semana (nulo sem leite).</param>
-public sealed record EntradasRebanho(LotacaoDaArea Lotacao, int PastosComGado, decimal TarefasComGado, DateOnly? UltimaPesagem, decimal? LeiteDia);
+/// <param name="Lugares">Onde está o gado: os animais de cada pasto, do confinamento (os currais juntos) e dos lotes sem lugar.</param>
+public sealed record EntradasRebanho(LotacaoDaArea Lotacao, int PastosComGado, decimal TarefasComGado, DateOnly? UltimaPesagem, decimal? LeiteDia,
+    IReadOnlyList<GadoNoLugar>? Lugares = null);
+
+public enum LugarDoGado { Pasto, Confinamento, SemLugar }
+
+/// <summary>Os animais num lugar: um pasto (com o nome), o confinamento ou "sem pasto marcado".</summary>
+public sealed record GadoNoLugar(LugarDoGado Tipo, string? Nome, int Animais)
+{
+    /// <summary>Os lotes ativos agrupados por lugar: um por pasto, os currais juntos no confinamento, e os sem lugar.</summary>
+    public static IReadOnlyList<GadoNoLugar> DosLotes(IEnumerable<LoteResumo> lotes) =>
+        [.. lotes.Where(l => l.Quantidade > 0)
+            .GroupBy(l => l.AreaId is { } area ? (LugarDoGado.Pasto, (Guid?)area) : l.CurralId is not null ? (LugarDoGado.Confinamento, null) : (LugarDoGado.SemLugar, null))
+            .Select(g => new GadoNoLugar(g.Key.Item1, g.Key.Item1 == LugarDoGado.Pasto ? g.First().AreaNome : null, g.Sum(l => l.Quantidade)))];
+}
 
 /// <param name="Vendas">Vendas de animais e de leite lançadas no ano de hoje.</param>
 public sealed record EntradasFinanceiro(RelatorioAnual Gastos, decimal Vendas);
