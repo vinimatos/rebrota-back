@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -118,5 +119,54 @@ public sealed class DinheiroDoGadoApiTestes(ApiDeTeste api)
         Assert.True((await CorpoAsync(deNovo)).GetProperty("campos").TryGetProperty("animais", out _));
         var vendas = (await CorpoAsync(await cliente.GetAsync($"/api/v1/fazendas/{c.Fazenda}/gado/vendas"))).GetProperty("data");
         Assert.Equal(6501m, Assert.Single(vendas.GetProperty("vendas").EnumerateArray()).GetProperty("valor").GetDecimal());
+    }
+
+    [FatoComApi]
+    public async Task VenderPelaQuantidade_SemBrinco_ComSimulacaoEValorDoLote()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var raiz = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}";
+        await new RepositorioAnimais(api.Fabrica).CriarAsync(c.Fazenda, c.Lote, "102", null, null, null, c.Dono);
+
+        var tela = (await CorpoAsync(await cliente.GetAsync($"{raiz}/venda/animais"))).GetProperty("data");
+        Assert.Equal("305", tela.GetProperty("pesoMedio").GetString());
+        Assert.True(tela.GetProperty("ganhoKgDia").GetDecimal() > 0, tela.ToString());
+
+        // 10 x 305 kg = 3.050 kg / 30 = 101,67 arrobas x R$ 330 = R$ 33.551,10
+        var conta = (await CorpoAsync(await cliente.GetAsync(
+            $"{raiz}/venda/animais/conta?quantidade=10&medio=305&forma=arroba_viva&preco=330&funrural=0"))).GetProperty("data");
+        Assert.Empty(conta.GetProperty("erros").EnumerateObject());
+        Assert.Equal(33551.10m, conta.GetProperty("conta").GetProperty("liquido").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, conta.GetProperty("simulacao").ValueKind);
+
+        // Mais à frente: a simulação projeta o peso pelo ganho do lote, e a venda não grava
+        var dia = c.Hoje.AddDays(60).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var simulada = (await CorpoAsync(await cliente.GetAsync(
+            $"{raiz}/venda/animais/conta?quantidade=10&medio=305&forma=arroba_viva&preco=330&funrural=0&data={dia}"))).GetProperty("data");
+        Assert.Contains("Simulação", simulada.GetProperty("simulacao").GetString());
+        Assert.True(simulada.GetProperty("conta").GetProperty("liquido").GetDecimal() > 33551.10m);
+
+        // Sem peso, só por cabeça ou pelo valor do lote; com 2 brincos, pela quantidade saem no máximo 28 de 30
+        var semPeso = (await CorpoAsync(await cliente.GetAsync($"{raiz}/venda/animais/conta?quantidade=10&forma=arroba_viva&preco=330"))).GetProperty("data");
+        Assert.True(semPeso.GetProperty("erros").TryGetProperty("peso", out _), semPeso.ToString());
+        var brincos = (await CorpoAsync(await cliente.GetAsync($"{raiz}/venda/animais/conta?quantidade=29&forma=total&preco=90000"))).GetProperty("data");
+        Assert.Contains("28", brincos.GetProperty("erros").GetProperty("quantidade").GetString());
+
+        var venda = new
+        {
+            quantidade = "10", peso = "", forma = "total", preco = "40.000", funrural = "1,5", comissao = "0", frete = "", parcelas = "1",
+            comprador = "Seu Antônio", data = c.Hoje.AddDays(5), envio = Guid.NewGuid(),
+        };
+        var futura = await cliente.PostAsJsonAsync($"{raiz}/vendas/animais", venda);
+        Assert.Equal(HttpStatusCode.BadRequest, futura.StatusCode);
+        Assert.True((await CorpoAsync(futura)).GetProperty("campos").TryGetProperty("data", out _));
+        var vendeu = await CorpoAsync(await cliente.PostAsJsonAsync($"{raiz}/vendas/animais", venda with { data = c.Hoje }));
+        Assert.True(vendeu.GetProperty("success").GetBoolean(), vendeu.ToString());
+        Assert.Contains("Saíram 10 animais", vendeu.GetProperty("data").GetProperty("detalhe").GetString());
+        Assert.Equal(20, (await new RepositorioGado(api.Fabrica).ObterAsync(c.Lote))!.Quantidade);
+        Assert.Equal(2, (await new RepositorioAnimais(api.Fabrica).DoLoteAsync(c.Lote)).Count);
+        var vendas = (await CorpoAsync(await cliente.GetAsync($"/api/v1/fazendas/{c.Fazenda}/gado/vendas"))).GetProperty("data");
+        Assert.Equal(39400m, Assert.Single(vendas.GetProperty("vendas").EnumerateArray()).GetProperty("valor").GetDecimal());
     }
 }

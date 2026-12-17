@@ -23,11 +23,14 @@ public sealed record VendasDto(IReadOnlyList<MargemNaListaDto> Margens, IReadOnl
     DateOnly Hoje);
 
 /// <summary>
-/// Vender pelo brinco: o lote, os animais com brinco (o último peso que vale, o dia, como foi medido e se o peso é velho),
-/// quantos animais do lote não têm brinco, os números de partida (do confinamento da fazenda) e o preço da região.
+/// Vender (a venda combinada com o comprador): o lote, o peso médio da última pesagem do lote e o ganho por dia (para a
+/// simulação de uma venda mais à frente), os animais com brinco, quando houver (o último peso que vale, o dia, como foi
+/// medido e se o peso é velho), quantos não têm brinco, os números de partida (do confinamento da fazenda) e os preços da
+/// região. <c>DescricaoSemSinal</c>: como a venda aparece na fila do celular.
 /// </summary>
 public sealed record VendaPorAnimalDto(string Lote, int Quantidade, DateOnly Hoje, IReadOnlyList<AnimalParaVendaDto> Animais, int SemBrinco,
-    PadroesDaVendaDto Padroes, string? SugeridoTexto, string? CarenciaTexto, string? EngordaTexto);
+    PadroesDaVendaDto Padroes, string? SugeridoTexto, string? CarenciaTexto, string? EngordaTexto, string? PesoMedio, DateOnly? PesadoEm,
+    decimal? GanhoKgDia, PrecosNasPracas? Pracas, string DescricaoSemSinal);
 
 /// <summary>Um animal do lote para a venda. <c>PesoVelho</c>: a pesagem tem mais de 30 dias.</summary>
 public sealed record AnimalParaVendaDto(Guid Id, string Brinco, decimal? PesoKg, DateOnly? PesadoEm, string? Metodo, bool PesoVelho);
@@ -36,8 +39,11 @@ public sealed record AnimalParaVendaDto(Guid Id, string Brinco, decimal? PesoKg,
 public sealed record PadroesDaVendaDto(string Forma, string? Preco, string Rendimento, string Funrural, string Comissao, int MaximoParcelas,
     int IntervaloParcelasDias);
 
-/// <summary>A conta da venda pelo brinco: os erros por campo (vazio: tudo certo) e, sem erro, a conta.</summary>
-public sealed record ContaDaVendaDto(IReadOnlyDictionary<string, string> Erros, ResumoDaVendaDto? Conta);
+/// <summary>
+/// A conta da venda: os erros por campo (vazio: tudo certo) e, sem erro, a conta. <c>Simulacao</c>: com o dia depois de
+/// hoje, a frase do peso projetado (a conta já sai com ele); nula na venda de hoje ou de um dia que passou.
+/// </summary>
+public sealed record ContaDaVendaDto(IReadOnlyDictionary<string, string> Erros, ResumoDaVendaDto? Conta, string? Simulacao = null);
 
 /// <summary>A conta pronta: a resposta em palavras, as linhas (o bruto e cada desconto, com sinal), o líquido e as parcelas.</summary>
 public sealed record ResumoDaVendaDto(string Resposta, int Animais, decimal PesoKg, decimal PesoMedioKg, decimal? Arrobas, decimal Bruto, decimal Liquido,

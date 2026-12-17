@@ -4534,10 +4534,16 @@ public sealed class FrasesVendaPorAnimal
     public string LinhaArrobas { get; init; } = "";
     public string LinhaCabecas { get; init; } = "";
     public string LinhaQuilos { get; init; } = "";
+    public string LinhaTotal { get; init; } = "";
     public string LinhaFunrural { get; init; } = "";
     public string LinhaComissao { get; init; } = "";
     public string LinhaFrete { get; init; } = "";
     public string DescontosPassam { get; init; } = "";
     public string Registrada { get; init; } = "";
     public string Encerrada { get; init; } = "";
+    public string RegistradaQuantidade { get; init; } = "";
+    public string EncerradaQuantidade { get; init; } = "";
+    public string Simulacao { get; init; } = "";
+    public string SimulacaoSemGanho { get; init; } = "";
+    public string BrincosNaQuantidade { get; init; } = "";
 }

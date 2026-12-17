@@ -88,4 +88,44 @@ public sealed class VendaPorAnimalTestes
         Assert.Contains("Data", V(Animais(540), data: Hoje.AddDays(1)).Keys);
         Assert.Contains("Forma", V(Animais(540), forma: null).Keys);
     }
+
+    [Fact]
+    public void PelaQuantidade_ValorDoLote_DivideIgual()
+    {
+        var animais = AnimalNaVenda.PelaQuantidade(3, null);
+        var conta = ServicoVendaPorAnimal.Conta(animais, Condicoes(FormaDoPreco.Total, 10000), Hoje, 30);
+        Assert.Equal(10000m, conta.Bruto);
+        Assert.Equal([3333.33m, 3333.33m, 3333.34m], conta.PorAnimal);
+        Assert.Equal(0m, conta.PesoMedioKg);
+        // Por cabeça e valor do lote não pedem peso; a arroba pede o peso médio
+        Assert.Empty(ServicoVendaPorAnimal.Validar(animais, 22, FormaDoPreco.Total, 10000, null, 0, 0, 0, 1, null, Hoje, null, Hoje, peloBrinco: false));
+        var erros = ServicoVendaPorAnimal.Validar(animais, 22, FormaDoPreco.ArrobaViva, 330, null, 0, 0, 0, 1, null, Hoje, null, Hoje, peloBrinco: false);
+        Assert.Equal(["Peso"], erros.Keys);
+        Assert.Contains("Quantidade", ServicoVendaPorAnimal.Validar(AnimalNaVenda.PelaQuantidade(30, 480), 22, FormaDoPreco.ArrobaViva, 330, null, 0, 0, 0,
+            1, null, Hoje, null, Hoje, peloBrinco: false).Keys);
+    }
+
+    [Fact]
+    public void PelaQuantidade_PesoMedio_FechaComALinhaDaArroba()
+    {
+        // 22 garrotes de 361 kg: 7.942 kg / 30 = 264,73 arrobas x R$ 330 = R$ 87.360,90
+        var conta = ServicoVendaPorAnimal.Conta(AnimalNaVenda.PelaQuantidade(22, 361), Condicoes(FormaDoPreco.ArrobaViva, 330), Hoje, 30);
+        Assert.Equal(264.73m, conta.Arrobas);
+        Assert.Equal(87360.90m, conta.Bruto);
+        Assert.Equal(conta.Bruto, conta.PorAnimal.Sum());
+    }
+
+    [Fact]
+    public void Simulacao_AceitaDiaDepoisDeHoje_EProjetaOPeso()
+    {
+        var animais = AnimalNaVenda.PelaQuantidade(10, 360);
+        var depois = Hoje.AddDays(60);
+        Assert.Contains("Data", ServicoVendaPorAnimal.Validar(animais, 22, FormaDoPreco.Cabeca, 3000, null, 0, 0, 0, 1, null, depois, null, Hoje,
+            peloBrinco: false).Keys);
+        Assert.Empty(ServicoVendaPorAnimal.Validar(animais, 22, FormaDoPreco.Cabeca, 3000, null, 0, 0, 0, 1, null, depois, null, Hoje, peloBrinco: false,
+            simulacao: true));
+        Assert.Equal(396m, ServicoVendaPorAnimal.Projetar(360, 0.6m, 60));
+        Assert.Equal(360m, ServicoVendaPorAnimal.Projetar(360, null, 60));
+        Assert.Null(ServicoVendaPorAnimal.Projetar(null, 0.6m, 60));
+    }
 }

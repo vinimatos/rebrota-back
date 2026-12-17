@@ -13,8 +13,12 @@ no prejuízo"), e aparece também no Mercado do boi e na conta do lote.
 
 ## Situação
 
-**Fase A1 feita** (venda pelo brinco: migration 0109, `ServicoVendaPorAnimal`, rotas `lotes/{loteId}/venda/animais`,
-`.../venda/animais/conta` e `lotes/{loteId}/vendas/animais`; tela de 3 passos no front). As outras fases são plano.
+**Fase A1 feita**, sem o brinco como requisito: a venda parte do lote (quantos saem e o peso médio) e o brinco é uma
+escolha a mais quando o lote tem brincos. A forma do preço ganhou o valor do lote ("vendi os 22 por R$ 80 mil"), e o dia
+depois de hoje vira a simulação (o peso vai para o dia pelo ganho do lote; nada é gravado). Migrations 0109 e 0110,
+`ServicoVendaPorAnimal`, rotas `lotes/{loteId}/venda/animais` (+ `conta`) e `lotes/{loteId}/vendas/animais`; no front, a
+tela Vender em 3 passos. A venda pela quantidade não leva os animais com brinco, a não ser o lote todo (eles saem junto).
+As outras fases são plano.
 As decisões que dependem do responsável estão na seção 6.
 
 Este plano é de função nova. No `rebrota-front`, a migração segue a regra "paridade antes de melhoria": as telas daqui

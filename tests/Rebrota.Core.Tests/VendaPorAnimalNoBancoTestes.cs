@@ -6,7 +6,7 @@ using Rebrota.Core.Servicos;
 
 namespace Rebrota.Core.Tests;
 
-/// <summary>A venda animal por animal no banco: os brincos saem, o lote baixa ou encerra, o reenvio não duplica.</summary>
+/// <summary>A venda combinada no banco: pelo brinco os brincos saem; pela quantidade os brincos ficam; o lote baixa ou encerra; o reenvio não duplica.</summary>
 public sealed class VendaPorAnimalNoBancoTestes(BancoDeTeste banco) : IClassFixture<BancoDeTeste>
 {
     private RepositorioVendaEComida Repositorio => new(banco.Fabrica);
@@ -38,9 +38,9 @@ public sealed class VendaPorAnimalNoBancoTestes(BancoDeTeste banco) : IClassFixt
         var vendidos = animais.Take(2).ToList();
         var conta = ServicoVendaPorAnimal.Conta(vendidos, Combinado, Dia, 30);
         var envio = Guid.NewGuid();
-        Assert.Equal(ResultadoSaude.Gravado, await Repositorio.RegistrarVendaPorAnimalAsync(fazenda, lote, Dia, vendidos, Combinado, conta, "Frigorífico",
+        Assert.Equal(ResultadoSaude.Gravado, await Repositorio.RegistrarVendaCombinadaAsync(fazenda, lote, Dia, vendidos, true, Combinado, conta, "Frigorífico",
             usuario, envio));
-        Assert.Equal(ResultadoSaude.JaRegistrado, await Repositorio.RegistrarVendaPorAnimalAsync(fazenda, lote, Dia, vendidos, Combinado, conta, null,
+        Assert.Equal(ResultadoSaude.JaRegistrado, await Repositorio.RegistrarVendaCombinadaAsync(fazenda, lote, Dia, vendidos, true, Combinado, conta, null,
             usuario, envio));
 
         await using var c = await banco.Fabrica.AbrirAsync();
@@ -54,14 +54,39 @@ public sealed class VendaPorAnimalNoBancoTestes(BancoDeTeste banco) : IClassFixt
         // A venda com animais não se cancela, e o mesmo animal não é vendido duas vezes
         await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteAsync(
             "UPDATE venda SET cancelado_em = now(), cancelado_por = @usuario WHERE lote_id = @lote", new { lote, usuario }));
-        Assert.Equal(ResultadoSaude.LoteMudou, await Repositorio.RegistrarVendaPorAnimalAsync(fazenda, lote, Dia, vendidos.Take(1).ToList(), Combinado,
+        Assert.Equal(ResultadoSaude.LoteMudou, await Repositorio.RegistrarVendaCombinadaAsync(fazenda, lote, Dia, vendidos.Take(1).ToList(), true, Combinado,
             ServicoVendaPorAnimal.Conta(vendidos.Take(1).ToList(), Combinado, Dia, 30), null, usuario));
 
         // O último animal encerra o lote
         var ultimo = animais.Skip(2).ToList();
-        Assert.Equal(ResultadoSaude.LoteEncerrado, await Repositorio.RegistrarVendaPorAnimalAsync(fazenda, lote, Dia, ultimo, Combinado,
+        Assert.Equal(ResultadoSaude.LoteEncerrado, await Repositorio.RegistrarVendaCombinadaAsync(fazenda, lote, Dia, ultimo, true, Combinado,
             ServicoVendaPorAnimal.Conta(ultimo, Combinado, Dia, 30), null, usuario));
         Assert.Equal("vendido", await c.ExecuteScalarAsync<string>("SELECT motivo_encerramento FROM lote WHERE id = @lote", new { lote }));
+    }
+
+    [FatoComBanco]
+    public async Task PelaQuantidade_NaoLevaOsBrincos_SalvoOLoteTodo()
+    {
+        // 5 animais, 2 com brinco: pela quantidade saem no máximo os 3 sem brinco; o lote todo leva os brincos junto
+        var (usuario, fazenda, lote, _) = await CriarAsync(2);
+        await using var c = await banco.Fabrica.AbrirAsync();
+        await c.ExecuteAsync("UPDATE lote SET quantidade = 5 WHERE id = @lote", new { lote });
+        var total = new CondicoesDaVenda(FormaDoPreco.Total, 9000, 0, 1.5m, 0, 0, 1, null);
+        var tres = AnimalNaVenda.PelaQuantidade(3, null);
+        var conta = ServicoVendaPorAnimal.Conta(tres, total, Dia, 30);
+        Assert.Equal(ResultadoSaude.Gravado, await Repositorio.RegistrarVendaCombinadaAsync(fazenda, lote, Dia, tres, false, total, conta, null, usuario));
+        Assert.Equal((9000m, "total", (decimal?)null), await c.QuerySingleAsync<(decimal, string, decimal?)>(
+            "SELECT valor_bruto, forma_preco, peso_medio_kg FROM venda WHERE lote_id = @lote", new { lote }));
+        Assert.Equal(0, await c.ExecuteScalarAsync<int>("SELECT count(*) FROM animal WHERE lote_id = @lote AND saiu_em IS NOT NULL", new { lote }));
+        var um = AnimalNaVenda.PelaQuantidade(1, 480);
+        Assert.Equal(ResultadoSaude.LoteMudou, await Repositorio.RegistrarVendaCombinadaAsync(fazenda, lote, Dia, um, false, Combinado,
+            ServicoVendaPorAnimal.Conta(um, Combinado, Dia, 30), null, usuario));
+        var dois = AnimalNaVenda.PelaQuantidade(2, 480);
+        Assert.Equal(ResultadoSaude.LoteEncerrado, await Repositorio.RegistrarVendaCombinadaAsync(fazenda, lote, Dia, dois, false, Combinado,
+            ServicoVendaPorAnimal.Conta(dois, Combinado, Dia, 30), null, usuario));
+        Assert.Equal(2, await c.ExecuteScalarAsync<int>("SELECT count(*) FROM animal WHERE lote_id = @lote AND saida_motivo = 'vendido'", new { lote }));
+        Assert.Equal(0, await c.ExecuteScalarAsync<int>("SELECT count(*) FROM venda_animal va JOIN venda v ON v.id = va.venda_id WHERE v.lote_id = @lote",
+            new { lote }));
     }
 
     [FatoComBanco]
@@ -70,7 +95,7 @@ public sealed class VendaPorAnimalNoBancoTestes(BancoDeTeste banco) : IClassFixt
         var (usuario, fazenda, lote, animais) = await CriarAsync(1);
         var (_, _, outroLote, _) = await CriarAsync(1);
         var conta = ServicoVendaPorAnimal.Conta(animais, Combinado, Dia, 30);
-        Assert.Equal(ResultadoSaude.LoteMudou, await Repositorio.RegistrarVendaPorAnimalAsync(fazenda, outroLote, Dia, animais, Combinado, conta, null, usuario));
+        Assert.Equal(ResultadoSaude.LoteMudou, await Repositorio.RegistrarVendaCombinadaAsync(fazenda, outroLote, Dia, animais, true, Combinado, conta, null, usuario));
         await using var c = await banco.Fabrica.AbrirAsync();
         Assert.Equal(1, await c.ExecuteScalarAsync<int>("SELECT quantidade FROM lote WHERE id = @lote", new { lote }));
     }
