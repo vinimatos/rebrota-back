@@ -61,19 +61,19 @@
   "acao": {
     "rapado": {
       "cartao": "Confira se o pasto está rapado e quanto gado está nele.",
-      "resumo": "confira se o pasto da {area} está rapado e quanto gado está nele."
+      "resumo": "confira em {area} se o pasto está rapado e quanto gado está nele."
     },
     "secoComReserva": {
       "cartao": "Ainda tem capim seco em pé. Fique de olho no ritmo de consumo.",
-      "resumo": "fique de olho no ritmo de consumo do capim seco da {area}."
+      "resumo": "fique de olho no ritmo de consumo do capim seco em {area}."
     },
     "secoSemCapim": {
       "cartao": "Passe no pasto e veja quanto capim ainda tem.",
-      "resumo": "passe no pasto da {area} e veja quanto capim ainda tem."
+      "resumo": "passe em {area} e veja quanto capim ainda tem."
     },
     "caatingaSeca": {
       "cartao": "Fique de olho: a reserva de folha para a seca está menor este ano.",
-      "resumo": "fique de olho na {area}: a reserva de folha para a seca está menor este ano."
+      "resumo": "fique de olho em {area}: a reserva de folha para a seca está menor este ano."
     },
     "confiraNoCampo": "Saiu só uma foto boa do satélite no mês: vale ver de perto."
   },

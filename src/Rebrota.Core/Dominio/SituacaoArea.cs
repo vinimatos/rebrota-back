@@ -63,7 +63,7 @@ public sealed record ReguaDosAnos(
 /// <param name="Ritmo">Só quando foge do normal: secando mais rápido ou começou a verdejar.</param>
 /// <param name="Significado">3) O que isso quer dizer no pasto (verde × capim seco em pé).</param>
 /// <param name="Acao">4) O que fazer, no imperativo; termina com a frase de "uma foto boa só" quando o mês tem uma foto só.</param>
-/// <param name="AcaoNoResumo">A mesma ação com o nome da área, para o resumo da fazenda ("confira se o pasto da Manga de baixo...").</param>
+/// <param name="AcaoNoResumo">A mesma ação com o nome da área, para o resumo da fazenda ("confira em Manga de baixo se o pasto...").</param>
 /// <param name="PosicaoEntreAnos">Quantos anos anteriores estavam mais secos no mesmo mês.</param>
 /// <param name="Regua">Nula sem anos suficientes para comparar.</param>
 public sealed record SituacaoArea(

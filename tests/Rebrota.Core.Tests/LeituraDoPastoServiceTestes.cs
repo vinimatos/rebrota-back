@@ -119,7 +119,7 @@ public class LeituraDoPastoServiceTestes
         Assert.Equal("Saiu só uma foto boa do satélite no mês: vale ver de perto.", normal.Acao);
         Assert.Equal("Confira se o pasto está rapado e quanto gado está nele. Saiu só uma foto boa do satélite no mês: vale ver de perto.", rapado.Acao);
         // No resumo da fazenda a ação vai sem o "Confira no campo."
-        Assert.Equal("confira se o pasto da Área aberta está rapado e quanto gado está nele.", rapado.AcaoNoResumo);
+        Assert.Equal("confira em Área aberta se o pasto está rapado e quanto gado está nele.", rapado.AcaoNoResumo);
     }
 
     [Theory]
@@ -169,7 +169,7 @@ public class LeituraDoPastoServiceTestes
         var normal = _servico.Avaliar(Caatinga, [L(2026, 11, 2, 0.30), L(2026, 11, 8, 0.30)], Faixas, Hoje);
 
         Assert.Equal("Fique de olho: a reserva de folha para a seca está menor este ano.", seca.Acao);
-        Assert.Equal("fique de olho na Caatinga: a reserva de folha para a seca está menor este ano.", seca.AcaoNoResumo);
+        Assert.Equal("fique de olho em Caatinga: a reserva de folha para a seca está menor este ano.", seca.AcaoNoResumo);
         Assert.Null(normal.Acao);
     }
 
