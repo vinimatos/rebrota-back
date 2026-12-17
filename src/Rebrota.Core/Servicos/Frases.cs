@@ -936,6 +936,61 @@ public sealed class FrasesCapim
     public string ErroAmostraSecaMaior { get; init; } = "";
     public string ErroAmostraGrande { get; init; } = "";
     public string ErroDuasFormas { get; init; } = "";
+
+    // A medida do capim: a mesma escala na tela do pasto e na lotação (docs/capim-pela-altura.md)
+    public string AlturaRotulo { get; init; } = "";
+    public string AlturaAjuda { get; init; } = "";
+    public string AlturaRenteAoChao { get; init; } = "";
+    public string AlturaDicaRenteAoChao { get; init; } = "";
+    public string AlturaTornozelo { get; init; } = "";
+    public string AlturaDicaTornozelo { get; init; } = "";
+    public string AlturaCanela { get; init; } = "";
+    public string AlturaDicaCanela { get; init; } = "";
+    public string AlturaJoelho { get; init; } = "";
+    public string AlturaDicaJoelho { get; init; } = "";
+    public string AlturaCintura { get; init; } = "";
+    public string AlturaDicaCintura { get; init; } = "";
+    public string CoberturaRotulo { get; init; } = "";
+    public string CoberturaPouca { get; init; } = "";
+    public string CoberturaMetade { get; init; } = "";
+    public string CoberturaQuaseToda { get; init; } = "";
+    public string CoberturaFrasePouca { get; init; } = "";
+    public string CoberturaFraseMetade { get; init; } = "";
+    public string CoberturaFraseQuaseToda { get; init; } = "";
+    public string EstadoRotulo { get; init; } = "";
+    public string EstadoVerde { get; init; } = "";
+    public string EstadoMeioSeco { get; init; } = "";
+    public string EstadoSeco { get; init; } = "";
+    public string ErroAltura { get; init; } = "";
+    public string ErroCobertura { get; init; } = "";
+    public string ErroEstado { get; init; } = "";
+    public string VaiParaLotacao { get; init; } = "";
+
+    /// <summary>O rótulo da altura ("Na canela"); minúsculo, entra no meio da frase ("na canela").</summary>
+    public string Altura(AlturaCapim altura) => altura switch
+    {
+        AlturaCapim.RenteAoChao => AlturaRenteAoChao,
+        AlturaCapim.Tornozelo => AlturaTornozelo,
+        AlturaCapim.Canela => AlturaCanela,
+        AlturaCapim.Joelho => AlturaJoelho,
+        _ => AlturaCintura,
+    };
+
+    /// <summary>A cobertura no meio da frase da medida ("cobre metade do chão").</summary>
+    public string CoberturaNaFrase(CoberturaDoChao cobertura) => cobertura switch
+    {
+        CoberturaDoChao.Pouca => CoberturaFrasePouca,
+        CoberturaDoChao.Metade => CoberturaFraseMetade,
+        _ => CoberturaFraseQuaseToda,
+    };
+
+    /// <summary>O rótulo do estado do capim ("Seco").</summary>
+    public string Estado(EstadoDoCapim estado) => estado switch
+    {
+        EstadoDoCapim.Verde => EstadoVerde,
+        EstadoDoCapim.MeioSeco => EstadoMeioSeco,
+        _ => EstadoSeco,
+    };
 }
 
 /// <summary>"Quando mudar o lote" no detalhe do pasto e a pergunta de quando o gado saiu.</summary>
@@ -4142,56 +4197,10 @@ public sealed class FrasesLotacao
     public string SemMedidaVarios { get; init; } = "";
     public string MedirCapim { get; init; } = "";
     public string MedirCapimAjuda { get; init; } = "";
-    public string AlturaRotulo { get; init; } = "";
-    public string AlturaAjuda { get; init; } = "";
-    public string AlturaRenteAoChao { get; init; } = "";
-    public string AlturaTornozelo { get; init; } = "";
-    public string AlturaCanela { get; init; } = "";
-    public string AlturaJoelho { get; init; } = "";
-    public string AlturaCintura { get; init; } = "";
-    public string CoberturaRotulo { get; init; } = "";
-    public string CoberturaPouca { get; init; } = "";
-    public string CoberturaMetade { get; init; } = "";
-    public string CoberturaQuaseToda { get; init; } = "";
-    public string CoberturaFrasePouca { get; init; } = "";
-    public string CoberturaFraseMetade { get; init; } = "";
-    public string CoberturaFraseQuaseToda { get; init; } = "";
-    public string EstadoRotulo { get; init; } = "";
-    public string EstadoVerde { get; init; } = "";
-    public string EstadoMeioSeco { get; init; } = "";
-    public string EstadoSeco { get; init; } = "";
     public string KgTecnico { get; init; } = "";
     public string KgTecnicoAjuda { get; init; } = "";
     public string MedidaPelaAltura { get; init; } = "";
-    public string ErroAltura { get; init; } = "";
-    public string ErroCobertura { get; init; } = "";
-    public string ErroEstado { get; init; } = "";
 
-    /// <summary>O rótulo da altura pelo corpo ("Na canela").</summary>
-    public string Altura(AlturaPeloCorpo altura) => altura switch
-    {
-        AlturaPeloCorpo.RenteAoChao => AlturaRenteAoChao,
-        AlturaPeloCorpo.Tornozelo => AlturaTornozelo,
-        AlturaPeloCorpo.Canela => AlturaCanela,
-        AlturaPeloCorpo.Joelho => AlturaJoelho,
-        _ => AlturaCintura,
-    };
-
-    /// <summary>A cobertura no meio da frase da medida ("cobre metade do chão").</summary>
-    public string CoberturaNaFrase(CoberturaDoChao cobertura) => cobertura switch
-    {
-        CoberturaDoChao.Pouca => CoberturaFrasePouca,
-        CoberturaDoChao.Metade => CoberturaFraseMetade,
-        _ => CoberturaFraseQuaseToda,
-    };
-
-    /// <summary>O rótulo do estado do capim ("Seco").</summary>
-    public string Estado(EstadoDoCapim estado) => estado switch
-    {
-        EstadoDoCapim.Verde => EstadoVerde,
-        EstadoDoCapim.MeioSeco => EstadoMeioSeco,
-        _ => EstadoSeco,
-    };
     public string Medida { get; init; } = "";
     public string MedidaDoCorte { get; init; } = "";
     public string MedidaDosCortes { get; init; } = "";

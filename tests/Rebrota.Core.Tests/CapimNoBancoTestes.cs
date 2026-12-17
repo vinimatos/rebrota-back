@@ -70,6 +70,10 @@ public sealed class CapimNoBancoTestes(BancoDeTeste banco) : IClassFixture<Banco
         await Assert.ThrowsAsync<PostgresException>(() => Repositorio.RegistrarCorteAsync(area, new DateOnly(2026, 11, 17), 25m, null, null, usuario));
         await using var conexao = await banco.Fabrica.AbrirAsync();
         await Assert.ThrowsAsync<PostgresException>(() => conexao.ExecuteAsync(
-            "INSERT INTO medida_capim (area_id, data, altura, usuario_id) VALUES (@area, '2026-11-17', 'tornozelo', @usuario)", new { area, usuario }));
+            "INSERT INTO medida_capim (area_id, data, altura, usuario_id) VALUES (@area, '2026-11-17', 'pescoco', @usuario)", new { area, usuario }));
+        // A cobertura sem o estado (as duas vêm juntas, ou nenhuma nas medidas de antes da escala única)
+        await Assert.ThrowsAsync<PostgresException>(() => conexao.ExecuteAsync(
+            "INSERT INTO medida_capim (area_id, data, altura, cobertura, usuario_id) VALUES (@area, '2026-11-17', 'tornozelo', 'pouca', @usuario)",
+            new { area, usuario }));
     }
 }

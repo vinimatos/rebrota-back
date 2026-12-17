@@ -1,8 +1,39 @@
 # Capim pela altura
 
 O produtor não sabe dizer quantos quilos de capim seco tem por tarefa. Ele sabe dizer até onde o capim chega
-("na canela", "no joelho") e quanto do chão está coberto. A tela "Quanto capim tem em cada pasto" (lotação) pergunta
-isso e o app transforma em quilos. Os quilos do técnico continuam valendo, num campo recolhido.
+("na canela", "no joelho") e quanto do chão está coberto. O app pergunta isso e transforma em quilos. Os quilos do
+técnico continuam valendo, num campo recolhido da lotação.
+
+## Uma escala só no app (migration 0111)
+
+Antes, duas telas pediam a altura do capim de jeitos diferentes: o "Medir o capim" do pasto (canela, joelho ou
+cintura, só coleta) e o "Quanto capim tem em cada pasto" da lotação (rente ao chão a cintura, com cobertura e estado).
+Na seca do sertão o capim muitas vezes não passa do tornozelo, e a tela do pasto não tinha resposta para isso. Agora:
+
+- **Uma escala** (`AlturaCapim`): rente ao chão, tornozelo, canela, joelho, cintura, com as três perguntas abaixo,
+  nas duas telas e com o mesmo componente no front (`MedidaDoCapim`, com o desenho da perna no lugar de centímetros).
+- **Uma medida, dois usos**: gravar em qualquer das duas telas grava numa transação em `medida_capim` (o lembrete de
+  15 dias e a calibração com os cortes, com o lote e a foto) e em `area_forragem` com origem `altura` (a conta da
+  lotação). O mesmo `envio` grava uma vez só nas duas (`RepositorioCapim.RegistrarMedidaDoCapimAsync`).
+- **Frases numa seção só** (`capim` em `frases.pt-BR.json`): rótulos, dicas de cada altura, erros.
+- As medidas antigas do pasto (canela, joelho, cintura, sem cobertura nem estado) continuam valendo. A fila antiga do
+  celular ("Joelho") é aceita na altura e pede a cobertura e o estado.
+- "Tirar esta medida" na lotação tira só a de `area_forragem`; a de `medida_capim` fica (é histórico de coleta).
+
+### Referências da Embrapa para a escala
+
+- **Altura como medida da comida**: a Régua de Manejo de Pastagens da Embrapa usa a altura (em cm) como medida indireta
+  da forragem disponível, com a régua em pé no chão; altura de entrada e de saída por capim, por exemplo mombaça 85 e
+  45 cm, zuri 80 e 40 cm (Embrapa, Régua de manejo de pastagens, edição revisada:
+  <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1077406/1/Reguademanejodepastagens.pdf>; versão de
+  2010: <https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1176200/1/Regua-manejo-forrageiras-2010.pdf>). Na
+  escala do app, a saída do mombaça cai no joelho e a entrada, na cintura; a da braquiária (Marandu), na canela.
+- **Seca do Semiárido**: o capim-buffel com 10 a 15 cm de resíduo tem de 1.000 a 1.500 kg/ha de matéria seca (Embrapa
+  Semiárido, Documentos 313, 2023): é o **tornozelo** da escala. Abaixo disso, o pasto rapado da seca é o **rente ao
+  chão**, que a tela do pasto não tinha.
+- **Medir em vários pontos**: os trabalhos da Embrapa medem a altura em muitos pontos do piquete (100 por piquete em
+  <https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1095585/1/AlturaMetodoIndiretoEstimativa.pdf>); por isso a
+  ajuda pede para olhar o capim como um todo, não a moita mais alta nem o canto da aguada.
 
 **Tudo aqui é provisório** até o responsável ou um técnico validar. Os dois números da Embrapa ficam nos parâmetros
 do pasto (área técnica, grupo "estimativa"), com a fonte, e podem ser trocados lá. As faixas de centímetros e de
@@ -62,13 +93,15 @@ A ponta de baixo é a que a conta usa, como na estimativa pela foto do satélite
 - As faixas são largas de propósito (na canela com metade do chão, de 320 a 1.240 kg). Com a ponta de baixo, a conta
   erra para o lado seguro: prefere dizer que a comida acaba antes.
 - O estado não muda os quilos. Se o técnico quiser descontar o capim seco (menos valor de comida), entra como fator novo.
-- A "Altura do capim" da tela do pasto (e o corte de 1 m²) continua separada: por enquanto só coleta, para calibrar
-  mais tarde. Pode vir a usar as mesmas perguntas.
+- A "Altura do capim" da tela do pasto já usa as mesmas perguntas e grava a medida da lotação (escala única, acima). O
+  corte de 1 m² continua à parte, para calibrar mais tarde.
 
 ## Onde está
 
 - Banco: `db/migrations/0104_capim_pela_altura.sql` (origem `altura` em `area_forragem`, com `altura`, `cobertura`,
-  `estado` e `kg_ate`; o banco recusa a medida pela altura sem as quatro).
+  `estado` e `kg_ate`; o banco recusa a medida pela altura sem as quatro) e `0111_altura_do_capim_unica.sql`
+  (`medida_capim` com as cinco alturas, a cobertura e o estado).
 - Core: `ServicoCapimPelaAltura`, `RepositorioLotacao.RegistrarMedidaPelaAlturaAsync`, frases em `lotacao`.
 - API: `POST api/v1/fazendas/{fazendaId}/lotacao/medidas` aceita `altura`, `cobertura` e `estado` (os valores do banco);
-  com `kg` preenchido, vale a medida do técnico como antes.
+  com `kg` preenchido, vale a medida do técnico como antes. `POST api/v1/fazendas/{fazendaId}/areas/{areaId}/capim/medidas`
+  (multipart) pede as mesmas três, com a foto opcional. As duas leem as respostas por `RespostasDoCapim.Ler`.

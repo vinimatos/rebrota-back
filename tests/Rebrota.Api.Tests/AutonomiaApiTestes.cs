@@ -77,6 +77,12 @@ public sealed class AutonomiaApiTestes(ApiDeTeste api)
             .Single(p => p.GetProperty("id").GetGuid() == c.Pasto).GetProperty("medida").GetString()!;
         foreach (var trecho in new[] { "1.240", "a conta usa 320", "na canela", "cobre metade do chão", "seco" })
             Assert.Contains(trecho, comAltura, StringComparison.Ordinal);
+        // A mesma medida aparece na tela do pasto (o lembrete de 15 dias), com a cobertura e o estado
+        var medidaNoPasto = (await CorpoAsync(await cliente.GetAsync($"/api/v1/fazendas/{c.Fazenda}/areas/{c.Pasto}"))).GetProperty("data")
+            .GetProperty("capim").GetProperty("medidas")[0];
+        Assert.Equal("Canela", medidaNoPasto.GetProperty("altura").GetString());
+        Assert.Equal("Metade", medidaNoPasto.GetProperty("cobertura").GetString());
+        Assert.Equal("Seco", medidaNoPasto.GetProperty("estado").GetString());
     }
 
     [FatoComApi]

@@ -43,14 +43,14 @@ public sealed class AreasController(IMediator mediator) : RebrotaControllerBase(
     public Task<IActionResult> FotoDoCapim(Guid fazendaId, Guid areaId, string de, long fotoId, CancellationToken cancelamento) =>
         Arquivo(new FotoDoCapimQuery(areaId, de, fotoId), cancelamento);
 
-    /// <summary>A altura do capim, com foto opcional (<c>multipart/form-data</c>). Pasto ou piquete.</summary>
+    /// <summary>A medida do capim (a mesma da lotação), com foto opcional (<c>multipart/form-data</c>). Pasto ou piquete.</summary>
     [HttpPost("capim/medidas")]
     [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, SoQuemEDaFazenda = true, Trilha = "mediu a altura do capim")]
     [RequestSizeLimit(LimiteDoFormulario)]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<BaseResult<AvisoDto>>> Medida(Guid fazendaId, Guid areaId, [FromForm] MedidaCapimRequest corpo,
         CancellationToken cancelamento) =>
-        await Responder(new RegistrarMedidaCapimCommand(areaId, corpo.Data, corpo.Altura, corpo.Envio, await FotoAsync(corpo.Foto, cancelamento)),
+        await Responder(new RegistrarMedidaCapimCommand(areaId, corpo.Data, corpo.Altura, corpo.Cobertura, corpo.Estado, corpo.Envio, await FotoAsync(corpo.Foto, cancelamento)),
             cancelamento);
 
     /// <summary>O corte de 1 m², com o peso seco e a foto opcionais (<c>multipart/form-data</c>). Pasto ou piquete.</summary>
