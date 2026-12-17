@@ -1125,9 +1125,6 @@ public sealed class FrasesPainel
     public string AutonomiaDetalhe { get; init; } = "";
     public string EmUmLote { get; init; } = "";
     public string EmVariosLotes { get; init; } = "";
-    public string Confinamento { get; init; } = "";
-    public string SemPastoMarcado { get; init; } = "";
-    public string OutrosLugares { get; init; } = "";
     public string AguaUmaDetalhe { get; init; } = "";
     public string AguaVariasDetalhe { get; init; } = "";
     public string VerPrevisao { get; init; } = "";
