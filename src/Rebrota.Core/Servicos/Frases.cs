@@ -1096,7 +1096,15 @@ public sealed class FrasesPainel
     public string PastosSecos { get; init; } = "";
     public string SemDesenho { get; init; } = "";
     public string SemLeituraCurta { get; init; } = "";
+    public string PastosBoaDetalhe { get; init; } = "";
+    public string PastoSecoDetalhe { get; init; } = "";
+    public string PastosSecosDetalhe { get; init; } = "";
+    public string SemDesenhoDetalhe { get; init; } = "";
+    public string SemLeituraDetalhe { get; init; } = "";
     public string AutonomiaEstimada { get; init; } = "";
+    public string AutonomiaDetalhe { get; init; } = "";
+    public string AguaUmaDetalhe { get; init; } = "";
+    public string AguaVariasDetalhe { get; init; } = "";
     public string VerPrevisao { get; init; } = "";
     public string InformarComida { get; init; } = "";
     public string UmDia { get; init; } = "";

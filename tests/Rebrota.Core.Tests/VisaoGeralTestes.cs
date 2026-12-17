@@ -34,7 +34,7 @@ public class VisaoGeralTestes
     {
         var v = Servico.Visao(Entradas());
         Assert.Equal([NumeroPainel.Despesas, NumeroPainel.Rebanho, NumeroPainel.Pastos, NumeroPainel.Autonomia], v.Numeros.Select(n => n.Numero));
-        Assert.Equal(["R$ 4.850,00", "86 animais", "Boa", "45 dias"], v.Numeros.Select(n => n.Valor));
+        Assert.Equal(["R$ 4.850,00", "86 animais", "Como nos outros anos", "45 dias"], v.Numeros.Select(n => n.Valor));
         Assert.Equal([Textos.VerDespesas, Textos.VerRebanho, Textos.VerPastagens, Textos.VerPrevisao], v.Numeros.Select(n => n.Acao));
         Assert.DoesNotContain(v.Numeros, n => n.Falta);
     }
@@ -64,10 +64,24 @@ public class VisaoGeralTestes
     }
 
     [Theory]
-    [InlineData(0, "Boa")]
-    [InlineData(2, "2 de 6 secos")]
-    public void CondicaoDosPastosNumaPalavra(int emAtencao, string esperado) =>
-        Assert.Equal(esperado, Servico.Visao(Entradas(areasEmAtencao: emAtencao)).Numeros.Single(n => n.Numero == NumeroPainel.Pastos).Valor);
+    [InlineData(0, "Como nos outros anos", "Nenhum mais seco que o normal nesta época do ano")]
+    [InlineData(1, "1 de 6 pastos", "mais seco que nos outros anos, nesta época")]
+    [InlineData(2, "2 de 6 pastos", "mais secos que nos outros anos, nesta época")]
+    public void CondicaoDosPastos_DizQuantosEComparadoComQue(int emAtencao, string valor, string detalhe)
+    {
+        // "2 de 6 secos" não dizia de quê nem comparado com quê (na seca todo pasto está seco)
+        var pastos = Servico.Visao(Entradas(areasEmAtencao: emAtencao)).Numeros.Single(n => n.Numero == NumeroPainel.Pastos);
+        Assert.Equal(("Pastos pelo satélite", valor, detalhe), (pastos.Rotulo, pastos.Valor, pastos.Detalhe));
+    }
+
+    [Fact]
+    public void TodoNumeroComValor_TemODetalheQueExplica()
+    {
+        var v = Servico.Visao(Entradas(comDinheiro: false));
+        Assert.Equal("Açude, a mais baixa das 2 represas", v.Numeros.Single(n => n.Numero == NumeroPainel.Agua).Detalhe);
+        Assert.Equal("se não chover, com o que tem hoje", v.Numeros.Single(n => n.Numero == NumeroPainel.Autonomia).Detalhe);
+        Assert.Equal("Comida para o gado", v.Numeros.Single(n => n.Numero == NumeroPainel.Autonomia).Rotulo);
+    }
 
     [Fact]
     public void Autonomia_ComidaQueNaoAcabaOuJaAcabou()
@@ -83,7 +97,7 @@ public class VisaoGeralTestes
     {
         var v = Servico.Visao(Entradas(comDinheiro: false));
         Assert.Equal([NumeroPainel.Agua, NumeroPainel.Rebanho, NumeroPainel.Pastos, NumeroPainel.Autonomia], v.Numeros.Select(n => n.Numero));
-        Assert.Equal("Boa", v.Numeros[0].Valor);
+        Assert.Equal("Boa", v.Numeros[0].Valor);  // a água: o selo da represa
         Assert.Null(v.Financeiro);
         // Quem não vê o gado: água e pastos
         Assert.Equal([NumeroPainel.Agua, NumeroPainel.Pastos], Servico.Visao(Entradas(comGado: false)).Numeros.Select(n => n.Numero));

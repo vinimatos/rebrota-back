@@ -28,8 +28,9 @@ public sealed record IndicadorDto(string? Rotulo, string Valor, DestinoPainel De
 /// <summary>Um grupo do painel; as <see cref="AVista"/> primeiras linhas à vista, o resto em "Ver mais".</summary>
 public sealed record GrupoNoPainelDto(GrupoPainel Grupo, string Titulo, int Atencao, string? SeloAtencao, IReadOnlyList<IndicadorDto> Indicadores, int AVista);
 
-/// <summary>Um número grande do alto do Início com a tela que abre.</summary>
-public sealed record NumeroNoPainelDto(NumeroPainel Numero, string Rotulo, string? Valor, bool Falta, string Acao, DestinoPainel Destino, string Link);
+/// <summary>Um número grande do alto do Início com a tela que abre e, embaixo do valor, o que ele quer dizer (<c>detalhe</c>).</summary>
+public sealed record NumeroNoPainelDto(NumeroPainel Numero, string Rotulo, string? Valor, bool Falta, string Acao, DestinoPainel Destino, string Link,
+    string? Detalhe);
 
 /// <summary>O financeiro do ano no alto do Início.</summary>
 public sealed record FinanceiroNoPainelDto(string? Frase, string Acao, DestinoPainel Destino, string Link, IReadOnlyList<BarraDoMes> Barras);
