@@ -66,9 +66,9 @@ public static class ContaDaAutonomia
     {
         var situacaoEstoque = estoque.Calcular(e.Compras, e.Contagens, e.Consumos, e.Hoje, e.Saidas);
         var (represas, fontes, reservaDe) = AguaComReserva.Agua(regra, e, agua);
-        var comVolume = e.Consumos.Where(c => c.Ate is null && c.Desde <= e.Hoje && ServicoAutonomia.EhVolume(c.Produto.Tipo))
-            .Select(c => c.LoteId).ToHashSet();
-        var semComida = e.Lotes.Where(l => !comVolume.Contains(l.Lote.Id)).Select(l => l.Lote.Nome).ToList();
+        // O lote que come algo lançado (comida de volume ou suplemento, como o proteinado no pasto) já disse o que come
+        var comComida = e.Consumos.Where(c => c.Ate is null && c.Desde <= e.Hoje).Select(c => c.LoteId).ToHashSet();
+        var semComida = e.Lotes.Where(l => !comComida.Contains(l.Lote.Id)).Select(l => l.Lote.Nome).ToList();
         var represasAtivas = e.Represas.Select(r => r.Id).ToHashSet();
         var fontesAtivas = fontes.Select(f => f.Estrutura.Id).ToHashSet();
         var semAgua = e.Lotes.Where(l => !l.Fontes.Any(f => (f.Represa is { } r && represasAtivas.Contains(r)) || (f.Estrutura is { } s && fontesAtivas.Contains(s))))

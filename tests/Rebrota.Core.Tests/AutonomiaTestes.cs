@@ -106,6 +106,54 @@ public sealed class AutonomiaTestes
     }
 
     [Fact]
+    public void Suplemento_SemComidaDeVolume_ATelaMostraOSuplemento_EAContaDaSecaNao()
+    {
+        // Gado no pasto com proteico-energético (1.207 kg, 29,4 kg por dia): o caso que pedia "silagem, palma ou feno"
+        var a = Calcular([Estoque(TipoSuplemento.ProteicoEnergetico, 1207, 29.4m)]);
+        Assert.Null(a.Comida);
+        Assert.Equal(("Proteico-energético", Hoje.AddDays(41)), (a.Suplemento!.Nome, a.Suplemento.Ate));
+        Assert.Same(a.Suplemento, a.ComidaNaTela);
+        // A frase do cartão diz que é o suplemento e que ele não substitui o capim
+        var frase = Regra.FrasesDoCartao(a, Hoje).Comida;
+        Assert.StartsWith("O suplemento (Proteico-energético) dá 41 dias", frase);
+        Assert.Contains("não substitui o capim", frase);
+        // O lado da comida na resposta: "Suplemento", os dias e a nota do pasto (sem "Falta lançar")
+        var lado = Regra.Resposta(a, Hoje)[0];
+        Assert.Equal((TipoFonte.Comida, "Suplemento", "41 dias", "Até 30 dez", SituacaoDaResposta.Folga),
+            (lado.Tipo, lado.Rotulo, lado.Destaque, lado.Detalhe, lado.Situacao));
+        Assert.Equal("Proteico-energético acaba primeiro", lado.Nota);
+        // Com uma água que acaba antes, a nota do suplemento lembra o pasto
+        var lote = new LoteBebendo(Guid.NewGuid(), "Garrotes", 2, null);
+        var caixa = new Estrutura(1, TipoEstrutura.CaixaDagua, "Caixa", null, null, null, null, 2000, 100, Hoje);
+        var comAgua = Regra.Resposta(Calcular([Estoque(TipoSuplemento.ProteicoEnergetico, 1207, 29.4m)], fontes: [new(caixa, [lote])]), Hoje);
+        Assert.Equal(("Proteico-energético, com o gado no pasto", "Caixa acaba primeiro"), (comAgua[0].Nota, comAgua[1].Nota));
+        // Fora das contas da seca: sem ponto da autonomia (o estoque já avisa quando acaba) e sem seca longa
+        Assert.Empty(Regra.Pontos(Calcular([Estoque(TipoSuplemento.ProteicoEnergetico, 200, 29.4m)]), Hoje));
+        Assert.Empty(new ServicoSecaLonga(Frases.Padrao).Testar(a, Hoje));
+        // Com comida de volume, a comida é ela e o suplemento não aparece no lugar dela
+        var comSilagem = Calcular([Estoque(TipoSuplemento.Silagem, 4000, 100), Estoque(TipoSuplemento.ProteicoEnergetico, 1207, 29.4m)]);
+        Assert.Equal("Silagem", comSilagem.ComidaNaTela!.Nome);
+        Assert.Null(comSilagem.Suplemento);
+        Assert.Equal("Comida guardada", Regra.Resposta(comSilagem, Hoje)[0].Rotulo);
+    }
+
+    [Fact]
+    public void Montar_LoteComSuplementoLancadoNaoPedeSilagem_SoOLoteSemNada()
+    {
+        var garrotes = Guid.NewGuid();
+        var proteico = new ProdutoRacao(TipoSuplemento.ProteicoEnergetico, null);
+        var entradas = new EntradasAutonomia(Fazenda, Hoje,
+            [new CompraRacao(1, proteico, 1560, 4368, Hoje.AddDays(-20))], [],
+            [new ConsumoRacao(proteico, 1.4m, 21, Hoje.AddDays(-10), null, garrotes)], [], [], [],
+            [new LoteNaConta(new LoteBebendo(garrotes, "Garrotes", 21, 300m), null, null),
+                new LoteNaConta(new LoteBebendo(Guid.NewGuid(), "Bezerros", 10, null), null, null)]);
+        var a = Regra.Montar(entradas, new ServicoEstoque(Frases.Padrao), Agua);
+        Assert.Equal("Proteico-energético", a.Suplemento!.Nome);
+        var comida = a.Falta.Where(f => f.Contains("come", StringComparison.Ordinal)).ToList();
+        Assert.Equal(["Lance o que o lote Bezerros come no cocho: silagem, palma, feno, ração ou suplemento."], comida);
+    }
+
+    [Fact]
     public void Montar_JuntaEstoqueLotesEFontes()
     {
         var lote = Guid.NewGuid();

@@ -145,6 +145,34 @@ public class ComidaParaASecaTestes
     }
 
     [Fact]
+    public void Montar_SoComSuplemento_ComidaLancadaEOQueFaltaEMedirOCapim()
+    {
+        var hoje = new DateOnly(2026, 12, 18);
+        var alvo = new AlvoDaSeca(new(2027, 1, 31), 1, 2018);
+        var lotacao = new AjusteDeLotacao { DemandaKgDia = 100m, Cabecas = 21 };
+        var proteico = new FonteDaFazenda(TipoFonte.Complemento, "Proteico-energético", OrigemDado.Estimativa, null, null,
+            new(2027, 1, 25), new(2027, 1, 27), false, null, null, "");
+        var conta = new AutonomiaDaFazenda(null, Fonte(TipoFonte.Agua, new(2027, 4, 3)), [proteico], [], [], proteico);
+        const string fraseSuplemento = "O suplemento (Proteico-energético) dá de 38 a 40 dias.";
+        var cartao = Servico.Montar(Fazenda, hoje, alvo, lotacao,
+            new RespostaLotacao("Até 31 de janeiro de 2027, a comida dá para 0 a 0 dos 21 animais.", Selo.Critico, "Falta comida"),
+            conta, (fraseSuplemento, "A água dá muito.", null), null, null, chuvaPegou: false);
+
+        // Não pede comida guardada: o suplemento já está lançado, falta medir o capim
+        Assert.Equal(Frases.Padrao.ComidaParaASeca.SemContaSuplemento, cartao.Frase);
+        Assert.Equal(new LinhaDaSeca("Medir o capim", $"/fazenda/{Fazenda}/lotacao?ate=2027-01-31#capim"), cartao.Acao);
+        Assert.Contains(cartao.AVista, l => l.Texto == fraseSuplemento);
+        Assert.Equal([EstadoDaParte.Pendente, EstadoDaParte.Ok, EstadoDaParte.Ok], cartao.Partes.Select(p => p.Estado));
+        Assert.Equal("suplemento lançado", cartao.Partes[1].Texto);
+
+        // Sem a data da chuva: a frase é a do suplemento, sem o botão de lançar comida
+        var semAlvo = Servico.Montar(Fazenda, hoje, null, null, null, conta with { Agua = null }, (fraseSuplemento, "Água: falta dizer.", null),
+            null, null, chuvaPegou: false);
+        Assert.Equal(fraseSuplemento, semAlvo.Frase);
+        Assert.Null(semAlvo.Acao);
+    }
+
+    [Fact]
     public void Montar_PastoMedidoComZero_EContaDeVerdade()
     {
         var hoje = new DateOnly(2026, 12, 11);

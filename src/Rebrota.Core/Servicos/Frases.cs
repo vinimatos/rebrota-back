@@ -1132,6 +1132,7 @@ public sealed class FrasesPainel
     public string SemLeituraDetalhe { get; init; } = "";
     public string AutonomiaEstimada { get; init; } = "";
     public string AutonomiaDetalhe { get; init; } = "";
+    public string AutonomiaSuplemento { get; init; } = "";
     public string EmUmLote { get; init; } = "";
     public string EmVariosLotes { get; init; } = "";
     public string AguaUmaDetalhe { get; init; } = "";
@@ -1622,6 +1623,7 @@ public sealed class FrasesAutonomia
     public string Agua { get; init; } = "";
     public string Primeiro { get; init; } = "";
     public string ComidaSemDado { get; init; } = "";
+    public string Suplemento { get; init; } = "";
     public string AguaSemDado { get; init; } = "";
     public string Faixa { get; init; } = "";
     public string FaixaUmDia { get; init; } = "";
@@ -1661,6 +1663,8 @@ public sealed class FrasesAutonomia
     public string DetalhesTitulo { get; init; } = "";
     public string Simular { get; init; } = "";
     public string LadoComida { get; init; } = "";
+    public string LadoSuplemento { get; init; } = "";
+    public string NotaSuplemento { get; init; } = "";
     public string LadoAgua { get; init; } = "";
     public string DestaqueFalta { get; init; } = "";
     public string DetalheFaltaComida { get; init; } = "";
@@ -4447,7 +4451,9 @@ public sealed class FrasesComidaParaASeca
     public string SemData { get; init; } = "";
     public string ChuvaPegou { get; init; } = "";
     public string SemConta { get; init; } = "";
+    public string SemContaSuplemento { get; init; } = "";
     public string LancarComida { get; init; } = "";
+    public string MedirCapim { get; init; } = "";
     public string PartesRotulo { get; init; } = "";
     public string ParteCapim { get; init; } = "";
     public string ParteComida { get; init; } = "";
@@ -4456,6 +4462,7 @@ public sealed class FrasesComidaParaASeca
     public string CapimFalta { get; init; } = "";
     public string ComidaOk { get; init; } = "";
     public string ComidaFalta { get; init; } = "";
+    public string ComidaSuplemento { get; init; } = "";
     public string AguaOk { get; init; } = "";
     public string AguaAtencao { get; init; } = "";
     public string AguaFalta { get; init; } = "";

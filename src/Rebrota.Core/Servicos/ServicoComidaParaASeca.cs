@@ -136,6 +136,7 @@ public sealed class ServicoComidaParaASeca(Frases frases)
         string frase, link;
         Selo selo;
         var semComida = false;
+        var semCapim = false;
         if (alvo is not null && lotacao is not null && resposta is { Selo: { } seloLotacao })
         {
             link = linkLotacao;
@@ -143,9 +144,11 @@ public sealed class ServicoComidaParaASeca(Frases frases)
                 ("data", Datas.PorExtenso(alvo.Data, hoje))), $"/fazenda/{fazendaId}/chuva");
             if (SemComidaInformada(lotacao))
             {
-                // Sem comida informada a conta daria "0 a 0": diz o que falta, com selo de pendência (não de alerta)
-                semComida = true;
-                frase = T.SemConta;
+                // Sem comida informada a conta daria "0 a 0": diz o que falta, com selo de pendência (não de alerta). Com o
+                // suplemento lançado (gado no pasto), o que falta é medir o capim, não lançar comida
+                semComida = conta.Suplemento is null;
+                semCapim = !semComida;
+                frase = semComida ? T.SemConta : T.SemContaSuplemento;
                 selo = Selo.SemDados;
             }
             else
@@ -160,7 +163,7 @@ public sealed class ServicoComidaParaASeca(Frases frases)
         {
             link = linkAutonomia;
             selo = SeloSemAlvo(conta, hoje);
-            semComida = conta.Comida is null && selo == Selo.SemDados;
+            semComida = conta.ComidaNaTela is null && selo == Selo.SemDados;
             frase = semComida ? T.SemConta : autonomia.Comida;
             if (chuvaPegou) aVista.Add(new(T.ChuvaPegou));
             else if (alvo is null) aVista.Add(new(T.SemData, linkLotacao));
@@ -175,7 +178,7 @@ public sealed class ServicoComidaParaASeca(Frases frases)
         var agua = Agua(conta.Agua, autonomia.Agua, alvo, hoje, linkAutonomia);
         return new(frase, link, selo, TextoDoSelo(selo), aVista, mais, secaDeUmAno)
         {
-            Acao = semComida ? new(T.LancarComida, linkAutonomia) : null,
+            Acao = semComida ? new(T.LancarComida, linkAutonomia) : semCapim ? new(T.MedirCapim, $"{linkLotacao}#capim") : null,
             Partes = Partes(lotacao, conta, agua, linkLotacao, linkAutonomia),
             Agua = agua,
             PorQueEssaData = porQueEssaData,
@@ -213,8 +216,9 @@ public sealed class ServicoComidaParaASeca(Frases frases)
                 ? new(T.ParteCapim, EstadoDaParte.Ok, T.CapimOk, linkLotacao)
                 : new(T.ParteCapim, EstadoDaParte.Pendente, T.CapimFalta, $"{linkLotacao}#capim"));
         var comidaLancada = conta.Comida is not null || lotacao is { Reservas.Count: > 0 };
-        partes.Add(comidaLancada
-            ? new(T.ParteComida, EstadoDaParte.Ok, T.ComidaOk, linkAutonomia)
+        // Gado no pasto com suplemento: a comida dele está lançada (o capim é a outra parte da conta)
+        partes.Add(comidaLancada ? new(T.ParteComida, EstadoDaParte.Ok, T.ComidaOk, linkAutonomia)
+            : conta.Suplemento is not null ? new(T.ParteComida, EstadoDaParte.Ok, T.ComidaSuplemento, linkAutonomia)
             : new(T.ParteComida, EstadoDaParte.Pendente, T.ComidaFalta, linkAutonomia));
         partes.Add(conta.Agua is null
             ? new(T.ParteAgua, EstadoDaParte.Pendente, T.AguaFalta, linkAutonomia)

@@ -97,15 +97,20 @@ public sealed partial class ServicoPainelGerencial
     }
 
     /// <summary>
-    /// Até quando a comida guardada dá sem chuva, em dias. Sem rebanho ou sem o que o gado come e o estoque, falta
-    /// lançar (o convite leva à tela que diz o que falta).
+    /// Até quando a comida guardada dá sem chuva, em dias. Sem comida de volume, até quando o suplemento dá (gado no pasto
+    /// com proteinado, sal ou ração), dizendo que o pasto fica fora. Sem rebanho ou sem nada lançado do que o gado come,
+    /// falta lançar (o convite leva à tela que diz o que falta).
     /// </summary>
     private NumeroNoPainel AutonomiaNumero(EntradasPlanejamento p, EntradasRebanho? rebanho, DateOnly hoje)
     {
         if (rebanho is { Lotacao.Animais: 0 })
             return new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, null, Textos.CadastrarLote, DestinoPainel.NovoLote);
-        if (p.FonteComida is not { ComConta: true } comida)
+        var comida = p.FonteComida is { ComConta: true } volume ? volume
+            : p.FonteSuplemento is { ComConta: true } suplemento ? suplemento
+            : null;
+        if (comida is null)
             return new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, null, Textos.InformarComida, DestinoPainel.Autonomia);
+        var detalhe = comida.Tipo == TipoFonte.Complemento ? Preencher(Textos.AutonomiaSuplemento, ("nome", comida.Nome)) : Textos.AutonomiaDetalhe;
         var valor = comida.NaoAcaba ? Textos.NaoAcabaCurta
             : comida.De is not { } de ? Textos.MaisDeUmAnoCurta
             : Math.Max(0, de.DayNumber - hoje.DayNumber) switch
@@ -114,7 +119,7 @@ public sealed partial class ServicoPainelGerencial
                 1 => Textos.UmDia,
                 var dias => Preencher(Textos.VariosDias, ("n", dias)),
             };
-        return new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, valor, Textos.VerPrevisao, DestinoPainel.Autonomia, Textos.AutonomiaDetalhe);
+        return new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, valor, Textos.VerPrevisao, DestinoPainel.Autonomia, detalhe);
     }
 
     /// <summary>A faixa de atenção: o ponto mais grave ("Dose atrasada: Garrotes") e quantos mais; pedido de ajuda não conta.</summary>
