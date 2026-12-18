@@ -26,8 +26,13 @@ public static class Insumos
         return lista;
     }
 
-    /// <summary>O insumo é ureia ("Ureia pecuária", "uréia"): pede adaptação e tem limite por trato.</summary>
-    public static bool EUreia(string? nome) => nome is not null && Comparavel(nome).Contains("ureia", StringComparison.Ordinal);
+    /// <summary>
+    /// O nome diz que tem ureia ("Ureia pecuária", "uréia", "Sal ureado", "mistura ureada"): pede adaptação e tem limite por
+    /// trato.
+    /// </summary>
+    public static bool EUreia(string? nome) =>
+        nome is not null && Comparavel(nome) is var c
+        && (c.Contains("ureia", StringComparison.Ordinal) || c.Contains("ureado", StringComparison.Ordinal) || c.Contains("ureada", StringComparison.Ordinal));
 
     /// <summary>
     /// Os dois são o mesmo item do que o lote come: no "Outro", o mesmo nome (milho e caroço são dois); nos outros tipos,

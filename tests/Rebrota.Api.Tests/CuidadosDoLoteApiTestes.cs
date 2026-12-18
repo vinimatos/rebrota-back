@@ -51,6 +51,41 @@ public sealed class CuidadosDoLoteApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task Racao_TemUreia_GravaNosTiposQuePodemTer_VoltaNaCorrecao()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}/racao";
+        var gado = new RepositorioGado(api.Fabrica);
+
+        var gravou = await CorpoAsync(await cliente.PostAsJsonAsync(rota, new
+        {
+            itens = new object[]
+            {
+                new { tipo = "SalMineral", marcado = true, kg = "0,1", temUreia = true },
+                new { tipo = "Silagem", marcado = true, kg = "12", temUreia = true },
+            },
+            desde = c.Hoje, envio = Guid.NewGuid(),
+        }));
+        Assert.True(gravou.GetProperty("success").GetBoolean(), gravou.ToString());
+        var emUso = (await gado.SuplementosAsync(c.Lote)).Where(s => s.EmUso).ToList();
+        var sal = emUso.Single(s => s.Tipo == TipoSuplemento.SalMineral);
+        Assert.True(sal.TemUreia);
+        Assert.True(sal.ComUreia);
+        Assert.Null(emUso.Single(s => s.Tipo == TipoSuplemento.Silagem).TemUreia);
+
+        // A correção vem com a resposta e grava a nova ("não tem")
+        var corrigir = (await CorpoAsync(await cliente.GetAsync($"{rota}?corrigir={sal.Id}"))).GetProperty("data");
+        Assert.True(corrigir.GetProperty("preenchido").GetProperty("temUreia").GetBoolean());
+        var corrigiu = await CorpoAsync(await cliente.PostAsJsonAsync(rota,
+            new { itens = new[] { new { tipo = "SalMineral", marcado = true, kg = "0,1", temUreia = false } }, corrigir = sal.Id }));
+        Assert.True(corrigiu.GetProperty("success").GetBoolean(), corrigiu.ToString());
+        var certo = (await gado.SuplementosAsync(c.Lote)).Single(s => s.EmUso && s.Tipo == TipoSuplemento.SalMineral);
+        Assert.False(certo.TemUreia);
+        Assert.False(certo.ComUreia);
+    }
+
+    [FatoComApi]
     public async Task Racao_CorrigirMudaODiaDeInicio_PararAceitaODia()
     {
         var c = await Cenario.MontarAsync(api);

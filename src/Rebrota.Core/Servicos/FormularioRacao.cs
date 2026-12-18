@@ -6,15 +6,18 @@ namespace Rebrota.Core.Servicos;
 /// <param name="Kg">Quanto cada animal come por dia (quando não é <paramref name="PeloLote"/>).</param>
 /// <param name="PeloLote">Informado pelo lote todo: <paramref name="Quantidade"/> por dia, em kg ou, com <paramref name="KgSaco"/>, em sacos.</param>
 /// <param name="ProtocoloId">O protocolo de adaptação escolhido no item (quem chama confere se é da fazenda).</param>
+/// <param name="TemUreia">"Tem ureia na mistura?": sim, não ou nulo ("não sei"). Só vale nos tipos de
+/// <see cref="RotulosSuplemento.PodeTerUreia"/>; nos outros é ignorada.</param>
 public sealed record ItemRacaoDigitado(TipoSuplemento Tipo, bool Marcado, string? Nome, string? Kg, string? Preco, bool PeloLote = false,
-    string? Quantidade = null, string? KgSaco = null, long? ProtocoloId = null);
+    string? Quantidade = null, string? KgSaco = null, long? ProtocoloId = null, bool? TemUreia = null);
 
 /// <summary>Um suplemento pronto para gravar.</summary>
 /// <param name="ProtocoloId">Protocolo de adaptação que o lote segue com esta ração (opcional).</param>
 /// <param name="KgDiaDoLote">Quanto o lote todo come por dia, quando foi informado assim.</param>
 /// <param name="KgSaco">O peso do saco, quando foi informado em sacos.</param>
+/// <param name="TemUreia">"Tem ureia na mistura?" (nulo: "não sei", ou o tipo não tem a pergunta).</param>
 public sealed record NovoSuplemento(TipoSuplemento Tipo, string? Nome, decimal KgDiaPorAnimal, decimal? PrecoKg, long? ProtocoloId = null,
-    decimal? KgDiaDoLote = null, decimal? KgSaco = null);
+    decimal? KgDiaDoLote = null, decimal? KgSaco = null, bool? TemUreia = null);
 
 /// <summary>
 /// Validação do "O que ele come" com vários itens de uma vez (sal mineral, proteinado, silagem…): cada
@@ -77,7 +80,7 @@ public static class FormularioRacao
             }
             if (erros.Count == errosAntes && quantidade is { } q)
                 itens.Add(new NovoSuplemento(d.Tipo, string.IsNullOrWhiteSpace(d.Nome) ? null : d.Nome.Trim(), q.PorAnimal,
-                    preco is null ? null : Math.Round(preco.Value, 2), d.ProtocoloId, q.DoLote, q.KgSaco));
+                    preco is null ? null : Math.Round(preco.Value, 2), d.ProtocoloId, q.DoLote, q.KgSaco, d.Tipo.PodeTerUreia() ? d.TemUreia : null));
         }
         return (erros.Count == 0 ? itens : [], erros);
     }

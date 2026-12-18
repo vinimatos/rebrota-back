@@ -30,7 +30,7 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
     AlertasDasEngordas alertasDasEngordas, CalendarioDaFazenda calendarioDaFazenda, ServicoPainelGerencial regraPainel,
     RelatoriosDaFazenda relatorios, RepositorioVendaEComida vendasGado, Frases frases, CarNaFazendaWeb carNaFazenda,
     ContasDosLotes contasDosLotes, MercadoDaFazenda mercado, ServicoResultadoDoLote regraConta, ReproducaoDaFazendaWeb reproducao,
-    ServicoReproducao regraReproducao) : IRequestHandler<InicioQuery, BaseResult<InicioDto>>
+    ServicoReproducao regraReproducao, UreiaNaChuvaDaFazenda ureiaNaChuva) : IRequestHandler<InicioQuery, BaseResult<InicioDto>>
 {
     /// <summary>Dias em que a faixa "foto nova" fica no alto (some antes, quando a pessoa abre).</summary>
     public const int DiasDaFaixaDeFotoNova = 7;
@@ -111,6 +111,8 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
             // Época de verme: chuva que molhou o chão no último mês e lote sem vermífugo recente
             outros.AddRange(verminose.Pontos([.. lotesAtivos.Select(l => new LoteParaVerme(l.Id, l.Nome, l.Categoria))], eventosAtivos,
                 await chuva.ChuvaAsync(id, hoje.AddDays(-ServicoVerminose.DiasDeChuva), hoje, cancelamento), hoje));
+            // Ureia na chegada das chuvas: só o lote em que o produtor informou ureia (quem não informou vê a nota da tela Chuva)
+            outros.AddRange(await ureiaNaChuva.PontosAsync(id, hoje, lotesAtivos, cancelamento));
             // Leite: o lote de leite que deu bem menos leite nesta semana do que na anterior
             var lotesDeLeite = lotesAtivos.Where(l => l.Finalidade == FinalidadeLote.Leite).ToList();
             temLeite = lotesDeLeite.Count > 0;

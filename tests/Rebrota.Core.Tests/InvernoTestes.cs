@@ -159,6 +159,21 @@ public class InvernoTestes
     }
 
     [Fact]
+    public void Cartao_NotaDaUreia_SoComAChuvaQuePegouOuEsperaConfirmar_NaEpoca()
+    {
+        var nota = Frases.Padrao.Inverno.NotaUreia;
+        var pegou = new InvernoDoAno(2026, EstadoInverno.Pegou, new DateOnly(2026, 11, 10), 30, null, null, null, new(2026, 12, 15));
+
+        Assert.Equal(nota, Servico.Cartao(pegou, null, new DateOnly(2026, 12, 18))!.NotaUreia);
+        Assert.Equal(nota, Servico.Cartao(pegou with { Estado = EstadoInverno.Esperando, ConfirmaEm = new(2026, 12, 10) }, null,
+            new DateOnly(2026, 11, 20))!.NotaUreia);
+        Assert.Null(Servico.Cartao(pegou with { Estado = EstadoInverno.AindaNao, Data = null, Mm = null }, null, new DateOnly(2026, 11, 20))!.NotaUreia);
+        // Depois da época (maio a setembro), a nota sai: a ureia volta a ser da seca
+        Assert.Null(Servico.Cartao(pegou, null, new DateOnly(2027, 6, 1))!.NotaUreia);
+        Assert.StartsWith("Se der sal com ureia ou proteinado da seca", nota);
+    }
+
+    [Fact]
     public void LinhaDoTempo_PosicaoDoDiaNaEpoca_ESeloSemData()
     {
         Assert.Equal(0, ServicoInverno.Posicao(new DateOnly(2025, 10, 1), 2025));

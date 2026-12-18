@@ -165,6 +165,7 @@
     "maisUmInsumo": "Mais um insumo",
     "tirarInsumo": "Tirar",
     "ureiaTitulo": "Cuidado com a ureia",
+    "ureiaFinalidade": "A ureia não abre o apetite: ela ajuda o gado a aproveitar o capim seco, que tem pouca proteína. Por isso é só para a seca. Quando as chuvas chegam e o capim fica verde, a Embrapa orienta suspender.",
     "ureiaCuidado": "Ureia pede adaptação: dê {fase1} da dose por {dias} dias, {fase2} por mais {dias} e só então a dose cheia. Misture bem na ração, use cocho com furos para a chuva escorrer e não dê a animal com fome ou fraco.",
     "ureiaLimite": "Para este lote ({peso} em média), o limite de uma vez é {limite} de ureia por animal: acima disso, intoxica.",
     "ureiaSemPeso": "Sem o peso do lote, o app não confere a dose. O limite de uma vez é {gPorKg} g por kg de peso vivo: {exemplo} para um animal de 300 kg.",
@@ -960,7 +961,7 @@
     "quedaConferir": "Confira o pasto e o trato do lote."
   },
   "calendario": {
-    "_comentario": "Calendário da seca: o ano da fazenda em etapas, com o mês tirado da chuva da própria fazenda quando há anos suficientes (o mês em que a chuva mais vezes pegou; o mês que mais chove). Fontes: palma (Embrapa 2022, Sudene/IPA 2021), vedação (Embrapa), nota do corpo (Embrapa); vacinas (Embrapa Gado de Corte, Comunicado Técnico 122, 2009: brucelose nas fêmeas de 3 a 8 meses, clostridioses e raiva a partir dos 4 meses com reforço em 30 dias e revacinação anual, vacina entre 2 e 8 graus) ; brucelose obrigatória nas fêmeas de 3 a 8 meses, por veterinário cadastrado (Ministério da Agricultura, Programa Nacional de Controle e Erradicação da Brucelose e da Tuberculose, medidas sanitárias); e o fim da vacina da aftosa na Bahia (Ministério da Agricultura, Portaria 665, de 21 de março de 2024, valendo desde 2 de maio de 2024, que proíbe guardar, vender e usar a vacina). Marcas: {mes}, {pico}, {ano}, {n}, {nomes}.",
+    "_comentario": "Calendário da seca: o ano da fazenda em etapas, com o mês tirado da chuva da própria fazenda quando há anos suficientes (o mês em que a chuva mais vezes pegou; o mês que mais chove). Fontes: palma (Embrapa 2022, Sudene/IPA 2021), vedação (Embrapa), nota do corpo (Embrapa); vacinas (Embrapa Gado de Corte, Comunicado Técnico 122, 2009: brucelose nas fêmeas de 3 a 8 meses, clostridioses e raiva a partir dos 4 meses com reforço em 30 dias e revacinação anual, vacina entre 2 e 8 graus) ; brucelose obrigatória nas fêmeas de 3 a 8 meses, por veterinário cadastrado (Ministério da Agricultura, Programa Nacional de Controle e Erradicação da Brucelose e da Tuberculose, medidas sanitárias); e o fim da vacina da aftosa na Bahia (Ministério da Agricultura, Portaria 665, de 21 de março de 2024, valendo desde 2 de maio de 2024, que proíbe guardar, vender e usar a vacina); ureia só na seca, suspensa quando as chuvas chegam (Embrapa Gado de Corte, Comunicado Técnico 7, 1981). Marcas: {mes}, {pico}, {ano}, {n}, {nomes}.",
     "titulo": "Calendário da seca",
     "explicacao": "O que fazer em cada época para atravessar a seca sem perder o rebanho. É apoio: cada fazenda tem o seu tempo.",
     "pelaChuva": "Pela chuva da sua fazenda, a chuva costuma pegar em {mes} e o mês que mais chove é {pico}.",
@@ -977,6 +978,11 @@
     "plantioQuando": "{mes}, quando a chuva costuma pegar",
     "plantioQuandoGeral": "Quando a chuva pegar",
     "plantioTexto": "Espere a chuva firmar: o que nasce num veranico pode secar. A tela da chuva mostra quando a chuva pegou.",
+    "ureiaTitulo": "Ureia só na seca",
+    "ureiaQuando": "Suspender quando a chuva pegar, em geral em {mes}",
+    "ureiaQuandoGeral": "Suspender quando a chuva pegar",
+    "ureiaTexto": "A ureia ajuda o gado a aproveitar o capim seco. Se der sal com ureia ou proteinado da seca, a Embrapa orienta suspender quando as chuvas chegam: com o capim novo, ela deixa de ajudar e pode intoxicar. Parar não faz mal ao animal; se voltar a dar, recomece a adaptação.",
+    "ureiaFonte": "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/321305/1/COT07.pdf",
     "silagemTitulo": "Fazer silagem e feno",
     "silagemQuando": "{mes}, o mês que mais chove na fazenda",
     "silagemQuandoGeral": "No meio da época das chuvas",
@@ -2101,6 +2107,7 @@
     "dadosAte": "A chuva do satélite vem com atraso: a conta vai até {data}. Lance o pluviômetro para ficar em dia.",
     "veranico": "A previsão mostra {dias} dias seguidos sem chuva a partir de {data}.",
     "veranicoAteOFim": "A previsão mostra {dias} dias ou mais sem chuva a partir de {data}.",
+    "notaUreia": "Se der sal com ureia ou proteinado da seca, a Embrapa orienta suspender quando as chuvas chegam.",
     "plantar": "Se for plantar milho ou capim, vale esperar a chuva firmar. A palma aguenta a estiagem: a raquete já cicatrizada pode ir para a terra antes.",
     "regra": "A chuva pega quando três dias seguidos somam {mm} mm ou mais e, nos {mes} dias seguintes, não fica {dias} dias seguidos sem chuva.",
     "anoAAno": "Quando a chuva pegou, ano a ano",
@@ -2148,6 +2155,20 @@
     "porQueGado": "O verme tira peso do gado, principalmente dos bezerros e garrotes.",
     "conferirPequenos": "Vale olhar a cor por dentro da pálpebra dos animais (branca ou clara é sinal de verme) e combinar com o veterinário se é hora de vermifugar.",
     "conferirGado": "Vale observar se tem animal magro, com diarreia ou pelo arrepiado, e combinar com o veterinário se é hora de vermifugar."
+  },
+  "ureiaNaChuva": {
+    "_comentario": "Ponto de atenção do lote que come ureia quando as chuvas chegam, e o aviso no sino (uma vez por lote e por época). Só para quem informou ureia; quem não informou vê a nota do Começo das chuvas (inverno.notaUreia). Fonte: Embrapa Gado de Corte, Comunicado Técnico 7 (1981). Frases para o profissional da área aprovar. Marcas: {data}, {mm}, {lote}, {produto}.",
+    "rotulo": "Chuva e ureia",
+    "chuvaForte": "Choveu {mm} mm em {data}.",
+    "pegou": "A chuva pegou em {data}.",
+    "comecou": "Choveu forte em {data}, e pode ser o começo das chuvas.",
+    "previsao": "A previsão dá boa chance de chuva forte em {data}.",
+    "lote": "O lote {lote} come {produto} com ureia.",
+    "loteNomeDiz": "O lote {lote} come {produto}.",
+    "porQue": "A ureia serve para o pasto seco. Com o capim novo e o gado com fome, ela deixa de ajudar e pode matar. A chuva no cocho também derrete a ureia e deixa a mistura forte demais.",
+    "conferir": "A Embrapa orienta suspender a ureia quando as chuvas chegam, e parar não faz mal ao animal. Se voltar a dar depois de mais de 3 dias sem ureia, recomece a adaptação do início.",
+    "conferirPrevisao": "Se a chuva vier, a Embrapa orienta suspender a ureia, e parar não faz mal ao animal. Até lá, deixe o cocho coberto, para a chuva não cair na mistura.",
+    "notificacaoTitulo": "Chuva e ureia no lote {lote}"
   },
   "previsaoPasto": {
     "_comentario": "Cartão Como pode ficar, na tela da área. Só aparece a previsão do modelo que passou no teste no passado. Marcas: {mes}, {sujeito}, {tendencia}.",

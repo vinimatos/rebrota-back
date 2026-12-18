@@ -9,6 +9,8 @@ public sealed class CalendarioTestes
     private static readonly ServicoCalendario Servico = new(Frases.Padrao);
     private static readonly SituacaoDaFazenda Fazenda = new(2, 1, 3, 1);
 
+    private static EtapaNaTela Etapa(CalendarioSeca c, EtapaCalendario etapa) => c.Etapas.Single(e => e.Etapa == etapa);
+
     /// <summary>Anos de chuva de 2020 até <paramref name="ate"/>: a chuva pega no começo de novembro, espalhada até abril, e fevereiro é o mês mais chuvoso.</summary>
     private static List<ChuvaDia> Chuva(DateOnly ate)
     {
@@ -42,15 +44,16 @@ public sealed class CalendarioTestes
         var c = Servico.Montar(Chuva(hoje), Fazenda, hoje);
 
         Assert.Equal("Pela chuva da sua fazenda, a chuva costuma pegar em novembro e o mês que mais chove é fevereiro.", c.Origem);
-        Assert.Equal([EtapaCalendario.Palma, EtapaCalendario.Plantio, EtapaCalendario.Silagem, EtapaCalendario.Vedar, EtapaCalendario.Conta, EtapaCalendario.Seca, EtapaCalendario.Vacinas],
+        Assert.Equal([EtapaCalendario.Palma, EtapaCalendario.Plantio, EtapaCalendario.Ureia, EtapaCalendario.Silagem, EtapaCalendario.Vedar,
+                EtapaCalendario.Conta, EtapaCalendario.Seca, EtapaCalendario.Vacinas],
             c.Etapas.Select(e => e.Etapa));
         Assert.Equal("Outubro, um mês antes de a chuva costumar pegar", c.Etapas[0].Quando);
         Assert.Equal("Novembro, quando a chuva costuma pegar", c.Etapas[1].Quando);
-        Assert.Equal("Fevereiro, o mês que mais chove na fazenda", c.Etapas[2].Quando);
+        Assert.Equal("Fevereiro, o mês que mais chove na fazenda", Etapa(c, EtapaCalendario.Silagem).Quando);
         Assert.Equal([EtapaCalendario.Palma], c.Etapas.Where(e => e.Agora).Select(e => e.Etapa));
         Assert.Equal("Palmais lançados no campo: 2.", c.Etapas[0].Situacao);
-        Assert.Equal("Pastos vedados agora: 1.", c.Etapas[3].Situacao);
-        Assert.Equal("Lotes sem nota do corpo há mais de 30 dias: 1.", c.Etapas[5].Situacao);
+        Assert.Equal("Pastos vedados agora: 1.", Etapa(c, EtapaCalendario.Vedar).Situacao);
+        Assert.Equal("Lotes sem nota do corpo há mais de 30 dias: 1.", Etapa(c, EtapaCalendario.Seca).Situacao);
     }
 
     [Fact]
@@ -62,7 +65,7 @@ public sealed class CalendarioTestes
         // Março: silagem (janeiro a março) e vedar (fevereiro a abril)
         Assert.Equal([EtapaCalendario.Silagem, EtapaCalendario.Vedar], c.Etapas.Where(e => e.Agora).Select(e => e.Etapa));
         Assert.Equal(Frases.Padrao.Calendario.PalmaNenhum, c.Etapas[0].Situacao);
-        Assert.Null(c.Etapas[5].Situacao);
+        Assert.Null(Etapa(c, EtapaCalendario.Seca).Situacao);
     }
 
     [Fact]
@@ -73,7 +76,25 @@ public sealed class CalendarioTestes
         // Fim de setembro, sem chuva da fazenda: ainda é seca e já é época de preparar a palma (setembro e outubro)
         Assert.Equal([EtapaCalendario.Palma, EtapaCalendario.Seca],
             Servico.Montar([], Fazenda, new DateOnly(2026, 9, 30)).Etapas.Where(e => e.Agora).Select(e => e.Etapa));
-        Assert.Equal(Frases.Padrao.Calendario.SecaEmDia, Servico.Montar([], new SituacaoDaFazenda(0, 0, 2, 0), new DateOnly(2026, 6, 1)).Etapas[5].Situacao);
+        Assert.Equal(Frases.Padrao.Calendario.SecaEmDia,
+            Etapa(Servico.Montar([], new SituacaoDaFazenda(0, 0, 2, 0), new DateOnly(2026, 6, 1)), EtapaCalendario.Seca).Situacao);
+    }
+
+    [Fact]
+    public void Ureia_SoNaSeca_EhAgoraQuandoAChuvaCostumaPegar()
+    {
+        var hoje = new DateOnly(2026, 11, 10);
+        var c = Servico.Montar(Chuva(hoje), Fazenda, hoje);
+
+        var ureia = Etapa(c, EtapaCalendario.Ureia);
+        Assert.Equal("Suspender quando a chuva pegar, em geral em novembro", ureia.Quando);
+        Assert.Contains("a Embrapa orienta suspender quando as chuvas chegam", ureia.Texto);
+        Assert.Null(ureia.Situacao);
+        Assert.Equal([EtapaCalendario.Plantio, EtapaCalendario.Ureia], c.Etapas.Where(e => e.Agora).Select(e => e.Etapa));
+        // Sem anos de chuva da fazenda: a chegada das chuvas comum no sertão (outubro a dezembro)
+        var geral = Etapa(Servico.Montar([], Fazenda, new DateOnly(2026, 12, 1)), EtapaCalendario.Ureia);
+        Assert.Equal((Frases.Padrao.Calendario.UreiaQuandoGeral, true), (geral.Quando, geral.Agora));
+        Assert.False(Etapa(Servico.Montar([], Fazenda, new DateOnly(2026, 6, 1)), EtapaCalendario.Ureia).Agora);
     }
 
     [Fact]

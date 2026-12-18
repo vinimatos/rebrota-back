@@ -207,7 +207,7 @@ public sealed class RepositorioGado(FabricaConexao fabrica)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
         var linhas = await conexao.QueryAsync<LinhaSuplemento>("""
-            SELECT id, lote_id, tipo, nome, kg_dia_por_animal, preco_kg, desde, ate, protocolo_id, kg_dia_lote, kg_saco
+            SELECT id, lote_id, tipo, nome, kg_dia_por_animal, preco_kg, desde, ate, protocolo_id, kg_dia_lote, kg_saco, tem_ureia
             FROM suplemento WHERE lote_id = ANY(@ids) AND (ate IS NULL OR ate > desde)
             ORDER BY desde, id
             """, new { ids = loteIds.ToArray() });
@@ -251,13 +251,13 @@ public sealed class RepositorioGado(FabricaConexao fabrica)
             return false;
         foreach (var item in itens)
             await conexao.ExecuteAsync("""
-                INSERT INTO suplemento (lote_id, tipo, nome, kg_dia_por_animal, preco_kg, desde, protocolo_id, envio, kg_dia_lote, kg_saco)
-                VALUES (@loteId, @tipo, @nome, @kgDiaPorAnimal, @precoKg, @desde, @protocoloId, @envio, @kgDiaLote, @kgSaco)
+                INSERT INTO suplemento (lote_id, tipo, nome, kg_dia_por_animal, preco_kg, desde, protocolo_id, envio, kg_dia_lote, kg_saco, tem_ureia)
+                VALUES (@loteId, @tipo, @nome, @kgDiaPorAnimal, @precoKg, @desde, @protocoloId, @envio, @kgDiaLote, @kgSaco, @temUreia)
                 """, new
             {
                 loteId, tipo = item.Tipo.Banco(), nome = string.IsNullOrWhiteSpace(item.Nome) ? null : item.Nome.Trim(),
                 kgDiaPorAnimal = item.KgDiaPorAnimal, precoKg = item.PrecoKg, desde, protocoloId = item.ProtocoloId, envio,
-                kgDiaLote = item.KgDiaDoLote, kgSaco = item.KgSaco,
+                kgDiaLote = item.KgDiaDoLote, kgSaco = item.KgSaco, temUreia = item.TemUreia,
             }, transacao);
         await transacao.CommitAsync(cancelamento);
         return true;
@@ -295,9 +295,10 @@ public sealed class RepositorioGado(FabricaConexao fabrica)
         public long? ProtocoloId { get; init; }
         public decimal? KgDiaLote { get; init; }
         public decimal? KgSaco { get; init; }
+        public bool? TemUreia { get; init; }
 
         public Suplemento ParaDominio() =>
-            new(Id, ValoresBanco.DoBanco<TipoSuplemento>(Tipo), Nome, KgDiaPorAnimal, PrecoKg, Desde, Ate, ProtocoloId, KgDiaLote, KgSaco);
+            new(Id, ValoresBanco.DoBanco<TipoSuplemento>(Tipo), Nome, KgDiaPorAnimal, PrecoKg, Desde, Ate, ProtocoloId, KgDiaLote, KgSaco, TemUreia);
     }
 
     // ------------------------------------------------------------------ edição e remoção (nada sai do banco)
@@ -383,10 +384,10 @@ public sealed class RepositorioGado(FabricaConexao fabrica)
                 new { loteId, suplementoId }, transacao) != 1)
             return false;
         await conexao.ExecuteAsync("""
-            INSERT INTO suplemento (lote_id, tipo, nome, kg_dia_por_animal, preco_kg, desde, protocolo_id, kg_dia_lote, kg_saco)
-            VALUES (@loteId, @tipo, @nome, @kg, @preco, @desde, @protocolo, @kgDiaLote, @kgSaco)
+            INSERT INTO suplemento (lote_id, tipo, nome, kg_dia_por_animal, preco_kg, desde, protocolo_id, kg_dia_lote, kg_saco, tem_ureia)
+            VALUES (@loteId, @tipo, @nome, @kg, @preco, @desde, @protocolo, @kgDiaLote, @kgSaco, @temUreia)
             """, new { loteId, tipo = certo.Tipo.Banco(), nome = certo.Nome, kg = certo.KgDiaPorAnimal, preco = certo.PrecoKg, desde,
-                protocolo = certo.ProtocoloId, kgDiaLote = certo.KgDiaDoLote, kgSaco = certo.KgSaco }, transacao);
+                protocolo = certo.ProtocoloId, kgDiaLote = certo.KgDiaDoLote, kgSaco = certo.KgSaco, temUreia = certo.TemUreia }, transacao);
         await transacao.CommitAsync(cancelamento);
         return true;
     }
@@ -429,7 +430,7 @@ public sealed class RepositorioGado(FabricaConexao fabrica)
             ORDER BY f.nome, lower(l.nome), p.data, p.id
             """,
         ["suplementos"] = """
-            SELECT f.nome AS fazenda, l.nome AS lote, s.tipo, s.nome, s.kg_dia_por_animal, s.preco_kg, s.desde, s.ate
+            SELECT f.nome AS fazenda, l.nome AS lote, s.tipo, s.nome, s.kg_dia_por_animal, s.preco_kg, s.desde, s.ate, s.tem_ureia
             FROM suplemento s JOIN lote l ON l.id = s.lote_id JOIN fazenda f ON f.id = l.fazenda_id
             ORDER BY f.nome, lower(l.nome), s.desde, s.id
             """,

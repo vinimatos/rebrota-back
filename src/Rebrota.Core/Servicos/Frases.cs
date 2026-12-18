@@ -51,6 +51,7 @@ public sealed class Frases
     public FrasesInverno Inverno { get; init; } = new();
     public FrasesCalor Calor { get; init; } = new();
     public FrasesVerminose Verminose { get; init; } = new();
+    public FrasesUreiaNaChuva UreiaNaChuva { get; init; } = new();
     public FrasesPrevisaoPasto PrevisaoPasto { get; init; } = new();
     public FrasesRelatorioSeca RelatorioSeca { get; init; } = new();
     public FrasesRelatorioGastos RelatorioGastos { get; init; } = new();
@@ -261,6 +262,8 @@ public sealed class FrasesGado
     public string ErroLoteSemAnimais { get; init; } = "";
     public string ErroPorAnimalDemais { get; init; } = "";
     public string UreiaCuidado { get; init; } = "";
+    /// <summary>Para que serve a ureia (só na seca): no cuidado do "O que ele come".</summary>
+    public string UreiaFinalidade { get; init; } = "";
     public string UreiaLimite { get; init; } = "";
     public string UreiaSemPeso { get; init; } = "";
     public string NaArea { get; init; } = "";
@@ -356,6 +359,11 @@ public sealed class FrasesCalendario
     public string PelaChuvaSoComeco { get; init; } = "";
     public string SemChuva { get; init; } = "";
     public string Agora { get; init; } = "";
+    public string UreiaTitulo { get; init; } = "";
+    public string UreiaQuando { get; init; } = "";
+    public string UreiaQuandoGeral { get; init; } = "";
+    public string UreiaTexto { get; init; } = "";
+    public string UreiaFonte { get; init; } = "";
     public string PalmaTitulo { get; init; } = "";
     public string PalmaQuando { get; init; } = "";
     public string PalmaQuandoGeral { get; init; } = "";
@@ -1712,6 +1720,8 @@ public sealed class FrasesAguaDoLote
 public sealed class FrasesInverno
 {
     public string MaisCertezaPluviometro { get; init; } = "";
+    /// <summary>A nota discreta da ureia no cartão, com a chuva que pegou ou espera confirmar (sem rótulo nem cor).</summary>
+    public string NotaUreia { get; init; } = "";
     public string Titulo { get; init; } = "";
     public string Pegou { get; init; } = "";
     public string PegouPassado { get; init; } = "";
@@ -1774,6 +1784,22 @@ public sealed class FrasesVerminose
     public string PorQueGado { get; init; } = "";
     public string ConferirPequenos { get; init; } = "";
     public string ConferirGado { get; init; } = "";
+}
+
+/// <summary>Ureia na chegada das chuvas (ponto de atenção do lote e sino). Ver <see cref="ServicoUreiaNaChuva"/>.</summary>
+public sealed class FrasesUreiaNaChuva
+{
+    public string Rotulo { get; init; } = "";
+    public string ChuvaForte { get; init; } = "";
+    public string Pegou { get; init; } = "";
+    public string Comecou { get; init; } = "";
+    public string Previsao { get; init; } = "";
+    public string Lote { get; init; } = "";
+    public string LoteNomeDiz { get; init; } = "";
+    public string PorQue { get; init; } = "";
+    public string Conferir { get; init; } = "";
+    public string ConferirPrevisao { get; init; } = "";
+    public string NotificacaoTitulo { get; init; } = "";
 }
 
 /// <summary>Cartão "Como pode ficar" da área (previsão do modelo que passou no portão). Ver <see cref="ServicoPrevisaoPasto"/>.</summary>
