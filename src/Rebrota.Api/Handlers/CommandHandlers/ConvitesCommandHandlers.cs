@@ -119,8 +119,13 @@ public sealed class ConvitesCommandHandlers(RepositorioConvites convites, Convit
             await suporte.RegistrarAsync(atual.Nome, null,
                 $"{(substitui is null ? "Mandou" : "Reenviou")} um convite para {endereco}{(fazenda is null ? "" : $" ({fazenda.Nome})")}.", cancelamento);
 
-        var titulo = substitui is null && saiu ? Textos.EnviadoTitulo : substitui is null ? Textos.NaoSaiuTitulo : Textos.ReenviadoTitulo;
-        var detalhe = !saiu ? Textos.NaoSaiuDetalhe : substitui is null ? Textos.EnviadoDetalhe : Textos.ReenviadoDetalhe;
+        var (titulo, detalhe) = (substitui is null, saiu) switch
+        {
+            (true, true) => (Textos.EnviadoTitulo, Textos.EnviadoDetalhe),
+            (true, false) => (Textos.NaoSaiuTitulo, Textos.NaoSaiuDetalhe),
+            (false, true) => (Textos.ReenviadoTitulo, Textos.ReenviadoDetalhe),
+            (false, false) => (Textos.ReenviadoNaoSaiuTitulo, Textos.ReenviadoNaoSaiuDetalhe),
+        };
         var aviso = new AvisoDto(Frases.Preencher(titulo, ("email", endereco)), Frases.Preencher(detalhe, ("validade", validade)),
             Id: id.ToString(System.Globalization.CultureInfo.InvariantCulture));
         var convite = (await convites.ObterDaPessoaAsync(id, atual.Id, cancelamento))!;

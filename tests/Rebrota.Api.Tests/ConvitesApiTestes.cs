@@ -172,7 +172,8 @@ public sealed partial class ConvitesApiTestes(ApiDeTeste api)
 
             // A exceção da pessoa vence o padrão; o técnico não tem regra de convite
             var regraErrada = await CorpoAsync(await suporte.PutAsJsonAsync($"/api/v1/suporte/usuarios/{donoId}/convites", new { regra = "Limite", limite = "x" }));
-            Assert.True(regraErrada.GetProperty("campos").TryGetProperty("limite", out _));
+            Assert.Equal(Frases.Preencher(Textos.SuporteRegraLimiteErro, ("limite", LimiteDeConvites.Maximo)),
+                regraErrada.GetProperty("campos").GetProperty("limite").GetString());
             var regra = await CorpoAsync(await suporte.PutAsJsonAsync($"/api/v1/suporte/usuarios/{donoId}/convites", new { regra = "Limite", limite = "3" }));
             Assert.Equal("Convites de Pessoa de teste: até 3.", regra.GetProperty("data").GetProperty("titulo").GetString());
             Assert.True((await CorpoAsync(await suporte.PutAsJsonAsync($"/api/v1/suporte/usuarios/{donoId}/convites", new { regra = "Limite", limite = "3" })))
@@ -231,6 +232,15 @@ public sealed partial class ConvitesApiTestes(ApiDeTeste api)
         Assert.True(doEmail[0].GetProperty("podeReenviar").GetBoolean());
         Assert.Equal(HttpStatusCode.Conflict, (await dono.PostAsync($"/api/v1/convites/{id}/reenviar", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await dono.PostAsync("/api/v1/convites/999999999/reenviar", null)).StatusCode);
+
+        // Reenviar com o e-mail fora do ar: o link novo vale, e o aviso não diz que saiu
+        var outroEmail = Email();
+        var outro = (await CorpoAsync(await Convidar(dono, outroEmail, fazenda))).GetProperty("data").GetProperty("convite").GetProperty("id").GetInt64();
+        api.Email.Falhar[outroEmail] = true;
+        var semEmail = (await CorpoAsync(await dono.PostAsync($"/api/v1/convites/{outro}/reenviar", null))).GetProperty("data");
+        api.Email.Falhar.TryRemove(outroEmail, out _);
+        Assert.False(semEmail.GetProperty("emailEnviado").GetBoolean());
+        Assert.Equal(Frases.Preencher(Textos.ReenviadoNaoSaiuTitulo, ("email", outroEmail)), semEmail.GetProperty("aviso").GetProperty("titulo").GetString());
     }
 
     [GeneratedRegex("^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$")]

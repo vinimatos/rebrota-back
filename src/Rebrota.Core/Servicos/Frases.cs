@@ -2262,6 +2262,8 @@ public sealed class FrasesConvites
     public string NaoSaiuDetalhe { get; init; } = "";
     public string ReenviadoTitulo { get; init; } = "";
     public string ReenviadoDetalhe { get; init; } = "";
+    public string ReenviadoNaoSaiuTitulo { get; init; } = "";
+    public string ReenviadoNaoSaiuDetalhe { get; init; } = "";
     public string NaoReenvia { get; init; } = "";
     public string CanceladoTitulo { get; init; } = "";
     public string CanceladoDetalhe { get; init; } = "";
@@ -2280,6 +2282,7 @@ public sealed class FrasesConvites
     public string LinhaRevogado { get; init; } = "";
     public string SuporteLimites { get; init; } = "";
     public string SuporteLimiteErro { get; init; } = "";
+    public string SuporteRegraLimiteErro { get; init; } = "";
     public string SuporteRegra { get; init; } = "";
     public string SuporteRegraErro { get; init; } = "";
     public string RegraPadrao { get; init; } = "";

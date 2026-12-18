@@ -60,7 +60,7 @@ public sealed class ConvitesDoSuporteCommandHandlers(RepositorioConvites convite
         var erros = new Erros()
             .Se(request.Regra is not { } r || !Enum.IsDefined(r), "regra", Textos.SuporteRegraErro)
             .Se(request.Regra == RegraDeConvites.Limite && (!limite.Valido || limite.Valor is null), "limite",
-                Frases.Preencher(Textos.SuporteLimiteErro, ("limite", LimiteDeConvites.Maximo)));
+                Frases.Preencher(Textos.SuporteRegraLimiteErro, ("limite", LimiteDeConvites.Maximo)));
         if (erros.Algum) return erros.Falha<AvisoDto>();
 
         var regra = request.Regra!.Value;
