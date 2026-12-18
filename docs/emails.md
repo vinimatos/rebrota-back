@@ -11,16 +11,16 @@ Todo e-mail que o Rebrota manda sai de `ModelosDeEmail` (API) com as frases de `
 | Prévia | A linha que aparece na caixa de entrada depois do assunto (escondida no corpo) | sim |
 | Marca | Ícone do app (PNG servido pelo front em `Email__EnderecoDoApp`) e o nome "Rebrota" em texto | sempre |
 | Título | Uma frase curta, o assunto dito para a pessoa | sim |
-| Subtítulo | Linha pequena de contexto (o nome da fazenda dos avisos) | não |
-| Saudação | "Olá, {nome}!" com o primeiro nome | sempre |
+| Subtítulo | Linha pequena de contexto (o nome da fazenda dos avisos e do convite) | não |
+| Saudação | "Olá, {nome}!" com o primeiro nome; sem nome (o convite sem o nome de quem recebe), "Olá!" | sempre |
 | Parágrafos | O que aconteceu e o que fazer | sim |
-| Caixa em destaque | Um valor só, grande (o código de acesso), com legenda e validade | não |
+| Caixa em destaque | Um valor só, grande (o código de acesso), com legenda e validade. Valor com mais de 8 caracteres (o código do convite, 14 com os hífens) vai em letra menor e fonte de largura fixa, para caber em 320 px | não |
 | Passos | O que fazer agora, numerado | não |
 | Itens | Uma lista de avisos (título em negrito e a conta) | não |
 | Alerta | Segurança: "se não foi você..." (caixa amarela) | não |
 | Botão | Uma ação só, que abre a tela certa do app, com o endereço por extenso embaixo | não |
 | Assinatura | "Um abraço, Equipe Rebrota" | sempre |
-| Rodapé | Por que a pessoa recebe (e como parar, se pediu) e "não responda" | sempre |
+| Rodapé | Por que a pessoa recebe (e como parar, se pediu) e "não responda". O convite troca o rodapé de sempre ("porque tem uma conta") pelo seu: quem convidou e que é só ignorar | sempre |
 
 ## Regras
 
@@ -50,6 +50,7 @@ Todo e-mail que o Rebrota manda sai de `ModelosDeEmail` (API) com as frases de `
 | Acesso parado | Tentativas erradas seguidas | alerta |
 | E-mail trocado ou tirado | Para o e-mail antigo | alerta |
 | Avisos do estoque | Aviso novo de estoque, para quem pediu | subtítulo (fazenda), itens, botão "Ver o estoque", como parar |
+| Convite | Alguém manda um convite em "Convidar fazendeiros" | assunto com a fazenda (ou quem convidou), subtítulo (fazenda), caixa do código, nota, passos, botão "Criar meu acesso" (já com o código), rodapé próprio |
 
 ## E-mail novo
 

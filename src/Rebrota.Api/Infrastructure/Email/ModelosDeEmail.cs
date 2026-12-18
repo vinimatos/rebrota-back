@@ -88,6 +88,31 @@ public sealed class ModelosDeEmail(Frases frases, IOptions<ConfiguracaoEmail> op
         });
     }
 
+    /// <summary>
+    /// O convite de quem já usa o Rebrota (tela "Convidar fazendeiros"): de quem e, se foi em nome de uma fazenda, qual
+    /// (no assunto e embaixo do título), o código em destaque, os passos e o botão que abre o "Criar meu acesso" com o
+    /// código. O rodapé diz por que a pessoa recebeu (ela não tem conta) e que é só ignorar se não conhece quem convidou.
+    /// <paramref name="nome"/> é como quem convidou chamou a pessoa (opcional: sem ele, "Olá!").
+    /// </summary>
+    public MensagemDeEmail Convite(string para, string? nome, string quem, string? fazenda, string codigo, string validade)
+    {
+        var assunto = fazenda is null
+            ? Frases.Preencher(Textos.ConviteAssunto, ("quem", quem))
+            : Frases.Preencher(Textos.ConviteAssuntoFazenda, ("fazenda", fazenda));
+        return Montar(para, nome, new Corpo(assunto, Frases.Preencher(Textos.ConvitePrevia, ("quem", quem), ("validade", validade)), Textos.ConviteTitulo,
+            [Frases.Preencher(Textos.ConviteTexto, ("quem", quem))])
+        {
+            Subtitulo = fazenda,
+            Destaque = new Destaque(Textos.ConviteLegenda, codigo, Frases.Preencher(Textos.ConviteValidade, ("validade", validade))),
+            Nota = Textos.ConviteNota,
+            PassosTitulo = Textos.ConvitePassosTitulo,
+            Passos = [Textos.ConvitePassoBotao, Frases.Preencher(Textos.ConvitePassoSenha, ("email", para)), Textos.ConvitePassoFazenda],
+            Botao = Textos.ConviteBotao,
+            Caminho = $"/cadastro?convite={Uri.EscapeDataString(codigo)}",
+            Rodape = Frases.Preencher(Textos.ConviteRodape, ("quem", quem)),
+        });
+    }
+
     /// <summary>"jo***@gmail.com": o bastante para a pessoa reconhecer (e para achar no log), sem expor o endereço.</summary>
     public static string Mascarar(string email)
     {
@@ -126,15 +151,17 @@ public sealed class ModelosDeEmail(Frases frases, IOptions<ConfiguracaoEmail> op
         public string? Caminho { get; init; }
         /// <summary>Por que a pessoa recebe e como parar, no rodapé (além do rodapé de sempre).</summary>
         public string? PorQue { get; init; }
+        /// <summary>No lugar do rodapé de sempre ("porque tem uma conta"), para quem ainda não tem conta (o convite).</summary>
+        public string? Rodape { get; init; }
     }
 
     private sealed record Destaque(string Legenda, string Valor, string Validade);
 
     private sealed record Item(string Titulo, string Texto);
 
-    private MensagemDeEmail Montar(string para, string nome, Corpo c)
+    private MensagemDeEmail Montar(string para, string? nome, Corpo c)
     {
-        var ola = Frases.Preencher(Textos.Ola, ("nome", PrimeiroNome(nome)));
+        var ola = string.IsNullOrWhiteSpace(nome) ? Textos.OlaSemNome : Frases.Preencher(Textos.Ola, ("nome", PrimeiroNome(nome)));
         var app = Uri.TryCreate(opcoes.Value.EnderecoDoApp, UriKind.Absolute, out var endereco) && endereco.Scheme == Uri.UriSchemeHttps
             ? endereco
             : null;
@@ -143,7 +170,7 @@ public sealed class ModelosDeEmail(Frases frases, IOptions<ConfiguracaoEmail> op
             : null;
         var marca = app is not null && Uri.TryCreate(app, CaminhoDaMarca, out var imagem) ? imagem.ToString() : null;
 
-        return new MensagemDeEmail(para, nome.Trim(), c.Assunto, Html(c, ola, link, marca), TextoPuro(c, ola, link));
+        return new MensagemDeEmail(para, string.IsNullOrWhiteSpace(nome) ? null : nome.Trim(), c.Assunto, Html(c, ola, link, marca), TextoPuro(c, ola, link));
     }
 
     /// <summary>A versão sem HTML (quem lê assim, os relógios, a leitura em voz alta): a mesma ordem, sem enfeite.</summary>
@@ -168,7 +195,7 @@ public sealed class ModelosDeEmail(Frases frases, IOptions<ConfiguracaoEmail> op
         t.AppendLine(Textos.Despedida).AppendLine(Textos.Assinatura).AppendLine();
         t.AppendLine("--");
         if (c.PorQue is not null) t.AppendLine(c.PorQue);
-        return t.Append(Textos.Rodape).ToString();
+        return t.Append(c.Rodape ?? Textos.Rodape).ToString();
     }
 
     private string Html(Corpo c, string ola, string? link, string? marca)
@@ -217,7 +244,10 @@ public sealed class ModelosDeEmail(Frases frases, IOptions<ConfiguracaoEmail> op
             h.Append("<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"margin:8px 0 12px\"><tr>")
                 .Append("<td align=\"center\" class=\"rb-caixa\" style=\"background:#eef5ea;border:1px solid #d5e6cc;border-radius:12px;padding:20px 12px\">")
                 .Append("<p class=\"rb-apagado\" style=\"margin:0 0 6px;font-size:14px;line-height:20px;color:").Append(Apagado).Append("\">").Append(H(d.Legenda)).Append("</p>")
-                .Append("<p class=\"rb-codigo\" style=\"margin:0;font-size:36px;line-height:44px;font-weight:700;letter-spacing:8px;font-variant-numeric:tabular-nums;color:")
+                .Append(d.Valor.Length > 8
+                    // O código do convite (14 caracteres) não cabe no tamanho do código de acesso numa tela de 320 px
+                    ? "<p class=\"rb-codigo rb-codigo-longo\" style=\"margin:0;font-size:26px;line-height:34px;font-weight:700;letter-spacing:3px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:"
+                    : "<p class=\"rb-codigo\" style=\"margin:0;font-size:36px;line-height:44px;font-weight:700;letter-spacing:8px;font-variant-numeric:tabular-nums;color:")
                 .Append(VerdeEscuro).Append("\"><span>").Append(H(d.Valor)).Append("</span></p>")
                 .Append("<p class=\"rb-apagado\" style=\"margin:6px 0 0;font-size:14px;line-height:20px;color:").Append(Apagado).Append("\">").Append(H(d.Validade)).Append("</p>")
                 .Append("</td></tr></table>");
@@ -273,7 +303,7 @@ public sealed class ModelosDeEmail(Frases frases, IOptions<ConfiguracaoEmail> op
         h.Append("<tr><td class=\"rb-apagado\" style=\"padding:24px 16px 0;font-family:").Append(Fonte).Append(";font-size:12px;line-height:18px;color:")
             .Append(Apagado).Append(";text-align:center\">");
         if (c.PorQue is not null) h.Append("<p style=\"margin:0 0 8px\">").Append(H(c.PorQue)).Append("</p>");
-        h.Append("<p style=\"margin:0 0 8px\">").Append(H(Textos.Rodape)).Append("</p>")
+        h.Append("<p style=\"margin:0 0 8px\">").Append(H(c.Rodape ?? Textos.Rodape)).Append("</p>")
             .Append("<p class=\"rb-marca\" style=\"margin:0;font-weight:700;color:").Append(Verde).Append("\">").Append(Marca).Append("</p>")
             .Append("</td></tr></table></td></tr></table></body></html>");
         return h.ToString();
@@ -291,7 +321,8 @@ public sealed class ModelosDeEmail(Frases frases, IOptions<ConfiguracaoEmail> op
         "a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;font-size:inherit!important;" +
         "font-family:inherit!important;font-weight:inherit!important;line-height:inherit!important}" +
         "@media (max-width:600px){.rb-margem{padding:16px 8px!important}.rb-dentro{padding:24px 20px 22px!important}" +
-        ".rb-botao{width:100%!important}.rb-botao a{display:block!important}.rb-codigo{font-size:32px!important;letter-spacing:6px!important}}" +
+        ".rb-botao{width:100%!important}.rb-botao a{display:block!important}.rb-codigo{font-size:32px!important;letter-spacing:6px!important}" +
+        ".rb-codigo-longo{font-size:22px!important;letter-spacing:2px!important}}" +
         "@media (prefers-color-scheme:dark){.rb-fundo{background:#111611!important}.rb-cartao{background:#1b211a!important}" +
         ".rb-texto{color:#e6ede2!important}.rb-apagado{color:#a9b5a3!important}.rb-marca{color:#9bc987!important}.rb-link{color:#9bc987!important}" +
         ".rb-caixa{background:#22301d!important;border-color:#35502c!important}.rb-codigo{color:#cfe8c2!important}" +

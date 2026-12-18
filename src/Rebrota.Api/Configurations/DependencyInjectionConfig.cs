@@ -1,6 +1,7 @@
 using Npgsql;
 using Rebrota.Api.Application;
 using Rebrota.Api.Application.Authorization;
+using Rebrota.Api.Application.Servicos;
 using Rebrota.Api.Handlers.CommandHandlers;
 using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Infrastructure.Email;
@@ -85,6 +86,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<RepositorioVerificacao>();
         services.AddScoped<RepositorioSuporte>();
         services.AddScoped<RepositorioConvites>();
+        services.AddScoped<ConvitesDaPessoa>();
         services.AddScoped<RepositorioUsuarios>();
         services.AddScoped<RepositorioVedacao>();
         services.AddScoped<RepositorioVendaEComida>();

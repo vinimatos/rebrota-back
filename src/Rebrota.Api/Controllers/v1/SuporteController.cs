@@ -85,6 +85,22 @@ public sealed class SuporteController(IMediator mediator) : RebrotaControllerBas
     public Task<ActionResult<BaseResult<ConviteCriadoDto>>> CriarConvite([FromBody] CriarConviteRequest corpo, CancellationToken cancelamento) =>
         Responder(new CriarConviteCommand(corpo.Para, corpo.Email, corpo.Dias, corpo.Usos), cancelamento);
 
+    /// <summary>
+    /// Quantos convites o produtor e o administrador podem ter ao mesmo tempo, na tela "Convidar fazendeiros" (valendo ou
+    /// já aceitos). Em branco: sem limite; 0: não convida. Erros nos campos <c>produtor</c> e <c>admin</c>.
+    /// </summary>
+    [HttpPut("convites/limites")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> LimitesDeConvite([FromBody] LimitesDeConviteRequest corpo, CancellationToken cancelamento) =>
+        Responder(new SalvarLimitesDeConviteCommand(corpo.Produtor, corpo.Admin), cancelamento);
+
+    /// <summary>
+    /// A regra de convites de uma pessoa: <c>padrao</c> (o do perfil), <c>semLimite</c> ou <c>limite</c> com o número.
+    /// Só produtor e administrador convidam (os outros: 409). A mesma: <c>jaRegistrado</c>.
+    /// </summary>
+    [HttpPut("usuarios/{id:guid}/convites")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> RegraDeConvites(Guid id, [FromBody] RegraDeConvitesRequest corpo, CancellationToken cancelamento) =>
+        Responder(new GravarRegraDeConvitesCommand(id, corpo.Regra, corpo.Limite), cancelamento);
+
     /// <summary>Revogar o convite: ninguém mais cria conta com ele. Já revogado: <c>jaRegistrado</c>; não existe: 404.</summary>
     [HttpPost("convites/{id:long}/revogar")]
     public Task<ActionResult<BaseResult<AvisoDto>>> RevogarConvite(long id, CancellationToken cancelamento) =>

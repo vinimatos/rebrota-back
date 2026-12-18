@@ -55,8 +55,12 @@ public sealed class ServicoCadastro(Frases frases, ServicoConsultaCar consulta)
     };
 
     /// <summary>"Convite aceito" (com o e-mail, quando o convite é só para ele).</summary>
-    public string ConviteAceito(string? email) =>
-        email is null ? Textos.ConviteAceito : Frases.Preencher(Textos.ConviteAceitoEmail, ("email", email));
+    /// <summary>"Convite aceito": com o e-mail a que está preso e, no convite que uma pessoa mandou, de quem (e de qual fazenda).</summary>
+    public string ConviteAceito(string? email, string? de = null, string? fazenda = null) =>
+        email is null ? Textos.ConviteAceito
+        : de is null ? Frases.Preencher(Textos.ConviteAceitoEmail, ("email", email))
+        : fazenda is null ? Frases.Preencher(Textos.ConviteAceitoDe, ("quem", de), ("email", email))
+        : Frases.Preencher(Textos.ConviteAceitoDeFazenda, ("quem", de), ("fazenda", fazenda), ("email", email));
 
     /// <summary>O nome da fazenda: de 2 a 80 letras. Erro em palavras ou nulo.</summary>
     public string? ValidarNomeFazenda(string? nome) =>

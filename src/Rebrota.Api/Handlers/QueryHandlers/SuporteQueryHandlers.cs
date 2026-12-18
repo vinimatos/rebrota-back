@@ -16,7 +16,7 @@ namespace Rebrota.Api.Handlers.QueryHandlers;
 /// acesso com as entradas e as fazendas, a trilha das ações e os primeiros passos de cada fazenda. Só o suporte.
 /// </summary>
 public sealed class SuporteQueryHandlers(RepositorioUsuarios usuarios, RepositorioSuporte suporte, RepositorioFazendas fazendas, RepositorioEquipe equipe,
-    RepositorioPrimeirosPassos primeirosPassos, ServicoPrimeirosPassos regraPassos, IUsuarioAtual atual, Relogio relogio) :
+    RepositorioPrimeirosPassos primeirosPassos, ServicoPrimeirosPassos regraPassos, RepositorioConvites convites, IUsuarioAtual atual, Relogio relogio) :
     IRequestHandler<PainelDoSuporteQuery, BaseResult<PainelDoSuporteDto>>,
     IRequestHandler<AcessoDoSuporteQuery, BaseResult<AcessoDoSuporteDto>>,
     IRequestHandler<TrilhaDoSuporteQuery, BaseResult<TrilhaDoSuporteDto>>,
@@ -70,13 +70,18 @@ public sealed class SuporteQueryHandlers(RepositorioUsuarios usuarios, Repositor
             ? [.. (await fazendas.ListarAsync(null, cancellationToken)).Where(f => usa.All(v => v.FazendaId != f.Id))
                 .Select(f => new PessoaParaEscolherDto(f.Id, f.Nome, $"{f.Municipio}/{f.Uf}"))]
             : [];
+        // Os convites só de quem convida (produtor e administrador; o suporte não tem limite)
+        ConvitesNoAcessoDto? regraDeConvites = null;
+        if (!u.Suporte && LimiteDeConvites.PerfilDoPadrao(u.Perfil) is not null && await convites.RegraAsync(u.Id, cancellationToken) is { } regra)
+            regraDeConvites = new ConvitesNoAcessoDto(regra.Regra, regra.Limite, regra.Padrao, regra.Efetivo,
+                (await convites.ContarAsync(u.Id, relogio.Agora, cancellationToken)).Ocupados);
         return BaseResult<AcessoDoSuporteDto>.CreateSuccess(new AcessoDoSuporteDto(u.Id, u.Nome, RegrasUsuario.FormatarLogin(u.Login), u.Perfil, u.Perfil.Nome(),
             u.Ativo, u.Suporte, situacao, situacao.Nome(), u.FalhasSeguidas, u.BloqueadoAte is { } b ? Formatos.Instante(b, fuso) : null, u.TrocarSenha,
             u.UltimoAcesso is { } ua ? Formatos.Instante(ua, fuso) : null, Formatos.Instante(u.CriadoEm, fuso), u.Id == atual.Id,
             [.. entradas.Select(e => new EntradaDoAcessoDto(Formatos.Instante(e.Quando, fuso), e.Login, e.Resultado, e.Ip, e.Navegador))],
             [.. usa.Select(f => new FazendaDoAcessoNoSuporteDto(f.FazendaId, f.Nome, f.Municipio, f.Uf, f.AcessoId, f.Papel,
                 f.Desde is { } d ? Formatos.Instante(d, fuso) : null))],
-            pode, paraEntrar));
+            pode, paraEntrar, regraDeConvites));
     }
 
     public async Task<BaseResult<TrilhaDoSuporteDto>> Handle(TrilhaDoSuporteQuery request, CancellationToken cancellationToken)
