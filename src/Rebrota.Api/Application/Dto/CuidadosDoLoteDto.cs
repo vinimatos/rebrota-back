@@ -21,10 +21,11 @@ public sealed record TipoDeRacaoDto(TipoSuplemento Tipo, string Nome, bool JaEmU
 
 /// <summary>
 /// Um item como vem preenchido na correção (os números como o produtor digita: "1,5"), do jeito que foi informado: por
-/// animal (<c>Kg</c>) ou pelo lote todo (<c>Quantidade</c>, em sacos quando há <c>KgSaco</c>).
+/// animal (<c>Kg</c>) ou pelo lote todo (<c>Quantidade</c>, em sacos quando há <c>KgSaco</c>), e a resposta de "Tem ureia na
+/// mistura?" (nula: "não sei").
 /// </summary>
 public sealed record ItemDaRacaoDto(TipoSuplemento Tipo, string? Nome, string Kg, string? Preco, long? ProtocoloId, bool PeloLote, string? Quantidade,
-    string? KgSaco);
+    string? KgSaco, bool? TemUreia);
 
 /// <summary>Um protocolo de adaptação da fazenda, para escolher em cada item (opcional).</summary>
 public sealed record ProtocoloNaEscolhaDto(long Id, string Nome);

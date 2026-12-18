@@ -156,6 +156,7 @@ public static class DependencyInjectionConfig
         services.AddSingleton<ServicoTelaLotacao>();
         services.AddSingleton<ServicoVedacao>();
         services.AddSingleton<ServicoVerminose>();
+        services.AddSingleton<ServicoUreiaNaChuva>();
         services.AddScoped<ServicoPainel>();
         return services;
     }
@@ -177,6 +178,7 @@ public static class DependencyInjectionConfig
                      && t.GetMethod("<Clone>$") is null && t.GetConstructors().Any(c => c.GetParameters().Length > 0)))
             services.AddScoped(tipo);
         services.AddScoped<ComparacaoDaFazenda>();
+        services.AddScoped<UreiaNaChuvaDaFazenda>();
         return services;
     }
 

@@ -30,8 +30,10 @@ public sealed record InvernoDoAno(int Ano, EstadoInverno Estado, DateOnly? Data,
 public sealed record BarraDeConfirmacao(double Passou, string De, string Ate, string Faltam);
 
 /// <summary>O cartão do inverno de hoje: selo, frase, falso começo, aviso de veranico (com o conselho), atraso do satélite e a barra.</summary>
+/// <param name="NotaUreia">Na época, com a chuva que pegou ou espera confirmar: a nota discreta da ureia (uma linha, sem rótulo
+/// nem cor). Vale para todos; o aviso direto fica com o lote em que o produtor informou ureia (<see cref="ServicoUreiaNaChuva"/>).</param>
 public sealed record CartaoInverno(EstadoInverno Estado, string Selo, string Frase, string? FalsoComeco, string? Veranico, string? Conselho,
-    string? DadosAte, BarraDeConfirmacao? Barra);
+    string? DadosAte, BarraDeConfirmacao? Barra, string? NotaUreia = null);
 
 /// <summary>Um inverno na linha do tempo: rótulo ("2024/25"), estado, posição do dia em que pegou (0 a 1) e o texto ao lado.</summary>
 public sealed record InvernoNaLinha(string Rotulo, EstadoInverno Estado, double? Posicao, string Texto, string Acessivel);
@@ -219,7 +221,8 @@ public sealed class ServicoInverno(Frases frases)
             barra = new((double)passados / DiasDeConfirmacao, Curta(de), Curta(ate),
                 Preencher(Textos.FaltamDias, ("dias", DiasDeConfirmacao - passados)));
         }
-        return new(inverno.Estado, SeloDo(inverno.Estado), frase, falso, aviso, aviso is null ? null : Textos.Plantar, atraso, barra);
+        var notaUreia = NaEpoca(hoje) && inverno.Estado is EstadoInverno.Pegou or EstadoInverno.Esperando ? Textos.NotaUreia : null;
+        return new(inverno.Estado, SeloDo(inverno.Estado), frase, falso, aviso, aviso is null ? null : Textos.Plantar, atraso, barra, notaUreia);
     }
 
     /// <summary>Os invernos na linha do tempo (do mais novo ao mais velho): posição do dia em que pegou e o selo de cada ano.</summary>

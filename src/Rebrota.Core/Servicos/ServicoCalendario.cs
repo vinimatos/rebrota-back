@@ -4,7 +4,7 @@ using static Rebrota.Core.Servicos.Frases;
 namespace Rebrota.Core.Servicos;
 
 /// <summary>As etapas do ano, cada uma com a tela que a acompanha.</summary>
-public enum EtapaCalendario { Palma, Plantio, Silagem, Vedar, Conta, Seca, Vacinas }
+public enum EtapaCalendario { Palma, Plantio, Silagem, Vedar, Conta, Seca, Vacinas, Ureia }
 
 /// <summary>Uma etapa do calendário: quando, o que fazer, como a fazenda está nela (se o app sabe) e se é agora.</summary>
 /// <param name="Itens">Uma lista depois do texto (as vacinas, uma por linha); nula nas outras etapas.</param>
@@ -76,6 +76,10 @@ public sealed class ServicoCalendario(Frases frases)
             new(EtapaCalendario.Plantio, Textos.PlantioTitulo,
                 comeco is { } mc ? Preencher(Textos.PlantioQuando, ("mes", Datas.Maiuscula(Datas.NomeDoMes(mc)))) : Textos.PlantioQuandoGeral,
                 Textos.PlantioTexto, null, comeco is { } mca ? Em(mca) : Em(10, 11, 12)),
+            // Ureia só na seca: a hora de rever é a chegada das chuvas, a mesma do plantio
+            new(EtapaCalendario.Ureia, Textos.UreiaTitulo,
+                comeco is { } mu ? Preencher(Textos.UreiaQuando, ("mes", Datas.NomeDoMes(mu))) : Textos.UreiaQuandoGeral,
+                Textos.UreiaTexto, null, comeco is { } mua ? Em(mua) : Em(10, 11, 12)),
             new(EtapaCalendario.Silagem, Textos.SilagemTitulo,
                 pico is { } pp ? Preencher(Textos.SilagemQuando, ("mes", Datas.Maiuscula(Datas.NomeDoMes(pp)))) : Textos.SilagemQuandoGeral,
                 Textos.SilagemTexto, null, pico is { } ppa ? Em(ppa) : Em(1, 2, 3)),

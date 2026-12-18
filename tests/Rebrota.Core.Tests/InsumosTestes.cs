@@ -21,6 +21,9 @@ public class InsumosTestes
     [InlineData("Ureia pecuária", true)]
     [InlineData("URÉIA", true)]
     [InlineData("Sal com ureia", true)]
+    [InlineData("Sal ureado", true)]
+    [InlineData("Mistura UREADA da fazenda", true)]
+    [InlineData("Sal mineral", false)]
     [InlineData("Milho", false)]
     [InlineData(null, false)]
     public void EUreia(string? nome, bool ureia) => Assert.Equal(ureia, Insumos.EUreia(nome));

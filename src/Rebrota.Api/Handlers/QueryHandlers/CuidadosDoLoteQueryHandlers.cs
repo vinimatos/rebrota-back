@@ -28,7 +28,7 @@ public sealed class RacaoQueryHandler(ItensDaFazenda itens, CuidadosDoLote cuida
         var preenchido = c is null ? null
             : new ItemDaRacaoDto(c.Tipo, c.Nome, Digitado(c.KgDiaPorAnimal), c.PrecoKg?.ToString("0.00", Numeros.PtBr), c.ProtocoloId, c.PeloLote,
                 c.KgDiaDoLote is { } doLote ? Digitado(c.KgSaco is { } saco ? doLote / saco : doLote) : null,
-                c.KgSaco is { } kgSaco ? Digitado(kgSaco) : null);
+                c.KgSaco is { } kgSaco ? Digitado(kgSaco) : null, c.TemUreia);
         // No "Outro" cada insumo é um item (milho, caroço, ureia): o tipo nunca fica todo em uso, só os nomes que ele já come
         bool TodoEmUso(TipoSuplemento t) => t != TipoSuplemento.Outro && racao.JaEmUso.Any(p => p.Tipo == t);
         var insumos = Insumos.Sugestoes(racao.Estoque.Select(s => s.Produto).Concat(racao.DoLote.Select(s => new ProdutoRacao(s.Tipo, s.Nome)))

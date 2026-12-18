@@ -29,6 +29,31 @@ public class FormularioRacaoTestes
     }
 
     [Fact]
+    public void TemUreia_SoNosTiposQuePodemTer()
+    {
+        var (itens, erros) = FormularioRacao.Validar(
+        [
+            Item(TipoSuplemento.SalMineral, kg: "0,1") with { TemUreia = true },
+            Item(TipoSuplemento.Proteinado, kg: "0,4") with { TemUreia = false },
+            Item(TipoSuplemento.Racao, kg: "2"),
+            Item(TipoSuplemento.Silagem, kg: "15") with { TemUreia = true },
+        ], []);
+
+        Assert.Empty(erros);
+        Assert.Equal([true, false, null, null], itens.Select(i => i.TemUreia));
+    }
+
+    [Theory]
+    [InlineData(TipoSuplemento.SalMineral, null, true, true)]
+    [InlineData(TipoSuplemento.SalMineral, null, false, false)]
+    [InlineData(TipoSuplemento.SalMineral, null, null, false)]
+    [InlineData(TipoSuplemento.SalMineral, "Sal ureado", null, true)]
+    [InlineData(TipoSuplemento.Outro, "Ureia pecuária", null, true)]
+    [InlineData(TipoSuplemento.Outro, "Milho moído", null, false)]
+    public void ComUreia_RespostaOuNome_NaoSeiNaoConta(TipoSuplemento tipo, string? nome, bool? temUreia, bool comUreia) =>
+        Assert.Equal(comUreia, new Suplemento(1, tipo, nome, 0.1m, null, Hoje, null, TemUreia: temUreia).ComUreia);
+
+    [Fact]
     public void NadaMarcadoPedeParaMarcar()
     {
         var (itens, erros) = FormularioRacao.Validar([Item(TipoSuplemento.Racao, marcado: false)], []);

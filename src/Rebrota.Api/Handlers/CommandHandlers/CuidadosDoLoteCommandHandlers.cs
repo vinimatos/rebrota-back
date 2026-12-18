@@ -36,7 +36,7 @@ public sealed class RacaoCommandHandler(ItensDaFazenda itens, CuidadosDoLote cui
             ? [(request.Itens.FirstOrDefault(i => i.Tipo == c.Tipo) ?? new ItemRacao(c.Tipo, true, null, null, null, null)) with { Marcado = true }]
             : request.Itens;
         var (validos, errosItens) = FormularioRacao.Validar(
-            [.. enviados.Select(i => new ItemRacaoDigitado(i.Tipo, i.Marcado, i.Nome, i.Kg, i.Preco, i.PeloLote, i.Quantidade, i.KgSaco, i.ProtocoloId))],
+            [.. enviados.Select(i => new ItemRacaoDigitado(i.Tipo, i.Marcado, i.Nome, i.Kg, i.Preco, i.PeloLote, i.Quantidade, i.KgSaco, i.ProtocoloId, i.TemUreia))],
             racao.JaEmUso, lote.Quantidade);
         var erros = new Erros().Juntar(errosItens);
         // O protocolo escolhido em cada item vale só se for desta fazenda

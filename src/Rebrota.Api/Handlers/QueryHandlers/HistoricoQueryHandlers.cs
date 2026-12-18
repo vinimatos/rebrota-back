@@ -33,6 +33,7 @@ public sealed class CalendarioQueryHandler(ContextoDaFazenda contexto, Calendari
             EtapaCalendario.Silagem => [s.SilagemFonte, s.FenoFonte],
             EtapaCalendario.Vedar => [s.VedarFonte],
             EtapaCalendario.Vacinas => [t.VacinasFonte, t.BruceloseFonte, t.AftosaFonte],
+            EtapaCalendario.Ureia => [t.UreiaFonte],
             _ => Array.Empty<string>(),
         }).Where(f => !string.IsNullOrWhiteSpace(f))];
         string Link(EtapaCalendario etapa) => etapa switch
@@ -178,7 +179,7 @@ public sealed class NotificacoesQueryHandler(RepositorioNotificacoes notificacoe
     {
         TipoNotificacao.FotoNova or TipoNotificacao.DoisSatelites => "satelite",
         TipoNotificacao.DescansoRespondeu => "folha",
-        TipoNotificacao.NaoRespondeu => "alerta",
+        TipoNotificacao.NaoRespondeu or TipoNotificacao.Ureia => "alerta",
         TipoNotificacao.Mercado => "mercado",
         TipoNotificacao.Estoque => "saco",
         _ => "chuva",

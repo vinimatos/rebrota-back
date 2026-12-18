@@ -2,8 +2,11 @@ using Rebrota.Core.Dominio;
 
 namespace Rebrota.Core.Servicos;
 
-/// <summary>O cuidado com a ureia no "O que ele come": a adaptação, o limite por animal (nulo: sem peso) e o texto do limite.</summary>
-public sealed record CuidadoUreia(string Adaptacao, decimal? LimiteKgPorAnimal, string Limite);
+/// <summary>
+/// O cuidado com a ureia no "O que ele come": a adaptação, o limite por animal (nulo: sem peso), o texto do limite e para
+/// que ela serve (só na seca).
+/// </summary>
+public sealed record CuidadoUreia(string Adaptacao, decimal? LimiteKgPorAnimal, string Limite, string Finalidade);
 
 /// <summary>
 /// A ureia que o lote come como insumo ("Outro: Ureia pecuária"). Os números são os do confinamento da fazenda: a dose
@@ -28,7 +31,7 @@ public static class UreiaNoLote
             ? Frases.Preencher(textos.UreiaLimite, ("peso", Numeros.Kg(Math.Round(pesoKg!.Value))), ("limite", $"{Numeros.Inteiro((int)Gramas(pesoKg.Value, numeros))} g"))
             : Frases.Preencher(textos.UreiaSemPeso, ("gPorKg", CatalogoParametros.Formatar(numeros.UreiaGKgPvTratoMax)),
                 ("exemplo", $"{Numeros.Inteiro((int)Gramas(PesoDoExemplo, numeros))} g"));
-        return new(adaptacao, limite, texto);
+        return new(adaptacao, limite, texto, textos.UreiaFinalidade);
     }
 
     private static decimal Gramas(decimal pesoKg, ParametrosConfinamento numeros) => Math.Floor(pesoKg * numeros.UreiaGKgPvTratoMax);

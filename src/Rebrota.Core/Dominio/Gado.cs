@@ -171,10 +171,18 @@ public sealed record Pesagem(DateOnly Data, decimal PesoMedioKg, int QtdAnimais,
 /// </summary>
 /// <param name="KgDiaDoLote">Quanto o lote todo come por dia, quando foi informado assim (nulo: por animal).</param>
 /// <param name="KgSaco">O peso do saco, quando foi informado em sacos ("1 saco de 30 kg por dia").</param>
+/// <param name="TemUreia">"Tem ureia na mistura?" (só nos tipos de <see cref="RotulosSuplemento.PodeTerUreia"/>): verdadeiro, falso ou
+/// nulo ("não sei", não respondeu ou tipo sem a pergunta).</param>
 public sealed record Suplemento(long Id, TipoSuplemento Tipo, string? Nome, decimal KgDiaPorAnimal, decimal? PrecoKg, DateOnly Desde, DateOnly? Ate,
-    long? ProtocoloId = null, decimal? KgDiaDoLote = null, decimal? KgSaco = null)
+    long? ProtocoloId = null, decimal? KgDiaDoLote = null, decimal? KgSaco = null, bool? TemUreia = null)
 {
     public bool EmUso => Ate is null;
+
+    /// <summary>
+    /// O lote come ureia com isto: o produtor respondeu que a mistura tem ureia, ou o nome diz ("Ureia pecuária",
+    /// "Sal ureado"). "Não sei" e sem resposta não contam: o aviso direto é só para quem informou.
+    /// </summary>
+    public bool ComUreia => TemUreia == true || Insumos.EUreia(Nome);
 
     public bool PeloLote => KgDiaDoLote is not null;
 
@@ -184,6 +192,13 @@ public sealed record Suplemento(long Id, TipoSuplemento Tipo, string? Nome, deci
 
 public static class RotulosSuplemento
 {
+    /// <summary>
+    /// Os tipos em que a ureia pode vir misturada (sal ureado, proteinado da seca, ração feita na fazenda): neles a tela pergunta
+    /// "Tem ureia na mistura?". Silagem, palma, feno e capineira não têm; no "Outro", o nome diz.
+    /// </summary>
+    public static bool PodeTerUreia(this TipoSuplemento tipo) =>
+        tipo is TipoSuplemento.SalMineral or TipoSuplemento.Proteinado or TipoSuplemento.ProteicoEnergetico or TipoSuplemento.Racao;
+
     public static string Nome(this TipoSuplemento tipo) => tipo switch
     {
         TipoSuplemento.SalMineral => "Sal mineral",
