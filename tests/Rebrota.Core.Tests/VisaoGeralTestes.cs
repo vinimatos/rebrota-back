@@ -96,6 +96,25 @@ public class VisaoGeralTestes
     }
 
     [Fact]
+    public void Autonomia_SemComidaDeVolume_MostraOSuplementoSemContarOPasto()
+    {
+        // O produtor no pasto com proteico-energético via "Falta lançar" mesmo com o suplemento lançado
+        var proteico = new FonteDaFazenda(TipoFonte.Complemento, "Proteico-energético", OrigemDado.Estimativa, null, null,
+            Hoje.AddDays(40), Hoje.AddDays(41), false, null, null, "/");
+        NumeroNoPainel Numero(FonteDaFazenda? volume, FonteDaFazenda? suplemento) => Servico.Visao(Entradas() with
+        {
+            Planejamento = new("O suplemento dá 40 dias.", null, null, true, volume, suplemento),
+        }).Numeros.Single(n => n.Numero == NumeroPainel.Autonomia);
+
+        var n = Numero(null, proteico);
+        Assert.Equal(("Comida para o gado", "40 dias", Textos.VerPrevisao), (n.Rotulo, n.Valor, n.Acao));
+        Assert.Equal("do suplemento (Proteico-energético), sem contar o pasto", n.Detalhe);
+        // Com a comida de volume, o número é o dela; sem nada, falta lançar
+        Assert.Equal("se não chover, com o que tem hoje", Numero(Comida(Hoje.AddDays(45)), null).Detalhe);
+        Assert.Equal((null, Textos.InformarComida), (Numero(null, null).Valor, Numero(null, null).Acao));
+    }
+
+    [Fact]
     public void Autonomia_ComidaQueNaoAcabaOuJaAcabou()
     {
         string? Valor(FonteDaFazenda f) => Servico.Visao(Entradas(comida: f)).Numeros.Single(n => n.Numero == NumeroPainel.Autonomia).Valor;

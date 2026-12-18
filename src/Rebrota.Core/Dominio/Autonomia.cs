@@ -20,8 +20,18 @@ public sealed record FonteDaFazenda(TipoFonte Tipo, string Nome, OrigemDado Orig
 /// Até quando a fazenda aguenta sem chuva, com o rebanho de hoje: a comida de volume e a água que acabam primeiro, o
 /// balanço de cada fonte, os complementos que acabam antes da comida e o que falta lançar para a conta ficar completa.
 /// </summary>
+/// <param name="Suplemento">
+/// Sem comida de volume lançada (gado no pasto com proteinado, sal ou ração): o suplemento que acaba primeiro. Só para a
+/// tela mostrar o que o gado come no lugar de "falta lançar": não entra nas contas da seca (simulador, seca longa, chance
+/// de faltar), porque o suplemento ajuda o gado no pasto, mas não segura o rebanho sem o capim.
+/// </param>
 public sealed record AutonomiaDaFazenda(FonteDaFazenda? Comida, FonteDaFazenda? Agua, IReadOnlyList<FonteDaFazenda> Fontes,
-    IReadOnlyList<FonteDaFazenda> ComplementosAntes, IReadOnlyList<string> Falta);
+    IReadOnlyList<FonteDaFazenda> ComplementosAntes, IReadOnlyList<string> Falta, FonteDaFazenda? Suplemento = null)
+{
+    /// <summary>O que a tela mostra no lado da comida: a comida de volume ou, sem ela, o suplemento.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public FonteDaFazenda? ComidaNaTela => Comida ?? Suplemento;
+}
 
 /// <summary>Como está um lado da resposta (comida ou água), para a cor e o ícone do cartão: cor nunca é o único sinal.</summary>
 public enum SituacaoDaResposta { Pendente, Urgente, Atencao, Folga }

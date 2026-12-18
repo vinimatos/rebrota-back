@@ -58,7 +58,10 @@ public sealed record EntradasFinanceiro(RelatorioAnual Gastos, decimal Vendas);
 /// <param name="Agora">O título da etapa de agora no calendário da seca.</param>
 /// <param name="ChuvaMes">Chuva deste mês em mm (nula sem dado de chuva).</param>
 /// <param name="FonteComida">A comida de volume que acaba primeiro, da conta da seca (nula sem a conta: falta lançar).</param>
-public sealed record EntradasPlanejamento(string? Comida, string? Agora, double? ChuvaMes, bool PodeSimular, FonteDaFazenda? FonteComida = null);
+/// <param name="FonteSuplemento">Sem comida de volume, o suplemento que acaba primeiro (gado no pasto com suplemento): o
+/// número mostra até quando ele dá, no lugar de "falta lançar".</param>
+public sealed record EntradasPlanejamento(string? Comida, string? Agora, double? ChuvaMes, bool PodeSimular, FonteDaFazenda? FonteComida = null,
+    FonteDaFazenda? FonteSuplemento = null);
 
 /// <summary>
 /// Painel do Início, sem banco e sem tela: junta, em cinco grupos, números que as telas do app já mostram. Não

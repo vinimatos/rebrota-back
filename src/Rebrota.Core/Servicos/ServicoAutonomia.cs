@@ -17,6 +17,8 @@ public sealed record FonteDeAgua(Estrutura Estrutura, IReadOnlyList<LoteBebendo>
 /// das últimas pesagens (come e bebe mais a cada dia).</item>
 /// <item>Comida de volume (silagem, palma, feno) e complemento (sal, proteinado, ração) não se somam: a autonomia é a da
 /// comida de volume que acaba primeiro; o complemento que acaba antes dela aparece à parte.</item>
+/// <item>Sem comida de volume (gado no pasto com suplemento), a tela mostra até quando o suplemento dá, no lugar de
+/// "falta lançar"; as contas da seca seguem só com a comida de volume.</item>
 /// <item>O pasto fica fora da conta de dias: o satélite não mede quilos de capim.</item>
 /// <item>Poço e água encanada não acabam na conta. Sem dado, sem número: diz o que falta lançar.</item>
 /// </list>
@@ -44,7 +46,7 @@ public sealed class ServicoAutonomia(Frases frases)
 
     /// <param name="fatorDeConsumo">Quanto o rebanho come e bebe daqui a tantos dias, em relação a hoje (1 = igual), pelo ganho de peso.</param>
     /// <param name="consumoAguaLitros">Litros por dia que os lotes bebem no dia (nulo: com o peso de hoje), a mesma conta das represas.</param>
-    /// <param name="lotesSemComida">Lotes ativos que não comem nenhuma comida de volume lançada.</param>
+    /// <param name="lotesSemComida">Lotes ativos sem nada lançado do que comem no cocho (nem comida de volume, nem suplemento).</param>
     /// <param name="lotesSemAgua">Lotes ativos sem fonte de água marcada.</param>
     /// <param name="reservaDe">Para a fonte (represa ou estrutura): a frase "quando acabar, vão para..." quando todos os lotes dela têm
     /// reserva; nulo quando algum lote não tem para onde ir.</param>
@@ -134,6 +136,8 @@ public sealed class ServicoAutonomia(Frases frases)
             lista.Where(f => f.Tipo == tipo && !f.ComReserva && f.SemDado is null && f.De is not null).MinBy(f => f.De)
             ?? lista.FirstOrDefault(f => f.Tipo == tipo && !f.ComReserva && f.SemDado is null && (f.NaoAcaba || f.Nota is not null));
         var comida = Primeira(TipoFonte.Comida);
+        // Gado no pasto com suplemento: o que acaba primeiro aparece no lugar de "falta lançar" (só na tela)
+        var suplemento = comida is null ? Primeira(TipoFonte.Complemento) : null;
         var agua = Primeira(TipoFonte.Agua);
         var complementos = comida?.De is { } deComida
             ? lista.Where(f => f.Tipo == TipoFonte.Complemento && f.De is { } d && d < deComida).OrderBy(f => f.De).ToList()
@@ -143,7 +147,8 @@ public sealed class ServicoAutonomia(Frases frases)
         falta.AddRange(lotesSemComida.Select(l => Preencher(Textos.FaltaComida, ("lote", l))));
         falta.AddRange(lotesSemAgua.Select(l => Preencher(Textos.FaltaAgua, ("lote", l))));
         falta.AddRange(lista.Where(f => f.SemDado is not null).Select(f => $"{f.Nome}: {f.SemDado}"));
-        return new(comida, agua, [.. lista.OrderBy(f => f.Tipo == TipoFonte.Agua ? 1 : 0).ThenBy(f => f.De ?? DateOnly.MaxValue)], complementos, falta);
+        return new(comida, agua, [.. lista.OrderBy(f => f.Tipo == TipoFonte.Agua ? 1 : 0).ThenBy(f => f.De ?? DateOnly.MaxValue)], complementos, falta,
+            suplemento);
     }
 
     /// <summary>
@@ -185,29 +190,36 @@ public sealed class ServicoAutonomia(Frases frases)
             : Preencher(Textos.Faixa, ("de", dDe), ("ate", dAte), ("dataDe", Datas.PorExtenso(de, hoje)), ("dataAte", Datas.PorExtenso(ate, hoje)));
     }
 
-    /// <summary>As frases do cartão da visão geral: comida, água e o que acaba primeiro.</summary>
+    /// <summary>
+    /// As frases do cartão da visão geral: comida, água e o que acaba primeiro. Sem comida de volume, a frase da comida é a
+    /// do suplemento (com o lembrete de que ele não substitui o capim).
+    /// </summary>
     public (string Comida, string Agua, string? Primeiro) FrasesDoCartao(AutonomiaDaFazenda a, DateOnly hoje)
     {
-        var comida = a.Comida is { } c ? Preencher(Textos.Comida, ("faixa", Faixa(c, hoje))) : Textos.ComidaSemDado;
+        var comida = a.Comida is { } c ? Preencher(Textos.Comida, ("faixa", Faixa(c, hoje)))
+            : a.Suplemento is { } s ? Preencher(Textos.Suplemento, ("nome", s.Nome), ("faixa", Faixa(s, hoje)))
+            : Textos.ComidaSemDado;
         var agua = a.Agua is { } g ? Preencher(Textos.Agua, ("faixa", Faixa(g, hoje))) : Textos.AguaSemDado;
-        var primeira = new[] { a.Comida, a.Agua }.Where(f => f?.De is not null && !f.NaoAcaba).MinBy(f => f!.De);
+        var primeira = new[] { a.ComidaNaTela, a.Agua }.Where(f => f?.De is not null && !f.NaoAcaba).MinBy(f => f!.De);
         return (comida, agua, primeira is null ? null : Preencher(Textos.Primeiro, ("nome", primeira.Nome)));
     }
 
     /// <summary>
     /// A resposta curta da tela, um lado para a comida e outro para a água: o número de dias em destaque, as datas embaixo
-    /// e "acaba primeiro" no lado que acaba antes. Sem dado, "Falta lançar" e o que lançar. As frases inteiras do cartão
+    /// e "acaba primeiro" no lado que acaba antes. Sem dado, "Falta lançar" e o que lançar. Sem comida de volume, o lado da
+    /// comida mostra o suplemento ("Suplemento", com o gado no pasto). As frases inteiras do cartão
     /// (<see cref="FrasesDoCartao"/>) continuam no Início.
     /// </summary>
     public IReadOnlyList<LadoDaResposta> Resposta(AutonomiaDaFazenda a, DateOnly hoje)
     {
-        var primeira = new[] { a.Comida, a.Agua }.Where(f => f?.De is not null && !f.NaoAcaba).MinBy(f => f!.De);
-        return [Lado(TipoFonte.Comida, a.Comida, primeira, hoje), Lado(TipoFonte.Agua, a.Agua, primeira, hoje)];
+        var primeira = new[] { a.ComidaNaTela, a.Agua }.Where(f => f?.De is not null && !f.NaoAcaba).MinBy(f => f!.De);
+        return [Lado(TipoFonte.Comida, a.ComidaNaTela, primeira, hoje), Lado(TipoFonte.Agua, a.Agua, primeira, hoje)];
     }
 
     private LadoDaResposta Lado(TipoFonte tipo, FonteDaFazenda? f, FonteDaFazenda? primeira, DateOnly hoje)
     {
-        var rotulo = tipo == TipoFonte.Comida ? Textos.LadoComida : Textos.LadoAgua;
+        var doSuplemento = f?.Tipo == TipoFonte.Complemento;
+        var rotulo = tipo == TipoFonte.Agua ? Textos.LadoAgua : doSuplemento ? Textos.LadoSuplemento : Textos.LadoComida;
         if (f is null)
             return new(tipo, rotulo, Textos.DestaqueFalta, tipo == TipoFonte.Comida ? Textos.DetalheFaltaComida : Textos.DetalheFaltaAgua, null,
                 SituacaoDaResposta.Pendente);
@@ -216,7 +228,8 @@ public sealed class ServicoAutonomia(Frases frases)
         var ate = f.Ate ?? de;
         // O ano vai uma vez só, no fim ("12 jan a 18 jan 2027"), e só quando não é o ano de hoje
         var (dDe, dAte) = (Math.Max(0, de.DayNumber - hoje.DayNumber), Math.Max(0, ate.DayNumber - hoje.DayNumber));
-        var nota = ReferenceEquals(f, primeira) ? Preencher(Textos.AcabaPrimeiro, ("nome", f.Nome)) : null;
+        var nota = ReferenceEquals(f, primeira) ? Preencher(Textos.AcabaPrimeiro, ("nome", f.Nome))
+            : doSuplemento ? Preencher(Textos.NotaSuplemento, ("nome", f.Nome)) : null;
         var situacao = dDe < DiasUrgente ? SituacaoDaResposta.Urgente : dDe < DiasAtencao ? SituacaoDaResposta.Atencao : SituacaoDaResposta.Folga;
         if (dAte == 0) return new(tipo, rotulo, Textos.DestaqueJaAcabou, Textos.DetalheJaAcabou, nota, SituacaoDaResposta.Urgente);
         return dDe == dAte
