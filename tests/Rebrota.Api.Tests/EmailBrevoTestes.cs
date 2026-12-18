@@ -108,7 +108,7 @@ public sealed class EmailBrevoTestes
         Assert.DoesNotContain("href=", m.Html, StringComparison.Ordinal);
     }
 
-    public static TheoryData<string> Todos => ["codigo", "pedido", "aprovado", "bloqueio", "trocado", "removido", "estoque"];
+    public static TheoryData<string> Todos => ["codigo", "pedido", "aprovado", "bloqueio", "trocado", "removido", "estoque", "convite"];
 
     [Theory]
     [MemberData(nameof(Todos))]
@@ -127,10 +127,38 @@ public sealed class EmailBrevoTestes
         Assert.Contains("prefers-color-scheme:dark", m.Html, StringComparison.Ordinal);
         Assert.Contains("Olá, Maria!", m.Html, StringComparison.Ordinal);
         Assert.Contains(Frases.Padrao.Emails.Assinatura, m.Html, StringComparison.Ordinal);
-        Assert.Contains(Frases.Padrao.Emails.Rodape, m.Html, StringComparison.Ordinal);
+        // O convite vai para quem ainda não tem conta: o rodapé diz por que a pessoa recebeu
+        var rodape = qual == "convite" ? Frases.Preencher(Frases.Padrao.Emails.ConviteRodape, ("quem", "Joana Souza")) : Frases.Padrao.Emails.Rodape;
+        Assert.Contains(rodape, m.Html, StringComparison.Ordinal);
         Assert.Contains(Frases.Padrao.Emails.Assinatura, m.Texto, StringComparison.Ordinal);
-        Assert.Contains(Frases.Padrao.Emails.Rodape, m.Texto, StringComparison.Ordinal);
+        Assert.Contains(rodape, m.Texto, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"\{[a-z]+\}", m.Html + m.Assunto + m.Texto);
+    }
+
+    [Fact]
+    public void Convite_AFazendaNoAssunto_OCodigoSoNoCorpo_EOBotaoLevaOCodigo()
+    {
+        var m = Modelos.Convite("pedro@teste.com", null, "Joana Souza", "Fazenda <Campo> Formoso", "K7QM-4XTR-9PNC", "17 de janeiro");
+
+        Assert.Equal("Fazenda <Campo> Formoso convidou você para o Rebrota", m.Assunto);
+        Assert.Null(m.NomePara);
+        Assert.Contains("Olá!", m.Html, StringComparison.Ordinal);
+        Assert.Contains("Fazenda &lt;Campo&gt; Formoso", m.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<Campo>", m.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("K7QM", m.Assunto + Previa(m.Html), StringComparison.Ordinal);
+        Assert.Contains("Crie o seu acesso com o convite de Joana Souza. Vale até 17 de janeiro.", Previa(m.Html), StringComparison.Ordinal);
+        // O código em letra menor que o de acesso (14 caracteres), e o botão já com ele
+        Assert.Contains("rb-codigo-longo", m.Html, StringComparison.Ordinal);
+        Assert.Contains("<span>K7QM-4XTR-9PNC</span>", m.Html, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://rebrota.app/cadastro?convite=K7QM-4XTR-9PNC\"", m.Html, StringComparison.Ordinal);
+        Assert.Contains("Use este e-mail (pedro@teste.com) e crie a sua senha.", m.Html, StringComparison.Ordinal);
+        Assert.Contains($"{Frases.Padrao.Emails.ConviteBotao}: https://rebrota.app/cadastro?convite=K7QM-4XTR-9PNC", m.Texto, StringComparison.Ordinal);
+        Assert.DoesNotContain(Frases.Padrao.Emails.Rodape, m.Html, StringComparison.Ordinal);
+
+        var semFazenda = Modelos.Convite("pedro@teste.com", "Pedro Alves", "Joana Souza", null, "K7QM-4XTR-9PNC", "17 de janeiro");
+        Assert.Equal("Joana Souza convidou você para o Rebrota", semFazenda.Assunto);
+        Assert.Contains("Olá, Pedro!", semFazenda.Html, StringComparison.Ordinal);
+        Assert.Equal("Pedro Alves", semFazenda.NomePara);
     }
 
     [Fact]
@@ -169,6 +197,7 @@ public sealed class EmailBrevoTestes
             "bloqueio" => modelos.Bloqueio("maria@teste.com", "Maria", 5, 15),
             "trocado" => modelos.EmailTrocado("maria@teste.com", "Maria", "jo***@gmail.com"),
             "removido" => modelos.EmailTrocado("maria@teste.com", "Maria", null),
+            "convite" => modelos.Convite("maria@teste.com", "Maria", "Joana Souza", "Fazenda Campo Formoso", "K7QM-4XTR-9PNC", "17 de janeiro"),
             _ => modelos.AvisosDoEstoque("maria@teste.com", "Maria", "Fazenda Boa Vista", [aviso]),
         };
     }

@@ -75,7 +75,7 @@ public sealed class ConferirConviteCommandHandler(RepositorioConvites convites, 
         var conferido = await convites.ConferirAsync(RegrasConvite.Hash(codigo), null, relogio.Agora, cancellationToken);
         if (conferido.Recusa is { } recusa) return Erros.Campo<ConviteDoCadastroDto>("codigo", cadastro.RecusaDoConvite(recusa));
         return BaseResult<ConviteDoCadastroDto>.CreateSuccess(
-            new ConviteDoCadastroDto(RegrasConvite.Formatar(codigo), conferido.Email, cadastro.ConviteAceito(conferido.Email)));
+            new ConviteDoCadastroDto(RegrasConvite.Formatar(codigo), conferido.Email, cadastro.ConviteAceito(conferido.Email, conferido.De, conferido.Fazenda)));
     }
 }
 

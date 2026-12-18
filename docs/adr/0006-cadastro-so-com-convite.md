@@ -36,3 +36,18 @@ código de convite gerado por ele (o suporte, "super admin"), conferido no front
 - Ninguém cria conta sem convite; o "Pedido recebido" (em análise) deixa de nascer pelo cadastro.
 - O suporte precisa gerar o convite e mandar o código à pessoa (o Rebrota não manda o convite por e-mail).
 - A validade padrão, o máximo de usos e o freio por IP ficam a confirmar com o responsável.
+
+## Depois: convites do produtor (migration 0112, dezembro de 2026)
+
+- **Quem convida:** além do suporte, o produtor dono de fazenda e o administrador, pela tela "Convidar fazendeiros"
+  (`api/v1/convites`). O técnico, o agente de crédito e quem só é da equipe de outra fazenda não convidam.
+- **O convite vai por e-mail:** preso ao endereço de quem recebe, vale 30 dias, cria uma conta só (`origem = 'pessoa'`,
+  CHECK no banco) e vai em nome de uma fazenda do dono (obrigatória para o produtor). O e-mail que não sai não desfaz o
+  convite: a resposta traz o código e o endereço, para mandar pelo WhatsApp.
+- **Limite:** o suporte decide quantos cada um pode ter ao mesmo tempo: um padrão por perfil (`convite_limite_padrao`,
+  começa sem limite) e a exceção por pessoa (`usuario.convites_regra`/`convites_limite`). Conta o que vale e o que já foi
+  aceito; cancelar ou vencer devolve a vaga. Mesmo sem limite, 20 convites em 24 horas por pessoa seguram o abuso. O
+  limite e o freio são conferidos na mesma transação que grava, com a conta de quem convida travada.
+- **Reenviar** gera código novo e cancela o antigo (o banco só guarda o hash: não dá para mandar o mesmo código de
+  novo). O e-mail que já tem conta ou já tem convite valendo recebe aviso, não um segundo convite.
+- O cadastro mostra quem convidou ("Convite de Joana (Fazenda Campo Formoso) aceito...").

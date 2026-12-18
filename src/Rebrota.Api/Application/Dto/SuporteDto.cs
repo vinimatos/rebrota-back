@@ -30,7 +30,7 @@ public sealed record FazendaDoAcessoNoSuporteDto(Guid FazendaId, string Nome, st
 public sealed record AcessoDoSuporteDto(Guid Id, string Nome, string Login, Perfil Perfil, string PerfilNome, bool Ativo, bool Suporte, SituacaoAcesso Situacao,
     string SituacaoNome, int FalhasSeguidas, string? BloqueadoAte, bool TrocarSenha, string? UltimoAcesso, string CriadoEm, bool EhVoce,
     IReadOnlyList<EntradaDoAcessoDto> Entradas, IReadOnlyList<FazendaDoAcessoNoSuporteDto> Fazendas, bool PodeEntrarEmEquipe,
-    IReadOnlyList<PessoaParaEscolherDto> ParaEntrar);
+    IReadOnlyList<PessoaParaEscolherDto> ParaEntrar, ConvitesNoAcessoDto? Convites);
 
 /// <summary>
 /// Um convite na lista do suporte: os 4 últimos caracteres do código (o código mesmo só aparece ao gerar), para quem, o
@@ -40,8 +40,12 @@ public sealed record AcessoDoSuporteDto(Guid Id, string Nome, string Login, Perf
 public sealed record ConviteNoSuporteDto(long Id, string Final, string? Para, string? Email, int Usos, int UsosMaximos, SituacaoConvite Situacao,
     string SituacaoNome, string ExpiraEm, string CriadoEm, string CriadoPor, IReadOnlyList<string> UsadoPor, bool PodeRevogar);
 
-/// <summary>Os convites (os 200 mais novos) e os limites do formulário de gerar: dias padrão e máximo e o máximo de usos.</summary>
-public sealed record ConvitesDoSuporteDto(IReadOnlyList<ConviteNoSuporteDto> Convites, int DiasPadrao, int DiasMaximo, int UsosMaximo);
+/// <summary>
+/// Os convites (os 200 mais novos), os limites do formulário de gerar (dias padrão e máximo e o máximo de usos) e
+/// quantos convites o produtor e o administrador podem ter ao mesmo tempo (nulo = sem limite; até <c>LimiteMaximo</c>).
+/// </summary>
+public sealed record ConvitesDoSuporteDto(IReadOnlyList<ConviteNoSuporteDto> Convites, int DiasPadrao, int DiasMaximo, int UsosMaximo,
+    int? LimiteProdutor, int? LimiteAdmin, int LimiteMaximo);
 
 /// <summary>
 /// O convite gerado: o aviso, o código (que aparece só nesta resposta: o banco guarda só o hash), o endereço da tela de

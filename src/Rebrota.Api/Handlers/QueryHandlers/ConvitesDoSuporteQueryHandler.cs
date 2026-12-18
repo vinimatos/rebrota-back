@@ -18,8 +18,9 @@ public sealed class ConvitesDoSuporteQueryHandler(RepositorioConvites convites, 
     public async Task<BaseResult<ConvitesDoSuporteDto>> Handle(ConvitesDoSuporteQuery request, CancellationToken cancellationToken)
     {
         var lista = await convites.ListarAsync(Limite, cancellationToken);
+        var padroes = await convites.PadroesAsync(cancellationToken);
         return BaseResult<ConvitesDoSuporteDto>.CreateSuccess(new ConvitesDoSuporteDto([.. lista.Select(c => Dto(c, relogio))],
-            RegrasConvite.DiasPadrao, RegrasConvite.DiasMaximo, RegrasConvite.UsosMaximo));
+            RegrasConvite.DiasPadrao, RegrasConvite.DiasMaximo, RegrasConvite.UsosMaximo, padroes.Produtor, padroes.Admin, LimiteDeConvites.Maximo));
     }
 
     /// <summary>O convite como a lista do suporte mostra (datas no fuso da fazenda).</summary>

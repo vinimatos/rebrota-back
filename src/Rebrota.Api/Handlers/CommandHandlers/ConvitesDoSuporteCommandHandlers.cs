@@ -10,6 +10,7 @@ using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Shared;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Handlers.CommandHandlers;
 
@@ -18,10 +19,79 @@ namespace Rebrota.Api.Handlers.CommandHandlers;
 /// resposta; o banco guarda o hash) e revogar. As duas ações vão para a trilha do suporte.
 /// </summary>
 public sealed class ConvitesDoSuporteCommandHandlers(RepositorioConvites convites, RepositorioUsuarios usuarios, RepositorioSuporte suporte,
-    IUsuarioAtual atual, Relogio relogio) :
+    IUsuarioAtual atual, Relogio relogio, Frases frases) :
     IRequestHandler<CriarConviteCommand, BaseResult<ConviteCriadoDto>>,
-    IRequestHandler<RevogarConviteCommand, BaseResult<AvisoDto>>
+    IRequestHandler<RevogarConviteCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<SalvarLimitesDeConviteCommand, BaseResult<AvisoDto>>,
+    IRequestHandler<GravarRegraDeConvitesCommand, BaseResult<AvisoDto>>
 {
+    private FrasesConvites Textos => frases.Convites;
+
+    /// <summary>Os limites padrão de "Convidar fazendeiros" (em branco: sem limite). Vai para a trilha só o que mudou.</summary>
+    public async Task<BaseResult<AvisoDto>> Handle(SalvarLimitesDeConviteCommand request, CancellationToken cancellationToken)
+    {
+        var produtor = Limite(request.Produtor);
+        var admin = Limite(request.Admin);
+        var erro = Frases.Preencher(Textos.SuporteLimiteErro, ("limite", LimiteDeConvites.Maximo));
+        var erros = new Erros().Se(!produtor.Valido, "produtor", erro).Se(!admin.Valido, "admin", erro);
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+
+        var novos = new LimitesPadrao(produtor.Valor, admin.Valor);
+        if (await convites.PadroesAsync(cancellationToken) == novos)
+        {
+            var igual = new AvisoDto("Nada mudou.", JaRegistrado: true);
+            return BaseResult<AvisoDto>.CreateSuccess(igual, igual.Titulo);
+        }
+        await convites.GravarPadroesAsync(novos, atual.Id, relogio.Agora, cancellationToken);
+        await suporte.RegistrarAsync(atual.Nome, null,
+            $"Mudou os limites de convite: produtor {NomeDoLimite(novos.Produtor)}, administrador {NomeDoLimite(novos.Admin)}.", cancellationToken);
+        var aviso = new AvisoDto(Textos.SuporteLimites,
+            $"Produtor: {NomeDoLimite(novos.Produtor)}. Administrador: {NomeDoLimite(novos.Admin)}.");
+        return BaseResult<AvisoDto>.CreateSuccess(aviso, aviso.Titulo);
+    }
+
+    /// <summary>A regra de convites de uma pessoa (só produtor e administrador convidam).</summary>
+    public async Task<BaseResult<AvisoDto>> Handle(GravarRegraDeConvitesCommand request, CancellationToken cancellationToken)
+    {
+        if (await usuarios.ObterAsync(request.Id, cancellationToken) is not { } u) return BaseResult<AvisoDto>.NaoEncontrado("Acesso não encontrado.");
+        if (LimiteDeConvites.PerfilDoPadrao(u.Perfil) is null)
+            return BaseResult<AvisoDto>.CreateFailure($"{u.Perfil.Nome()} não manda convites: só o produtor e o administrador.", TipoErro.Conflito);
+        var limite = Limite(request.Limite);
+        var erros = new Erros()
+            .Se(request.Regra is not { } r || !Enum.IsDefined(r), "regra", Textos.SuporteRegraErro)
+            .Se(request.Regra == RegraDeConvites.Limite && (!limite.Valido || limite.Valor is null), "limite",
+                Frases.Preencher(Textos.SuporteRegraLimiteErro, ("limite", LimiteDeConvites.Maximo)));
+        if (erros.Algum) return erros.Falha<AvisoDto>();
+
+        var regra = request.Regra!.Value;
+        var numero = regra == RegraDeConvites.Limite ? limite.Valor : null;
+        var antes = await convites.RegraAsync(u.Id, cancellationToken);
+        if (antes is not null && antes.Regra == regra && antes.Limite == numero)
+        {
+            var igual = new AvisoDto("Nada mudou.", JaRegistrado: true);
+            return BaseResult<AvisoDto>.CreateSuccess(igual, igual.Titulo);
+        }
+        await convites.GravarRegraAsync(u.Id, regra, numero, cancellationToken);
+        var nomeDaRegra = regra switch
+        {
+            RegraDeConvites.SemLimite => Textos.RegraSemLimite,
+            RegraDeConvites.Limite => Frases.Preencher(Textos.RegraLimite, ("limite", numero!.Value)),
+            _ => Textos.RegraPadrao,
+        };
+        var frase = Frases.Preencher(Textos.SuporteRegra, ("nome", u.Nome), ("regra", nomeDaRegra));
+        await suporte.RegistrarAsync(atual.Nome, u.Id, frase, cancellationToken);
+        var aviso = new AvisoDto(frase);
+        return BaseResult<AvisoDto>.CreateSuccess(aviso, aviso.Titulo);
+    }
+
+    private static string NomeDoLimite(int? limite) => limite is { } l ? l.ToString(CultureInfo.InvariantCulture) : "sem limite";
+
+    /// <summary>O limite digitado: em branco, sem limite (nulo); de 0 a 1000; o resto não vale.</summary>
+    private static (bool Valido, int? Valor) Limite(string? texto) =>
+        string.IsNullOrWhiteSpace(texto) ? (true, null)
+        : int.TryParse(texto.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n is >= 0 and <= LimiteDeConvites.Maximo ? (true, n)
+        : (false, null);
+
     public async Task<BaseResult<ConviteCriadoDto>> Handle(CriarConviteCommand request, CancellationToken cancellationToken)
     {
         var para = string.IsNullOrWhiteSpace(request.Para) ? null : request.Para.Trim();

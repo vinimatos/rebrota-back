@@ -11,6 +11,12 @@ public sealed record CriarAcessoPeloSuporteRequest(string? Nome, string? Login, 
 /// </summary>
 public sealed record CriarConviteRequest(string? Para, string? Email, string? Dias, string? Usos);
 
+/// <summary>Quantos convites o produtor e o administrador podem ter ao mesmo tempo (texto; em branco: sem limite).</summary>
+public sealed record LimitesDeConviteRequest(string? Produtor, string? Admin);
+
+/// <summary>A regra de convites de uma pessoa e, com <c>limite</c> na regra, o número (texto).</summary>
+public sealed record RegraDeConvitesRequest(RegraDeConvites? Regra, string? Limite);
+
 /// <summary>A fazenda e o papel na equipe.</summary>
 public sealed record EntrarNaEquipeRequest(Guid? FazendaId, PapelEquipe? Papel);
 

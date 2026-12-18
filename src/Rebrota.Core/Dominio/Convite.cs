@@ -82,3 +82,69 @@ public static class RegrasConvite
         _ => "Revogado",
     };
 }
+
+/// <summary>Quantos convites a pessoa pode ter ao mesmo tempo: o do perfil, sem limite ou um número só dela (o suporte decide).</summary>
+public enum RegraDeConvites { Padrao, SemLimite, Limite }
+
+/// <summary>Por que a pessoa não pode mandar mais um convite agora.</summary>
+public enum RecusaNovoConvite { NaoConvida, SemFazenda, LimiteAtingido, MuitosHoje, EmailComConta, EmailJaConvidadoPorVoce, EmailJaConvidado }
+
+/// <summary>Um convite como quem mandou vê na tela "Convidar fazendeiros" (o código não: só existe na hora de mandar).</summary>
+public sealed class ConviteDaPessoa
+{
+    public long Id { get; init; }
+    public string Email { get; init; } = "";
+    public string? Para { get; init; }
+    public Guid? FazendaId { get; init; }
+    public string? FazendaNome { get; init; }
+    public int Usos { get; init; }
+    public int UsosMaximos { get; init; }
+    public DateTimeOffset ExpiraEm { get; init; }
+    public DateTimeOffset CriadoEm { get; init; }
+    public DateTimeOffset? RevogadoEm { get; init; }
+    public DateTimeOffset? EmailEnviadoEm { get; init; }
+    /// <summary>Quem criou a conta com o convite e quando (nulos antes de alguém entrar).</summary>
+    public string? EntrouNome { get; init; }
+    public DateTimeOffset? EntrouEm { get; init; }
+
+    public SituacaoConvite Situacao(DateTimeOffset agora) => RegrasConvite.Situacao(RevogadoEm, ExpiraEm, Usos, UsosMaximos, agora);
+}
+
+/// <summary>
+/// Os convites que o produtor e o administrador mandam (migration 0112). Quem convida: o suporte (sem limite), o
+/// administrador e o produtor dono de fazenda; o técnico, o agente de crédito e quem só é da equipe de outra fazenda não.
+/// O limite conta os convites que ainda valem e os já aceitos: cancelar ou deixar vencer devolve a vaga. Mesmo sem
+/// limite, um freio de <see cref="PorDia"/> convites em 24 horas segura o abuso.
+/// </summary>
+public static class LimiteDeConvites
+{
+    public const int Maximo = 1000;
+    public const int PorDia = 20;
+
+    /// <summary>O perfil do padrão (só o produtor e o administrador convidam); nulo para quem não convida.</summary>
+    public static string? PerfilDoPadrao(Perfil perfil) => perfil switch
+    {
+        Perfil.Produtor => "produtor",
+        Perfil.Admin => "admin",
+        _ => null,
+    };
+
+    /// <summary>O limite que vale para a pessoa (nulo = sem limite): a regra dela, ou o padrão do perfil.</summary>
+    public static int? Efetivo(RegraDeConvites regra, int? limiteDaPessoa, int? padraoDoPerfil) => regra switch
+    {
+        RegraDeConvites.SemLimite => null,
+        RegraDeConvites.Limite => limiteDaPessoa,
+        _ => padraoDoPerfil,
+    };
+
+    /// <summary>Quantos ainda cabem (nulo = sem limite).</summary>
+    public static int? Restantes(int? limite, int ocupados) => limite is { } l ? Math.Max(0, l - ocupados) : null;
+
+    /// <summary>
+    /// O convite ocupa a vaga enquanto vale e depois de aceito; cancelado e vencido (sem ninguém ter entrado) devolvem.
+    /// </summary>
+    public static bool OcupaVaga(SituacaoConvite situacao) => situacao is SituacaoConvite.Valendo or SituacaoConvite.Usado;
+
+    /// <summary>Reenviar: o que ainda vale (código novo, o antigo cancelado) e o que venceu sem ninguém entrar.</summary>
+    public static bool PodeReenviar(SituacaoConvite situacao) => situacao is SituacaoConvite.Valendo or SituacaoConvite.Vencido;
+}

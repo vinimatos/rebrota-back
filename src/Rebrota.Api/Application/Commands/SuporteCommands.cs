@@ -14,6 +14,12 @@ public sealed record CriarConviteCommand(string? Para, string? Email, string? Di
 /// <summary>Revogar um convite: ninguém mais cria conta com ele (as contas já criadas continuam).</summary>
 public sealed record RevogarConviteCommand(long Id) : IRequest<BaseResult<AvisoDto>>;
 
+/// <summary>Quantos convites o produtor e o administrador podem ter ao mesmo tempo (texto; em branco: sem limite).</summary>
+public sealed record SalvarLimitesDeConviteCommand(string? Produtor, string? Admin) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>A regra de convites de uma pessoa: o padrão do perfil, sem limite ou um número (texto) só dela.</summary>
+public sealed record GravarRegraDeConvitesCommand(Guid Id, RegraDeConvites? Regra, string? Limite) : IRequest<BaseResult<AvisoDto>>;
+
 /// <summary>Desbloquear o acesso (zera as falhas seguidas). Vale também para si.</summary>
 public sealed record DesbloquearAcessoCommand(Guid Id) : IRequest<BaseResult<AvisoDto>>;
 

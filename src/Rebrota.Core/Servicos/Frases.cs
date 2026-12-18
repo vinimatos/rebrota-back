@@ -68,6 +68,7 @@ public sealed class Frases
     public FrasesEmails Emails { get; init; } = new();
     public FrasesSimulador Simulador { get; init; } = new();
     public FrasesCadastro Cadastro { get; init; } = new();
+    public FrasesConvites Convites { get; init; } = new();
     public FrasesConfinamento Confinamento { get; init; } = new();
     public FrasesPracas Pracas { get; init; } = new();
     public FrasesResultadoLote ResultadoLote { get; init; } = new();
@@ -2188,6 +2189,7 @@ public sealed class FrasesVerificacao
 public sealed class FrasesEmails
 {
     public string Ola { get; init; } = "";
+    public string OlaSemNome { get; init; } = "";
     public string Abrir { get; init; } = "";
     public string Rodape { get; init; } = "";
     public string Despedida { get; init; } = "";
@@ -2224,6 +2226,68 @@ public sealed class FrasesEmails
     public string EmailTrocadoTexto { get; init; } = "";
     public string EmailRemovidoTexto { get; init; } = "";
     public string EmailTrocadoAviso { get; init; } = "";
+    public string ConviteAssunto { get; init; } = "";
+    public string ConviteAssuntoFazenda { get; init; } = "";
+    public string ConvitePrevia { get; init; } = "";
+    public string ConviteTitulo { get; init; } = "";
+    public string ConviteTexto { get; init; } = "";
+    public string ConviteLegenda { get; init; } = "";
+    public string ConviteValidade { get; init; } = "";
+    public string ConviteNota { get; init; } = "";
+    public string ConvitePassosTitulo { get; init; } = "";
+    public string ConvitePassoBotao { get; init; } = "";
+    public string ConvitePassoSenha { get; init; } = "";
+    public string ConvitePassoFazenda { get; init; } = "";
+    public string ConviteBotao { get; init; } = "";
+    public string ConviteRodape { get; init; } = "";
+}
+
+/// <summary>Convidar fazendeiros: as recusas, os avisos e as linhas da lista que a API devolve.</summary>
+public sealed class FrasesConvites
+{
+    public string NaoConvida { get; init; } = "";
+    public string SemFazenda { get; init; } = "";
+    public string LimiteZero { get; init; } = "";
+    public string LimiteAtingido { get; init; } = "";
+    public string MuitosHoje { get; init; } = "";
+    public string EmailErro { get; init; } = "";
+    public string EmailComConta { get; init; } = "";
+    public string EmailJaConvidadoPorVoce { get; init; } = "";
+    public string EmailJaConvidado { get; init; } = "";
+    public string NomeErro { get; init; } = "";
+    public string FazendaErro { get; init; } = "";
+    public string EnviadoTitulo { get; init; } = "";
+    public string EnviadoDetalhe { get; init; } = "";
+    public string NaoSaiuTitulo { get; init; } = "";
+    public string NaoSaiuDetalhe { get; init; } = "";
+    public string ReenviadoTitulo { get; init; } = "";
+    public string ReenviadoDetalhe { get; init; } = "";
+    public string ReenviadoNaoSaiuTitulo { get; init; } = "";
+    public string ReenviadoNaoSaiuDetalhe { get; init; } = "";
+    public string NaoReenvia { get; init; } = "";
+    public string CanceladoTitulo { get; init; } = "";
+    public string CanceladoDetalhe { get; init; } = "";
+    public string CanceladoVaga { get; init; } = "";
+    public string JaCancelado { get; init; } = "";
+    public string NaoCancela { get; init; } = "";
+    public string NaoEncontrado { get; init; } = "";
+    public string SituacaoValendo { get; init; } = "";
+    public string SituacaoUsado { get; init; } = "";
+    public string SituacaoVencido { get; init; } = "";
+    public string SituacaoRevogado { get; init; } = "";
+    public string LinhaValendo { get; init; } = "";
+    public string LinhaValendoSemEmail { get; init; } = "";
+    public string LinhaUsado { get; init; } = "";
+    public string LinhaVencido { get; init; } = "";
+    public string LinhaRevogado { get; init; } = "";
+    public string SuporteLimites { get; init; } = "";
+    public string SuporteLimiteErro { get; init; } = "";
+    public string SuporteRegraLimiteErro { get; init; } = "";
+    public string SuporteRegra { get; init; } = "";
+    public string SuporteRegraErro { get; init; } = "";
+    public string RegraPadrao { get; init; } = "";
+    public string RegraSemLimite { get; init; } = "";
+    public string RegraLimite { get; init; } = "";
 }
 
 /// <summary>A tela de entrada (<c>/entrar</c>): a chamada, a prévia de como o pasto aparece e o formulário.</summary>
@@ -3349,6 +3413,8 @@ public sealed class FrasesCadastro
     public string ConviteConferindo { get; init; } = "";
     public string ConviteAceito { get; init; } = "";
     public string ConviteAceitoEmail { get; init; } = "";
+    public string ConviteAceitoDe { get; init; } = "";
+    public string ConviteAceitoDeFazenda { get; init; } = "";
     public string ConviteTrocar { get; init; } = "";
     public string ConviteErro { get; init; } = "";
     public string ConviteNaoExiste { get; init; } = "";
