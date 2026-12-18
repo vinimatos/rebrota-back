@@ -10,15 +10,24 @@ namespace Rebrota.Api.Application.Servicos;
 /// </summary>
 public static class DadosMapa
 {
-    /// <summary>Cor de cada situação no mapa (a mesma do protótipo); a legenda sempre leva o texto.</summary>
+    /// <summary>
+    /// Cor de cada situação no mapa; a legenda sempre leva o texto. É a escala do selo (verde, normal, seco, muito seco)
+    /// em tons que aparecem em cima da foto do satélite: o cinza e os marrons do selo somem na caatinga e na terra seca,
+    /// e o cinza parece sombra de nuvem. Normal é branco (nada a fazer), seco é âmbar e muito seco é vermelho, cada um
+    /// com claridade diferente (quem não distingue verde de vermelho também separa). Sem foto não tem cor de situação: o
+    /// front desenha só o contorno tracejado (<see cref="CorSemFoto"/>).
+    /// </summary>
     public static string CorMapa(Selo selo) => selo switch
     {
-        Selo.Bom => "#3f8f3a",
-        Selo.Normal => "#a8a29e",
-        Selo.Atencao => "#c4925f",
-        Selo.Critico => "#66452a",
-        _ => "#d6d3d1",
+        Selo.Bom => "#16a34a",
+        Selo.Normal => "#f5f5f4",
+        Selo.Atencao => "#f59e0b",
+        Selo.Critico => "#dc2626",
+        _ => CorSemFoto,
     };
+
+    /// <summary>Sem foto boa (ou sem o normal da época): o front desenha esta cor só como contorno tracejado, quase sem preenchimento.</summary>
+    public const string CorSemFoto = "#57534e";
 
     /// <summary>Azul das represas no mapa (sky-500), com o rótulo da água por cima.</summary>
     public const string CorDaAgua = "#0ea5e9";
