@@ -105,7 +105,7 @@ public sealed class LeituraDoPastoService(Frases frases)
     {
         var ultimaFoto = areas.Max(a => a.DataUltimaFoto);
         var nuvens = ultimaFoto is { } topo ? Nuvens(topo, passagens ?? [], hoje) : null;
-        var proxima = ultimaFoto is null ? null : ProximaPassagem(passagensSentinel2 ?? [], hoje);
+        var proxima = ultimaFoto is null ? null : ProximaPassagem(passagensSentinel2 ?? [], hoje, ultimaFoto);
         if (nuvens is not null && proxima is { } dia)
             nuvens = nuvens with { Frase = $"{nuvens.Frase} {Preencher(frases.Foto.Volta, ("quando", Quando(dia, hoje, curta: false)))}" };
         var curtaDaProxima = proxima is { } d ? Preencher(frases.Foto.Proxima, ("quando", Quando(d, hoje, curta: true))) : null;
@@ -158,12 +158,15 @@ public sealed class LeituraDoPastoService(Frases frases)
     /// <summary>
     /// O próximo dia em que o Sentinel-2 passa sobre a fazenda, a partir de hoje: cada passagem recente (de qualquer
     /// um dos satélites, em qualquer órbita) volta 10 dias depois; vale a mais próxima. Nulo sem passagem nos últimos
-    /// <see cref="DiasParaPrever"/> dias. A de hoje conta como "hoje" enquanto não chega ao banco; depois, vale a seguinte.
+    /// <see cref="DiasParaPrever"/> dias. A de hoje conta como "hoje" enquanto não chega: quando a passagem de hoje está no
+    /// banco, ou a foto mais recente (<paramref name="ultimaFoto"/>, de qualquer satélite) já é de hoje, vale a seguinte.
+    /// Com a foto de hoje na tela, "Próxima passagem: hoje" diria que ela ainda vai chegar.
     /// </summary>
-    public static DateOnly? ProximaPassagem(IEnumerable<DateOnly> passagensSentinel2, DateOnly hoje)
+    public static DateOnly? ProximaPassagem(IEnumerable<DateOnly> passagensSentinel2, DateOnly hoje, DateOnly? ultimaFoto = null)
     {
         var recentes = passagensSentinel2.Where(d => d <= hoje && hoje.DayNumber - d.DayNumber < DiasParaPrever).Distinct().ToList();
-        var aPartirDe = recentes.Contains(hoje) ? hoje.AddDays(1) : hoje;
+        var jaPassouHoje = recentes.Contains(hoje) || ultimaFoto >= hoje;
+        var aPartirDe = jaPassouHoje ? hoje.AddDays(1) : hoje;
         DateOnly? proxima = null;
         foreach (var dia in recentes)
         {

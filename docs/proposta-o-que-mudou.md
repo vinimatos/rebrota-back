@@ -263,7 +263,8 @@ seu "lida". O administrador e o suporte só recebem as das fazendas de que são 
 | Pasto que não respondeu à chuva | 20 mm ou mais entre as fotos e o pasto parecido ou mais seco, enquanto outros responderam | O que mudou |
 | Chuva forte | Dia de 20 mm ou mais nos últimos 10 dias | Chuva |
 
-Geradas de hora em hora (`GeradorDeNotificacoes`) e logo depois da importação do resultado do script; a chave única
+Geradas de hora em hora (`GeradorDeNotificacoes`), na rodada de 15 minutos que refaz a faixa normal das fazendas que
+ganharam foto do job do satélite (`RecalculoDaFaixaNormal`) e logo depois da importação do resultado do script; a chave única
 por fazenda (`foto:2026-11-20`) impede repetir. Na Visão geral, a foto nova ainda não aberta aparece como faixa de
 novidade por 7 dias.
 

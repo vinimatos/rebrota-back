@@ -108,15 +108,19 @@ public sealed class MudouQueryHandler(ContextoDaFazenda contexto, RepositorioFaz
     /// <summary>A data curta dos lados da barra e das abas ("8 nov").</summary>
     public static string Curta(DateOnly d) => $"{d.Day} {Datas.MesesCurtos[d.Month - 1]}";
 
-    /// <summary>Escala divergente: verde para mais verde, cinza para parecido, marrom para mais seco.</summary>
+    /// <summary>
+    /// Escala divergente no mapa, nos tons de <see cref="DadosMapa.CorMapa"/> (que aparecem em cima da foto do satélite):
+    /// verde para mais verde, branco para parecido, âmbar para mais seco e vermelho para bem mais seco; sem foto, só o
+    /// contorno tracejado.
+    /// </summary>
     public static string CorMudanca(Mudanca mudanca) => mudanca switch
     {
-        Mudanca.BemMaisVerde => "#2f6f2a",
-        Mudanca.MaisVerde => "#7fbf5a",
-        Mudanca.Parecido => "#a8a29e",
-        Mudanca.MaisSeco => "#c4925f",
-        Mudanca.BemMaisSeco => "#66452a",
-        _ => "#e7e5e4",
+        Mudanca.BemMaisVerde => "#15803d",
+        Mudanca.MaisVerde => "#4ade80",
+        Mudanca.Parecido => DadosMapa.CorMapa(Selo.Normal),
+        Mudanca.MaisSeco => DadosMapa.CorMapa(Selo.Atencao),
+        Mudanca.BemMaisSeco => DadosMapa.CorMapa(Selo.Critico),
+        _ => DadosMapa.CorSemFoto,
     };
 }
 

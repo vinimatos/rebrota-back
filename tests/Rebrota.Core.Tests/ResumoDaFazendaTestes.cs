@@ -125,10 +125,27 @@ public class ResumoDaFazendaTestes
         Assert.Equal(D(18), LeituraDoPastoService.ProximaPassagem([D(8), D(10), D(13)], D(18)));
         // A de hoje já no banco: a próxima é a do outro satélite
         Assert.Equal(D(20), LeituraDoPastoService.ProximaPassagem([D(8), D(10), D(13), D(18)], D(18)));
+        // A foto de hoje já chegou (do Landsat, ou antes da passagem ser gravada): a próxima nunca é "hoje"
+        Assert.Equal(D(20), LeituraDoPastoService.ProximaPassagem([D(8), D(10), D(13)], D(18), ultimaFoto: D(18)));
+        // Foto de outro dia não muda nada
+        Assert.Equal(D(18), LeituraDoPastoService.ProximaPassagem([D(8), D(10), D(13)], D(18), ultimaFoto: D(13)));
         // Dias sem passagem na conta: a de 30 dias atrás ou mais não prevê nada, a de depois de hoje também não
         Assert.Null(LeituraDoPastoService.ProximaPassagem([new DateOnly(2026, 11, 17)], D(17)));
         Assert.Null(LeituraDoPastoService.ProximaPassagem([D(20)], D(17)));
         Assert.Null(LeituraDoPastoService.ProximaPassagem([], D(17)));
+    }
+
+    [Fact]
+    public void ProximaPassagem_ComAFotoDeHoje_NoChipEUmDiaQueAindaVem()
+    {
+        // Hoje é 15/11 e a foto boa é de hoje; o Sentinel-2 que passou em 5 voltaria hoje: o chip diz o seguinte, em 16
+        var deHoje = _servico.Avaliar(new AreaParaLeitura(Guid.NewGuid(), "A", TipoArea.Pasto, 10m),
+            [L(2026, 11, 2, 0.30), L(2026, 11, 15, 0.30)], Faixas, Hoje);
+        var resumo = _servico.Resumir([deHoje], Hoje, [], [new DateOnly(2026, 11, 5), new DateOnly(2026, 11, 6)]);
+
+        Assert.Equal("Foto do satélite: 15 nov · hoje", resumo.FraseFoto);
+        Assert.Equal(new DateOnly(2026, 11, 16), resumo.ProximaPassagem);
+        Assert.Equal("Próxima passagem: amanhã", resumo.ProximaPassagemCurta);
     }
 
     [Fact]

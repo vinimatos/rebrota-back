@@ -12,9 +12,10 @@ namespace Rebrota.Api.Jobs;
 /// (<see cref="AvisosDoEstoque"/>: vai acabar, acabou, mínimo, validade; por e-mail para quem pediu) e o da chuva no lote que
 /// come ureia (<see cref="UreiaNaChuvaDaFazenda"/>, uma vez por lote e por época). Só lê o que o job Python e a busca
 /// da chuva já gravaram; a chave de cada notificação impede repetir. Nas fazendas em que alguém pediu, também os avisos
-/// do mercado do boi (<see cref="AvisosDoMercado"/>). A importação do resultado do script (área técnica) também chama
-/// <see cref="ComparacaoDaFazenda.NotificarAsync"/>, para a notificação não esperar a próxima hora. Igual à do protótipo;
-/// só roda com <c>Rotinas:Ligadas</c>.
+/// do mercado do boi (<see cref="AvisosDoMercado"/>). Para a notificação da foto nova não esperar a próxima hora, também
+/// chamam <see cref="ComparacaoDaFazenda.NotificarAsync"/> o <see cref="RecalculoDaFaixaNormal"/> (de 15 em 15 minutos,
+/// nas fazendas que ganharam foto do job do satélite) e a importação do resultado do script (área técnica). Igual à do
+/// protótipo; só roda com <c>Rotinas:Ligadas</c>.
 /// </summary>
 public sealed class GeradorDeNotificacoes(IServiceScopeFactory escopos, Relogio relogio, ILogger<GeradorDeNotificacoes> logger) : BackgroundService
 {

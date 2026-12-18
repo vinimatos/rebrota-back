@@ -1,18 +1,22 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Dapper;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Jobs;
 using Rebrota.Core.Dados;
+using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Tests;
 
 /// <summary>
 /// As rotinas em segundo plano (em <c>Jobs/</c>), rodadas uma vez à mão: nos testes elas não ligam sozinhas
 /// (<c>Rotinas:Ligadas</c> fica desligada). A limpeza apaga o histórico de acessos e as sessões da API vencidas há mais de
-/// 6 meses; a previsão grava a do dia e a sazonal; a faixa normal e as notificações passam por todas as fazendas sem falhar.
+/// 6 meses; a previsão grava a do dia e a sazonal; a faixa normal e as notificações passam por todas as fazendas sem falhar;
+/// a foto nova que o job do satélite grava vira aviso para o dono e a equipe já na rodada da faixa normal.
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class RotinasApiTestes(ApiDeTeste api)
@@ -95,6 +99,45 @@ public sealed class RotinasApiTestes(ApiDeTeste api)
 
         Assert.Empty(faixa.Avisos);
         Assert.Empty(notificacoes.Avisos);
+    }
+
+    [FatoComApi]
+    public async Task Foto_nova_do_satelite_avisa_o_dono_e_o_gerente_na_rodada_da_faixa_sem_esperar_a_hora()
+    {
+        var (dono, loginDono) = await api.PessoaAsync();
+        var (fazenda, pasto, caatinga) = await api.FazendaAsync(dono);
+        var (gerente, loginGerente) = await api.PessoaAsync();
+        await new RepositorioEquipe(api.Fabrica).AdicionarAsync(fazenda, gerente, PapelEquipe.Gerente, dono);
+        var hoje = api.Services.GetRequiredService<Relogio>().Hoje;
+        // O que o job do satélite grava direto no banco: a foto de antes e a de hoje, com a leitura de cada pasto
+        await using (var conexao = await api.Fabrica.AbrirAsync())
+            foreach (var (dia, ndvi) in new[] { (hoje.AddDays(-10), 0.40), (hoje, 0.55) })
+            {
+                var imagem = await conexao.ExecuteScalarAsync<long>(
+                    "INSERT INTO imagem (data, satelite, cena_id) VALUES (@dia, 'sentinel-2c', @cena) RETURNING id", new { dia, cena = Guid.NewGuid().ToString() });
+                foreach (var area in new[] { pasto, caatinga })
+                    await conexao.ExecuteAsync(
+                        "INSERT INTO leitura (area_id, imagem_id, ndvi, ndti, pct_limpa, valida) VALUES (@area, @imagem, @ndvi, 0.1, 100, true)",
+                        new { area, imagem, ndvi });
+            }
+        async Task<List<JsonElement>> FotosNovasAsync(string login) =>
+            [.. (await (await (await api.EntrarAsync(login)).GetAsync("/api/v1/notificacoes")).Content.ReadFromJsonAsync<JsonElement>(ApiDeTeste.Json))
+                .GetProperty("data").GetProperty("novas").EnumerateArray().Where(n => n.GetProperty("tipo").GetString() == "FotoNova")];
+        Assert.Empty(await FotosNovasAsync(loginGerente));
+
+        var log = new LogDeTeste<RecalculoDaFaixaNormal>();
+        await ActivatorUtilities.CreateInstance<RecalculoDaFaixaNormal>(api.Services, log).RecalcularAsync(CancellationToken.None);
+
+        Assert.DoesNotContain(log.Avisos, a => a.Contains(fazenda.ToString(), StringComparison.Ordinal));
+        foreach (var login in new[] { loginDono, loginGerente })
+        {
+            var foto = Assert.Single(await FotosNovasAsync(login));
+            Assert.Equal(fazenda, foto.GetProperty("fazendaId").GetGuid());
+            Assert.Equal(hoje, DateOnly.Parse(foto.GetProperty("data").GetString()!, CultureInfo.InvariantCulture));
+        }
+        // A rodada de hora em hora não repete o aviso
+        await ActivatorUtilities.CreateInstance<GeradorDeNotificacoes>(api.Services, new LogDeTeste<GeradorDeNotificacoes>()).GerarAsync(CancellationToken.None);
+        Assert.Single(await FotosNovasAsync(loginGerente));
     }
 
     /// <summary>Guarda os avisos e erros do log, com a exceção junto, para o teste ver se a rodada falhou.</summary>
