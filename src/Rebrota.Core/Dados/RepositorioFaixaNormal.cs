@@ -33,6 +33,15 @@ public sealed class RepositorioFaixaNormal(FabricaConexao fabrica)
             """, new { anoAtual, fuso })];
     }
 
+    /// <summary>As fazendas das <paramref name="areas"/>, para avisar a foto nova logo depois de refazer a faixa.</summary>
+    public async Task<IReadOnlyList<Guid>> FazendasDasAreasAsync(IReadOnlyCollection<Guid> areas, CancellationToken cancelamento = default)
+    {
+        if (areas.Count == 0) return [];
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return [.. await conexao.QueryAsync<Guid>(
+            "SELECT DISTINCT fazenda_id FROM area WHERE id = ANY(@areas) ORDER BY fazenda_id", new { areas = areas.ToArray() })];
+    }
+
     /// <summary>Recalcula a faixa das áreas numa transação só.</summary>
     public async Task RecalcularAsync(IReadOnlyCollection<Guid> areas, int anoAtual, CancellationToken cancelamento = default)
     {
