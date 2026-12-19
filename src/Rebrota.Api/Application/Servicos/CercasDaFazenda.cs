@@ -22,7 +22,7 @@ public sealed class CercasDaFazenda(ContextoDaFazenda contexto, RepositorioFazen
         [.. (await areas.ListarDoProdutorAsync(contexto.Id, cancelamento)).Where(a => a.Tipo != TipoArea.Represa)
             .OrderBy(a => a.Nome, StringComparer.CurrentCultureIgnoreCase)];
 
-    public static PastoDaCercaDto Pasto(Area area) => new(area.Id, area.Nome, Formatos.Tarefas(area.TarefasNaTela));
+    public static PastoDaCercaDto Pasto(Area area) => new(area.Id, area.Nome, Formatos.Tarefas(area.TarefasNaTela), area.Tipo, area.ReservaLegal);
 
     public static DivisaoFeitaDto Divisao(DivisaoArea d) =>
         new(d.Id, d.AreaOriginalId, d.OriginalNome, d.AreaAId, d.NomeA, d.AreaBId, d.NomeB, d.Data, d.Aprovada);
@@ -39,7 +39,7 @@ public sealed class CercasDaFazenda(ContextoDaFazenda contexto, RepositorioFazen
         if (!contexto.VeGado) return [];
         return [.. (await gado.ListarDaFazendaAsync(contexto.Id, cancelamento))
             .Where(l => l.AreaId is { } a && naAreas.Contains(a))
-            .Select(l => new LoteNaCercaDto(l.Id, l.Nome, l.Quantidade, l.AreaId, l.AreaNome))];
+            .Select(l => new LoteNaCercaDto(l.Id, l.Nome, l.Quantidade, l.AreaId, l.AreaNome, l.Categoria))];
     }
 
     /// <summary>O mapa com o contorno da fazenda.</summary>

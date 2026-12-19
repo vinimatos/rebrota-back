@@ -91,7 +91,7 @@ public sealed class EditarLoteCommandHandlers(ItensDaFazenda itens, RepositorioG
 
         var finalidade = RotulosLeite.TentarLer(request.Finalidade, out var f) ? f : lote.Finalidade;
         var alteracoes = ServicoGado.Alteracoes(lote, request.Nome!, categoria, quantidade!.Value, finalidade);
-        if (alteracoes.Count == 0) return BaseResult<AvisoDto>.CreateSuccess(new("Nada mudou."), "Nada mudou.");
+        if (alteracoes.Count == 0) return BaseResult<AvisoDto>.CreateSuccess(new("Nada mudou.") { Tipo = TipoDoAviso.Info }, "Nada mudou.");
         await gado.EditarAsync(lote.Id, request.Nome!, categoria, quantidade.Value, alteracoes, relogio.Hoje, usuario.Id, finalidade,
             corrigiu == false ? request.QuantidadeMudouEm : null, corrigiu == true, cancelamento);
         return BaseResult<AvisoDto>.CreateSuccess(new("Lote salvo.", "A mudança fica registrada no histórico do lote."), "Lote salvo.");

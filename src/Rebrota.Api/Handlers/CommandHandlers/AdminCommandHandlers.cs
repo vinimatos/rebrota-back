@@ -240,8 +240,9 @@ public sealed class FazendaDaAdminCommandHandlers(RepositorioFazendas fazendas, 
             return Erros.Campo<AvisoDto>("arquivo", $"O KML não foi importado. {erro.MessageText} Confira o desenho ou desative a área que ficou por cima.");
         }
         var resumo = string.Join("; ", resultado.Areas.Select(a => $"{a.Nome}: {Formatos.Tarefas(a.Tarefas)}{(a.Nova ? "" : " (desenho atualizado)")}"));
+        // Com alerta do KML, amarelo como no monólito
         return Aviso($"KML importado: fazenda com {Formatos.Tarefas(resultado.TarefasFazenda)}.",
-            resultado.Aviso is null ? resumo : $"{resultado.Aviso} {resumo}");
+            resultado.Aviso is null ? resumo : $"{resultado.Aviso} {resumo}", tipo: resultado.Aviso is null ? TipoDoAviso.Sucesso : TipoDoAviso.Aviso);
     }
 
     public async Task<BaseResult<AvisoDto>> Handle(AlterarAreaNaAdminCommand request, CancellationToken cancellationToken)
@@ -324,8 +325,9 @@ public sealed class FazendaDaAdminCommandHandlers(RepositorioFazendas fazendas, 
     /// <summary>O papel na frase do aviso.</summary>
     public static string NomeDoPapel(PapelEquipe papel) => papel == PapelEquipe.Gerente ? "gerente" : "vaqueiro";
 
-    private static BaseResult<AvisoDto> Aviso(string titulo, string? detalhe = null, bool jaRegistrado = false) =>
-        BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe, JaRegistrado: jaRegistrado), titulo);
+    private static BaseResult<AvisoDto> Aviso(string titulo, string? detalhe = null, bool jaRegistrado = false, string? tipo = null) =>
+        BaseResult<AvisoDto>.CreateSuccess(tipo is null ? new AvisoDto(titulo, detalhe, JaRegistrado: jaRegistrado)
+            : new AvisoDto(titulo, detalhe, JaRegistrado: jaRegistrado) { Tipo = tipo }, titulo);
 }
 
 /// <summary>
@@ -444,9 +446,11 @@ public sealed class ImportarResultadoCommandHandler(RepositorioFazendas fazendas
 
         // Com o serie_mensal.csv junto, confere se o sistema chega nas mesmas medianas mensais que o script
         string? conferencia = null;
+        var divergiu = false;
         if (mensal is not null)
         {
             var c = ResultadoDoScript.Conferir(cenas, mensal);
+            divergiu = !c.Confere;
             conferencia = c.Confere
                 ? $"Conferido com o serie_mensal.csv: as {c.MesesConferidos} medianas mensais batem" +
                   (c.MesesComEmpate > 0 ? $" ({c.MesesComEmpate} delas com outra escolha entre versões da mesma cena no mesmo dia, que o script antigo fazia ao acaso)." : ".")
@@ -463,9 +467,12 @@ public sealed class ImportarResultadoCommandHandler(RepositorioFazendas fazendas
         // A foto nova já avisa o produtor (sino do topo), sem esperar a rodada de hora em hora
         try { await comparacao.NotificarAsync(id, notificacoes, relogio.Hoje, cancellationToken); }
         catch (Exception erro) when (erro is not OperationCanceledException) { logger.NotificacoesFalharam(id, erro); }
+        // Imagens recusadas pela trava ou medianas que não batem com o serie_mensal.csv: amarelo, como no monólito
+        var atencao = plano.CenasRecusadas.Count > 0 || divergiu;
         return Aviso("Resultado do script importado.",
             RepositorioImportacao.Resumo(resultado, plano) + (conferencia is null ? "" : " " + conferencia)
-            + (serieChuva is { } enviada ? " Chuva: " + ResumoChuva(enviada.Dias) : "") + (textoDaAgua is null ? "" : " " + textoDaAgua));
+            + (serieChuva is { } enviada ? " Chuva: " + ResumoChuva(enviada.Dias) : "") + (textoDaAgua is null ? "" : " " + textoDaAgua),
+            atencao ? TipoDoAviso.Aviso : TipoDoAviso.Sucesso);
     }
 
     /// <summary>
@@ -523,8 +530,8 @@ public sealed class ImportarResultadoCommandHandler(RepositorioFazendas fazendas
         $"{dias.Count} dias de chuva, de {dias[0].Data:dd/MM/yyyy} a {dias[^1].Data:dd/MM/yyyy}, " +
         $"{dias.Sum(d => d.Mm).ToString("#,##0", Formatos.PtBr)} mm no total.";
 
-    private static BaseResult<AvisoDto> Aviso(string titulo, string detalhe) =>
-        BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe), titulo);
+    private static BaseResult<AvisoDto> Aviso(string titulo, string detalhe, string tipo = TipoDoAviso.Sucesso) =>
+        BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe) { Tipo = tipo }, titulo);
 }
 
 /// <summary>
@@ -741,12 +748,14 @@ public sealed class CotacoesNaAdminCommandHandlers(RepositorioCotacoes cotacoes,
         var gravadas = await cotacoes.LancarDiaAsync(categoria, request.Data!.Value, request.Fonte!.Trim(),
             string.IsNullOrWhiteSpace(request.Endereco) ? null : request.Endereco.Trim(), lancar, usuario.Id, cancellationToken);
         var dia = request.Data.Value.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
-        if (gravadas == 0) return Aviso("Essas cotações já estavam lançadas.", $"{categoria.Nome()}, {dia}.", jaRegistrado: true);
+        // Verde e com o dia, como no monólito (não o azul do reenvio)
+        if (gravadas == 0) return Aviso("Essas cotações já estavam lançadas.", $"{categoria.Nome()}, {dia}.", jaRegistrado: true, tipo: TipoDoAviso.Sucesso);
         var titulo = gravadas == 1 ? "1 cotação lançada." : $"{gravadas} cotações lançadas.";
         return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, $"{categoria.Nome()}, {dia}. Elas entram nas contas a partir de agora.",
             Destaque: gravadas == 1 ? "Cotação lançada" : $"{gravadas} cotações lançadas"), titulo);
     }
 
-    private static BaseResult<AvisoDto> Aviso(string titulo, string detalhe, bool jaRegistrado = false) =>
-        BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe, JaRegistrado: jaRegistrado), titulo);
+    private static BaseResult<AvisoDto> Aviso(string titulo, string detalhe, bool jaRegistrado = false, string? tipo = null) =>
+        BaseResult<AvisoDto>.CreateSuccess(tipo is null ? new AvisoDto(titulo, detalhe, JaRegistrado: jaRegistrado)
+            : new AvisoDto(titulo, detalhe, JaRegistrado: jaRegistrado) { Tipo = tipo }, titulo);
 }

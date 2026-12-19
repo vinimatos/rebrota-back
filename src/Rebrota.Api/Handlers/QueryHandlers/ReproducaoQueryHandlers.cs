@@ -66,7 +66,8 @@ public sealed class ReproducaoQueryHandler(ContextoDaFazenda contexto, Reproduca
                 ("gestacoes", string.Join("; ", nascimentos.Select(n => $"{n.Especie.Grupo().ToLowerInvariant()}, {n.DiasDeGestacao} dias")))),
             comDinheiro,
             regra.ComoFuncionaCom(gestacao),
-            hoje), t.Titulo);
+            hoje,
+            contexto.Fazenda.Nome, contexto.SoLeitura, contexto.EmNomeDe), t.Titulo);
     }
 }
 
@@ -80,7 +81,7 @@ public sealed class EstacaoQueryHandler(ContextoDaFazenda contexto, RepositorioR
         EstacaoMonta? corrigindo = null;
         if (request.Estacao is { } numero && (corrigindo = estacoes.FirstOrDefault(e => e.Id == numero)) is null)
             return BaseResult<EstacaoDto>.NaoEncontrado("Estação não encontrada.");
-        return BaseResult<EstacaoDto>.CreateSuccess(new(corrigindo, estacoes, relogio.Hoje));
+        return BaseResult<EstacaoDto>.CreateSuccess(new(corrigindo, estacoes, relogio.Hoje, contexto.Fazenda.Nome, contexto.SoLeitura, contexto.EmNomeDe));
     }
 }
 
@@ -94,6 +95,6 @@ public sealed class DiagnosticoQueryHandler(ContextoDaFazenda contexto, Reposito
         var escolhido = lotes.Count == 1 ? lotes[0].Id : request.Lote;
         var lote = lotes.FirstOrDefault(l => l.Id == escolhido);
         return BaseResult<DiagnosticoDto>.CreateSuccess(new(lotes, lote?.Id, lote is null ? null : Numeros.Inteiro(lote.Quantidade),
-            await repositorio.EstacoesAsync(contexto.Id, cancelamento), relogio.Hoje));
+            await repositorio.EstacoesAsync(contexto.Id, cancelamento), relogio.Hoje, contexto.Fazenda.Nome, contexto.SoLeitura, contexto.EmNomeDe));
     }
 }

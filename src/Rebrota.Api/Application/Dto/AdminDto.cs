@@ -217,4 +217,4 @@ public sealed record LinhaDoDiaDto(string? Praca, string Uf, string? Preco, bool
 
 /// <summary>"Lançar o dia": as praças da categoria (preço por arroba) e a linha da "Outra praça" no fim, com a fonte de costume.</summary>
 public sealed record CotacoesDoDiaDto(CategoriaCotacao Categoria, string CategoriaNome, DateOnly Data, string? Fonte, string? Endereco, Guid Envio,
-    IReadOnlyList<LinhaDoDiaDto> Linhas, IReadOnlyList<OpcaoNaAdminDto> Categorias);
+    IReadOnlyList<LinhaDoDiaDto> Linhas, IReadOnlyList<OpcaoNaAdminDto> Categorias, DateOnly Hoje);

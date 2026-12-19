@@ -128,7 +128,7 @@ public sealed class AberturasDosDadosQueryHandler(ContextoDaFazenda contexto, Re
             return new AberturaDosDadosDto(x.Quando, Frases.Preencher(t.Abertura, ("data", Datas.PorExtenso(HorarioOficial.Dia(x.Quando), hoje)),
                 ("hora", local.ToString("H'h'mm", Numeros.PtBr))), regra.NomeDasPartes(x.Partes));
         }).ToList();
-        return BaseResult<AberturasDosDadosDto>.CreateSuccess(new(a.Id, Frases.Preencher(t.Quem, ("nome", a.ProfissionalNome)),
+        return BaseResult<AberturasDosDadosDto>.CreateSuccess(new(a.Id, Frases.Preencher(t.Quem, ("nome", a.ProfissionalNome)), a.ProfissionalNome,
             ServicoAutorizacaoDados.Situacao(a, hoje), regra.AndamentoDoProdutor(a, hoje),
             Frases.Preencher(t.AutorizacaoDe, ("data", Datas.PorExtenso(HorarioOficial.Dia(a.AceitoEm.Value), hoje)),
                 ("fim", a.ValidaAte is { } fim ? Datas.PorExtenso(fim, hoje) : "")),
@@ -151,7 +151,8 @@ public sealed class RelatorioCarParaResponderQueryHandler(RepositorioEnvioCar en
             return BaseResult<RelatorioCarParaResponderDto>.NaoEncontrado("Relatório do CAR não encontrado.");
         var fazendas = await FazendasAsync(envios, envio, usuario.Id, cancelamento);
         return BaseResult<RelatorioCarParaResponderDto>.CreateSuccess(new(envio.Id, envio.Codigo, CreditoNaTela.Tela(tela),
-            [.. fazendas.Select(f => CreditoNaTela.Fazenda(f, carNaFazenda.Textos))], CreditoNaTela.Sugerida(envio.FazendaId, fazendas), envio.FazendaId is not null));
+            [.. fazendas.Select(f => CreditoNaTela.Fazenda(f, carNaFazenda.Textos))], CreditoNaTela.Sugerida(envio.FazendaId, fazendas), envio.FazendaId is not null,
+            envio.EnviadoPorNome));
     }
 
     /// <summary>As fazendas do produtor com o reconhecimento pelo CAR; pela fazenda, só a escolhida por quem mandou.</summary>
@@ -179,7 +180,7 @@ public sealed class PedidoDeDadosParaResponderQueryHandler(RepositorioAutorizaca
         return BaseResult<PedidoDeDadosParaResponderDto>.CreateSuccess(new(pedido.Id, Frases.Preencher(regra.Textos.Quem, ("nome", pedido.ProfissionalNome)),
             RegrasUsuario.FormatarLogin(pedido.ProfissionalLogin), [.. dele.Select(f => CreditoNaTela.Fazenda(f, frases.CarNaFazenda))],
             CreditoNaTela.Sugerida(pedido.FazendaId, dele), pedido.FazendaId is not null, CreditoNaTela.Partes(regra, ServicoAutorizacaoDados.PartesPadrao),
-            ServicoAutorizacaoDados.DiasDeValidade));
+            ServicoAutorizacaoDados.DiasDeValidade, HorarioOficial.Dia(pedido.PedidoEm)));
     }
 
     /// <summary>As fazendas do produtor (só as em que é dono), com o reconhecimento pelo CAR quando o pedido saiu de uma consulta; pela fazenda, só ela.</summary>

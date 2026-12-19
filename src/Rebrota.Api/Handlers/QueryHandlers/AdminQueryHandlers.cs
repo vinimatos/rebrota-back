@@ -406,7 +406,7 @@ public sealed class CotacoesDaAdminQueryHandler(RepositorioCotacoes cotacoes, Re
                 c.Data < hoje, // a que já tem o preço de hoje vem desmarcada
                 Numeros.Reais(c.Preco), c.Data)),
              new LinhaDoDiaDto(null, "BA", null, true, null, null)],
-            Categorias()));
+            Categorias(), hoje));
     }
 
     /// <summary>As praças públicas da categoria com preço por arroba, a mais nova de cada uma, em ordem de nome.</summary>

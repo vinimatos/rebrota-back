@@ -62,7 +62,7 @@ public sealed record ProdutoDoAlimentoDto(string Valor, string Texto);
 public sealed record AlimentoDto(Ingrediente? Atual, IngredienteCatalogo? DoCatalogo, string Titulo, string? Preco, IReadOnlyList<PrecoDoAlimentoDto> Precos,
     IReadOnlyList<AlteracaoDto> Historico, IReadOnlyList<ProdutoDoAlimentoDto> Produtos, string? Nome, ClasseIngrediente? Classe, bool NaoUsual,
     string? Ms, string? Pb, string? Ndt, string? Fdn, string? Ee, string? Laudo, string? Produto, DateTimeOffset? Versao, Guid? Envio, Guid EnvioPreco,
-    DateOnly DataPreco, bool SoConsulta, string Voltar);
+    DateOnly DataPreco, bool SoConsulta, string Voltar, DateOnly Hoje);
 
 /// <summary>Um alimento no formulário da dieta: o campo do endereço (<c>p{id}</c>) e a parte digitada.</summary>
 public sealed record AlimentoDaDietaDto(IngredienteComPreco Alimento, string Campo, string? Parte);

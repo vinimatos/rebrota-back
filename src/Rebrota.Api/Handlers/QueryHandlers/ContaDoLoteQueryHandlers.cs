@@ -104,9 +104,9 @@ public sealed class CompraQueryHandler(ContextoDaFazenda contexto, ContasDosLote
         var ajudaPeso = Frases.Preencher(t.CampoPesoAjuda, ("kg", Numeros.UmaCasa(regra.KgPorArroba)));
         var categorias = Categorias.Select(c => new CategoriaDaCompraDto(c.Banco(), c.Nome())).ToList();
         CompraDto Resposta(IReadOnlyList<string> faltam, IReadOnlyDictionary<string, string> erros, bool semGanho, RespostaDaCompraDto? resposta) =>
-            new(categorias, categoria.Banco(), regra.KgPorArroba, campos, ajudaGanho, ajudaCusto, ajudaArroba, ajudaPeso, enviado, faltam,
+            new(categorias, categoria.Banco(), regra.KgPorArroba, campos, ajudaGanho, ajudaCusto, ajudaArroba, arrobaHoje?.Preco, ajudaPeso, enviado, faltam,
                 faltam.Count == 0 ? null : Frases.Preencher(t.CalcFalta, ("campos", string.Join(", ", faltam.Select(f => f.ToLowerInvariant())))),
-                erros, semGanho, resposta, enviado ? LinkCadastrar(fazenda.Id, categoria, q, venda, recria) : null, hoje);
+                erros, semGanho, resposta, enviado ? LinkCadastrar(fazenda.Id, categoria, q, venda, recria) : null, hoje, contexto.Fazenda.Nome, contexto.SoLeitura, contexto.EmNomeDe);
         if (!enviado) return BaseResult<CompraDto>.CreateSuccess(Resposta([], new Dictionary<string, string>(), false, null), t.CalcTitulo);
 
         IReadOnlyList<string> faltam = [.. new[] { (q.Animais, t.CalcAnimais), (q.Preco, t.CalcPreco), (q.Peso, t.CalcPeso), (q.Ganho, t.CampoGanho) }

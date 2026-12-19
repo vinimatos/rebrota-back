@@ -11,4 +11,4 @@ public sealed record PlanoNaEscolhaDto(Guid Id, string Nome);
 /// normal e seco (o que acaba antes em todos, dito uma vez só em <see cref="CenariosAviso"/>).
 /// </summary>
 public sealed record CompararDto(string Lote, string? SemConta, IReadOnlyList<PlanoNaEscolhaDto> Planos, Guid? Plano, ComparacaoDto? Comparacao,
-    string CenariosTitulo, string CenariosIntro, IReadOnlyList<string> Cenarios, string? CenariosAviso);
+    string CenariosTitulo, string CenariosIntro, IReadOnlyList<string> Cenarios, string? CenariosAviso, bool SoLeitura, string? EmNomeDe);

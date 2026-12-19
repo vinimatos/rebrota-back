@@ -126,6 +126,7 @@ public sealed class CreditoApiTestes(ApiDeTeste api)
         Assert.Equal(HttpStatusCode.NotFound, (await estranho.PostAsJsonAsync($"{rotaCar}/aceitar", new { fazendaId = c.Fazenda })).StatusCode);
         var relatorio = (await CorpoAsync(await cliente.GetAsync(rotaCar))).GetProperty("data");
         Assert.Equal(c.Fazenda, relatorio.GetProperty("fazendaId").GetGuid());
+        Assert.Equal("Pessoa de teste", relatorio.GetProperty("enviadoPorNome").GetString());
         var outra = await CorpoAsync(await cliente.PostAsJsonAsync($"{rotaCar}/aceitar", new { fazendaId = Guid.NewGuid() }));
         Assert.True(outra.GetProperty("campos").TryGetProperty("fazendaId", out _), outra.ToString());
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync($"{rotaCar}/aceitar", new { fazendaId = c.Fazenda })).StatusCode);
@@ -136,6 +137,7 @@ public sealed class CreditoApiTestes(ApiDeTeste api)
         var rotaDados = $"/api/v1/notificacoes/dados/{Texto(pedido)}";
         var aberto = (await CorpoAsync(await cliente.GetAsync(rotaDados))).GetProperty("data");
         Assert.Contains(aberto.GetProperty("partes").EnumerateArray(), p => !p.GetProperty("marcada").GetBoolean());
+        Assert.Equal(c.Hoje.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), aberto.GetProperty("pedidoEm").GetString());
         var semPartes = await CorpoAsync(await cliente.PostAsJsonAsync($"{rotaDados}/aceitar", new { fazendaId = c.Fazenda, partes = Array.Empty<string>() }));
         Assert.True(semPartes.GetProperty("campos").TryGetProperty("partes", out _), semPartes.ToString());
         var partes = aberto.GetProperty("partes").EnumerateArray().Where(p => p.GetProperty("marcada").GetBoolean())

@@ -71,17 +71,17 @@ public sealed class ProtocoloQueryHandler(ContextoDaFazenda contexto, Repositori
         var soLeitura = contexto.SoLeitura;
         if (q.Protocolo is not { } numero)
             return BaseResult<ProtocoloFormDto>.CreateSuccess(new(frases.Protocolo.Novo, null, null, FaseProtocolo.Recria, [], [], LinhasNoFormulario, null,
-                null, [], false, soLeitura, [], fases, voltar), frases.Protocolo.Novo);
+                null, [], false, soLeitura, [], fases, voltar, relogio.Hoje), frases.Protocolo.Novo);
         if (await protocolos.ObterAsync(id, numero, cancelamento) is not var (p, rastro))
             return BaseResult<ProtocoloFormDto>.NaoEncontrado("Protocolo não encontrado.");
-        var (hoje, usados) = await protocolos.UsoAsync(id, cancelamento);
+        var (lotesHoje, usados) = await protocolos.UsoAsync(id, cancelamento);
         var historico = await alteracoes.ListarAsync(id, [RegistroAlterado.Protocolo], numero, cancelamento: cancelamento);
         static string Pct(decimal v) => v.ToString("0.0#", Numeros.PtBr);
         var titulo = soLeitura ? p.Nome : "Corrigir protocolo";
         return BaseResult<ProtocoloFormDto>.CreateSuccess(new(titulo, p.Id, p.Nome, p.Fase, [.. p.Semanas.Select(s => (string?)Pct(s.PctMin))],
             [.. p.Semanas.Select(s => s.PctMax == s.PctMin ? null : (string?)Pct(s.PctMax))],
             Math.Max(LinhasNoFormulario, Math.Min(ServicoProtocolo.MaximoDeSemanas, p.Semanas.Count + 1)), rastro.Versao, rastro,
-            hoje.GetValueOrDefault(numero) ?? [], usados.Contains(numero), soLeitura, HistoricoDeAlteracoes.Montar(historico, false, relogio.Fuso, relogio.Hoje),
-            fases, voltar), titulo);
+            lotesHoje.GetValueOrDefault(numero) ?? [], usados.Contains(numero), soLeitura, HistoricoDeAlteracoes.Montar(historico, false, relogio.Fuso, relogio.Hoje),
+            fases, voltar, relogio.Hoje), titulo);
     }
 }

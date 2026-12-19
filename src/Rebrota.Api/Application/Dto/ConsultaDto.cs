@@ -100,4 +100,4 @@ public sealed record ChuvaDoRetratoDto(int AnoInicio, int MesInicio, int AnoFim,
 /// </summary>
 public sealed record RetratoDaFazendaDto(string Autorizado, string AoVivo, bool PeloAdministrador, FazendaDoRetrato Fazenda, IReadOnlyList<ParteDoRetratoDto> Partes,
     IdentificacaoNoRetrato? Identificacao, ChuvaDoRetratoDto? Chuva, RebanhoDoRetratoDto? Rebanho, IReadOnlyList<PastoNoRetrato>? Pasto,
-    DinheiroNoRetrato? Dinheiro, FrasesDadosDaFazenda Textos, string Voltar);
+    DinheiroNoRetrato? Dinheiro, FrasesDadosDaFazenda Textos, string Voltar, DateOnly Hoje);

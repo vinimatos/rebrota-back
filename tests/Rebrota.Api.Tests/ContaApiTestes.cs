@@ -126,6 +126,10 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         Assert.Equal("https://front.exemplo.org", Assert.Single(doFront.Headers.GetValues("Access-Control-Allow-Origin")));
         Assert.Equal("true", Assert.Single(doFront.Headers.GetValues("Access-Control-Allow-Credentials")));
         Assert.False((await cliente.SendAsync(Licenca("https://outro.exemplo.org"))).Headers.Contains("Access-Control-Allow-Origin"));
+
+        // O nome do arquivo baixado fica visível para o front em outra origem
+        var resposta = await cliente.SendAsync(new HttpRequestMessage(HttpMethod.Get, "/saude") { Headers = { { "Origin", "https://front.exemplo.org" } } });
+        Assert.Contains("Content-Disposition", Assert.Single(resposta.Headers.GetValues("Access-Control-Expose-Headers")));
     }
 
     [FatoComApi]

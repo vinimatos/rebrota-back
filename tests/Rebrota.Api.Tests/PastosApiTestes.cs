@@ -88,6 +88,10 @@ public sealed class PastosApiTestes(ApiDeTeste api)
 
         var ok = await CorpoAsync(await cliente.PutAsJsonAsync(rota, new { nomes = new Dictionary<Guid, string> { [c.Pasto] = "Manga do açude" } }));
         Assert.Equal("Nome salvo.", ok.GetProperty("data").GetProperty("titulo").GetString());
+        Assert.Equal("sucesso", ok.GetProperty("data").GetProperty("tipo").GetString());
+        // Nada mudou: amarelo, como no monólito
+        var igual = await CorpoAsync(await cliente.PutAsJsonAsync(rota, new { nomes = new Dictionary<Guid, string> { [c.Pasto] = "Manga do açude" } }));
+        Assert.Equal("aviso", igual.GetProperty("data").GetProperty("tipo").GetString());
         var nomes = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("areas").EnumerateArray()
             .Select(a => a.GetProperty("nome").GetString()).ToList();
         Assert.Contains("Manga do açude", nomes);

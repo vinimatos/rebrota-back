@@ -80,7 +80,12 @@ public sealed class MovimentoEstoqueQueryHandler(ContextoDaFazenda contexto, Rep
         MovimentoEstoque? atual, DateOnly hoje, CancellationToken cancelamento)
     {
         if (tipo == TipoMovimento.Compra) return [];
-        var produtos = (await estoqueDaFazenda.SituacaoAsync(fazendaId, hoje, cancelamento)).Select(s => s.Produto).ToList();
+        return Produtos(await estoqueDaFazenda.SituacaoAsync(fazendaId, hoje, cancelamento), atual);
+    }
+
+    private static List<ProdutoRacao> Produtos(IEnumerable<SituacaoEstoque> situacao, MovimentoEstoque? atual)
+    {
+        var produtos = situacao.Select(s => s.Produto).ToList();
         if (atual is { } a && !produtos.Any(p => p.Chave == a.Produto.Chave)) produtos.Add(a.Produto);
         return produtos;
     }
@@ -93,7 +98,8 @@ public sealed class MovimentoEstoqueQueryHandler(ContextoDaFazenda contexto, Rep
         MovimentoEstoque? atual = null;
         if (q.Movimento is { } numero && (atual = await estoque.ObterAsync(id, q.Tipo, numero, cancelamento)) is null)
             return BaseResult<MovimentoEstoqueDto>.NaoEncontrado("Lançamento não encontrado.");
-        var produtos = await ProdutosAsync(estoqueDaFazenda, id, q.Tipo, atual, hoje, cancelamento);
+        var situacao = await estoqueDaFazenda.SituacaoAsync(id, hoje, cancelamento);
+        var produtos = q.Tipo == TipoMovimento.Compra ? [] : Produtos(situacao, atual);
         var soConsulta = contexto.SoLeitura || atual?.Rastro.Excluido == true;
         var titulo = (q.Tipo, atual is not null) switch
         {
@@ -103,12 +109,14 @@ public sealed class MovimentoEstoqueQueryHandler(ContextoDaFazenda contexto, Rep
             (_, true) when soConsulta => $"{q.Tipo.Nome()} de {atual!.Produto.NomeNaTela}",
             _ => $"Corrigir {q.Tipo.Nome().ToLowerInvariant()}",
         };
-        var escolhas = produtos.Select(p => new ProdutoDoEstoqueDto(ProdutosDoEstoque.Valor(p), p.NomeNaTela, p.Tipo)).ToList();
+        // O que a conta diz de cada produto, ao lado da escolha (saída e contagem novas)
+        var saldos = atual is null ? situacao.DistinctBy(s => s.Produto.Chave).ToDictionary(s => s.Produto.Chave, s => s.SaldoKg) : [];
+        var escolhas = produtos.Select(p => new ProdutoDoEstoqueDto(ProdutosDoEstoque.Valor(p), p.NomeNaTela, p.Tipo,
+            saldos.TryGetValue(p.Chave, out var saldo) ? saldo : null)).ToList();
         var tipos = q.Tipo == TipoMovimento.Compra ? Enum.GetValues<TipoSuplemento>().Select(x => new TipoProdutoDto(x, x.Nome())).ToList() : [];
         // Na compra, o "Outro" pede o nome: os que a fazenda já tem no estoque e os mais comuns, para tocar em vez de digitar
         IReadOnlyList<string> insumos = q.Tipo == TipoMovimento.Compra
-            ? Insumos.Sugestoes((await estoqueDaFazenda.SituacaoAsync(id, hoje, cancelamento))
-                .Where(s => s.Produto.Tipo == TipoSuplemento.Outro).Select(s => s.Produto.Nome))
+            ? Insumos.Sugestoes(situacao.Where(s => s.Produto.Tipo == TipoSuplemento.Outro).Select(s => s.Produto.Nome))
             : [];
         var motivos = q.Tipo == TipoMovimento.Saida ? Enum.GetValues<MotivoSaida>().Select(x => new MotivoSaidaDto(x, x.Nome())).ToList() : [];
         if (atual is { } m)

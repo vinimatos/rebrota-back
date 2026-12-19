@@ -31,13 +31,17 @@ public sealed record ReproducaoDto(
     string? NascimentosExplica,
     bool ComDinheiro,
     string ComoFunciona,
-    DateOnly Hoje);
+    DateOnly Hoje,
+    string Fazenda,
+    bool SoLeitura,
+    string? EmNomeDe);
 
 /// <summary>Marcar a estação de monta (nova) ou corrigir as datas de uma (<see cref="Corrigindo"/>).</summary>
-public sealed record EstacaoDto(EstacaoMonta? Corrigindo, IReadOnlyList<EstacaoMonta> Estacoes, DateOnly Hoje);
+public sealed record EstacaoDto(EstacaoMonta? Corrigindo, IReadOnlyList<EstacaoMonta> Estacoes, DateOnly Hoje, string Fazenda, bool SoLeitura, string? EmNomeDe);
 
 /// <summary>
 /// Lançar o diagnóstico de prenhez: os lotes de vacas e novilhas, o escolhido (o único, quando só há um), quantas
 /// examinar (o lote todo) e as estações (o exame vale para a última que começou até o dia dele).
 /// </summary>
-public sealed record DiagnosticoDto(IReadOnlyList<LoteDeMatrizes> Lotes, Guid? Lote, string? Examinadas, IReadOnlyList<EstacaoMonta> Estacoes, DateOnly Hoje);
+public sealed record DiagnosticoDto(IReadOnlyList<LoteDeMatrizes> Lotes, Guid? Lote, string? Examinadas, IReadOnlyList<EstacaoMonta> Estacoes, DateOnly Hoje,
+    string Fazenda, bool SoLeitura, string? EmNomeDe);

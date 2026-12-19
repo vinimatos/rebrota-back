@@ -81,7 +81,7 @@ public sealed class CustosFixosQueryHandler(ContextoDaFazenda contexto, Reposito
         return BaseResult<CustosFixosDto>.CreateSuccess(new(contexto.SoLeitura, TiposDeCusto, categoria?.Banco(), situacao,
             categoria is not null || situacao is not null, filtrados.Count, pagina, totalPaginas,
             [.. filtrados.Skip((pagina - 1) * PorPagina).Take(PorPagina).Select(c => Custo(id, c, mesAtual))],
-            HistoricoDeAlteracoes.Montar(lista30, true, relogio.Fuso, hoje)));
+            HistoricoDeAlteracoes.Montar(lista30, true, relogio.Fuso, hoje), hoje));
     }
 }
 
@@ -297,7 +297,7 @@ public sealed class RelatorioFinanceiroQueryHandlers(ContextoDaFazenda contexto,
         var rota = $"/api/v1/fazendas/{contexto.Id}/custos/relatorio";
         return BaseResult<RelatorioFinanceiroDto>.CreateSuccess(new(anos, r.Ano,
             [.. r.Meses.Select(m => new MesDoRelatorioFinanceiroDto(Datas.Maiuscula(Datas.NomeDoMes(m.Mes)), m, m.Total))], r.Fixos, r.Despesas, r.Racao,
-            r.Deslocamento, r.Km, r.Total, r.PorTipo, r.PorLote, $"{rota}/planilha?ano={r.Ano}", destaques, $"{rota}/pdf?ano={r.Ano}"));
+            r.Deslocamento, r.Km, r.Total, r.PorTipo, r.PorLote, $"{rota}/planilha?ano={r.Ano}", destaques, $"{rota}/pdf?ano={r.Ano}", relogio.Hoje));
     }
 
     /// <summary>O PDF com a marca do Rebrota; o nome do arquivo leva a fazenda e o ano ("gastos-fazenda-boa-vista-2026.pdf").</summary>

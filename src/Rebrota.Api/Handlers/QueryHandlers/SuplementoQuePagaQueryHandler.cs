@@ -82,7 +82,7 @@ public sealed class SuplementoQuePagaQueryHandler(ContextoDaFazenda contexto, Re
         SuplementoQuePagaDto Resposta(IReadOnlyList<string> faltam, IReadOnlyDictionary<string, string> erros, RespostaDoSuplementoDto? resposta) =>
             new(doLote?.Id, doLote?.Nome, campos, origem, ajudaConsumo, ajudaArroba, arrobaHoje is { } ah ? Numeros.UmaCasa(ah.Preco) : null, enviado, faltam,
                 faltam.Count == 0 ? null : Frases.Preencher(t.Falta, ("campos", string.Join(", ", faltam.Select(f => f.ToLowerInvariant())))), erros, resposta,
-                hoje);
+                hoje, contexto.Fazenda.Nome, contexto.SoLeitura, contexto.EmNomeDe);
         // Aberta sem nada preenchido: só o formulário, sem "falta"
         if (!enviado && (preco is null || peso is null))
             return BaseResult<SuplementoQuePagaDto>.CreateSuccess(Resposta([], new Dictionary<string, string>(), null), t.Titulo);

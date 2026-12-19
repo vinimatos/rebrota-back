@@ -68,7 +68,8 @@ public sealed class ConvitesDoSuporteCommandHandlers(RepositorioConvites convite
         var antes = await convites.RegraAsync(u.Id, cancellationToken);
         if (antes is not null && antes.Regra == regra && antes.Limite == numero)
         {
-            var igual = new AvisoDto("Nada mudou.", JaRegistrado: true);
+            // Na ficha do acesso, como as outras ações do suporte: "Nada mudou." em verde
+            var igual = new AvisoDto("Nada mudou.", JaRegistrado: true) { Tipo = TipoDoAviso.Sucesso };
             return BaseResult<AvisoDto>.CreateSuccess(igual, igual.Titulo);
         }
         await convites.GravarRegraAsync(u.Id, regra, numero, cancellationToken);

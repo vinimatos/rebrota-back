@@ -64,7 +64,7 @@ public sealed class RegistroSaudeQueryHandler(ContextoDaFazenda contexto, Reposi
         var doLote = lotes.FirstOrDefault(l => l.Id == request.Lote);
         var escolhido = doLote ?? (lotes.Count == 1 ? lotes[0] : null);
         var s = frases.SemSinal;
-        return BaseResult<RegistroSaudeDto>.CreateSuccess(new(relogio.Hoje, [.. lotes.Select(l => new LoteNaEscolhaDto(l.Id, l.Nome))],
+        return BaseResult<RegistroSaudeDto>.CreateSuccess(new(relogio.Hoje, [.. lotes.Select(l => new LoteDaSaudeDto(l.Id, l.Nome, l.Quantidade))],
             [.. Enum.GetValues<TipoSaude>().Select(t => new TipoSaudeDto(t, t.Nome(), t.RotuloProduto()))], escolhido?.Id, request.Tipo,
             string.IsNullOrWhiteSpace(request.Produto) ? null : request.Produto,
             doLote is not null ? $"/lote/{doLote.Id}#saude" : $"/fazenda/{contexto.Id}/saude",
