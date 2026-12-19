@@ -51,10 +51,14 @@ public sealed record LoteNaConta(LoteBebendo Lote, Guid? RepresaId, long? Estrut
 /// come), as represas, as fontes de água da manutenção e os lotes. O simulador (Entrega 5) muda uma cópia disto e
 /// refaz a mesma conta.
 /// </summary>
+/// <param name="DemandaKgSecoDia">Quanto o rebanho no pasto come por dia, pesado seco (a demanda da lotação): para os dias da
+/// comida guardada que nenhum lote come ainda. Zero: sem lote com peso.</param>
+/// <param name="MateriaSeca">A matéria seca (% do peso natural) por código do catálogo dos alimentos, como na lotação.</param>
 public sealed record EntradasAutonomia(Guid FazendaId, DateOnly Hoje,
     IReadOnlyList<CompraRacao> Compras, IReadOnlyList<ContagemRacao> Contagens, IReadOnlyList<ConsumoRacao> Consumos, IReadOnlyList<SaidaRacao> Saidas,
     IReadOnlyList<RepresaParaConta> Represas, IReadOnlyList<Estrutura> Estruturas, IReadOnlyList<LoteNaConta> Lotes,
-    IReadOnlyList<ReservaNoCampo>? Reservas = null, IReadOnlyDictionary<long, double>? EntradaLitrosDia = null);
+    IReadOnlyList<ReservaNoCampo>? Reservas = null, IReadOnlyDictionary<long, double>? EntradaLitrosDia = null,
+    decimal DemandaKgSecoDia = 0, IReadOnlyDictionary<string, decimal>? MateriaSeca = null);
 
 public static class ContaDaAutonomia
 {
@@ -66,9 +70,9 @@ public static class ContaDaAutonomia
     {
         var situacaoEstoque = estoque.Calcular(e.Compras, e.Contagens, e.Consumos, e.Hoje, e.Saidas);
         var (represas, fontes, reservaDe) = AguaComReserva.Agua(regra, e, agua);
-        var comVolume = e.Consumos.Where(c => c.Ate is null && c.Desde <= e.Hoje && ServicoAutonomia.EhVolume(c.Produto.Tipo))
-            .Select(c => c.LoteId).ToHashSet();
-        var semComida = e.Lotes.Where(l => !comVolume.Contains(l.Lote.Id)).Select(l => l.Lote.Nome).ToList();
+        // O lote que come algo lançado (comida de volume ou suplemento, como o proteinado no pasto) já disse o que come
+        var comComida = e.Consumos.Where(c => c.Ate is null && c.Desde <= e.Hoje).Select(c => c.LoteId).ToHashSet();
+        var semComida = e.Lotes.Where(l => !comComida.Contains(l.Lote.Id)).Select(l => l.Lote.Nome).ToList();
         var represasAtivas = e.Represas.Select(r => r.Id).ToHashSet();
         var fontesAtivas = fontes.Select(f => f.Estrutura.Id).ToHashSet();
         var semAgua = e.Lotes.Where(l => !l.Fontes.Any(f => (f.Represa is { } r && represasAtivas.Contains(r)) || (f.Estrutura is { } s && fontesAtivas.Contains(s))))
@@ -77,9 +81,10 @@ public static class ContaDaAutonomia
         var hojeM3 = agua.ConsumoM3Dia(todos);
         double Fator(int dias) => hojeM3 <= 0 ? 1 : agua.ConsumoM3Dia(todos, e.Hoje.AddDays(dias)) / hojeM3;
         var conta = regra.Calcular(e.FazendaId, situacaoEstoque, represas, fontes, semComida, semAgua, Fator,
-            (lotes, dia) => agua.ConsumoM3Dia(lotes, dia) * 1000, e.Hoje, reservaDe);
-        // A palma e a capineira que ainda estão no campo entram na conta junto com o estoque: a linha diz quanto é do campo
+            (lotes, dia) => agua.ConsumoM3Dia(lotes, dia) * 1000, e.Hoje, reservaDe, FaltaEstoque(regra, e, situacaoEstoque));
         var noCampo = (e.Reservas ?? []).GroupBy(r => r.Produto.Chave).ToDictionary(g => g.Key, g => g.Sum(r => r.RestaKg));
+        conta = conta with { Guardadas = Guardadas(e, situacaoEstoque, noCampo) };
+        // A palma e a capineira que ainda estão no campo entram na conta junto com o estoque: a linha diz quanto é do campo
         if (noCampo.Count == 0) return conta;
         FonteDaFazenda Anotar(FonteDaFazenda f) =>
             f.Tipo == TipoFonte.Comida && noCampo.FirstOrDefault(n => string.Equals(new ProdutoRacao(n.Key.Item1, null).NomeNaTela, f.Nome,
@@ -92,6 +97,39 @@ public static class ContaDaAutonomia
             Comida = conta.Comida is { } c ? Anotar(c) : null,
         };
     }
+
+    /// <summary>
+    /// O que os lotes comem hoje e o estoque não tem (nem compra, nem contagem, ou com outro nome): sem isso a conta não
+    /// desconta nada e a comida fica de fora. Um item por produto, com os lotes que comem.
+    /// </summary>
+    private static List<string> FaltaEstoque(ServicoAutonomia regra, EntradasAutonomia e, IReadOnlyList<SituacaoEstoque> estoque)
+    {
+        var noEstoque = estoque.Select(s => s.Produto).ToList();
+        var chaves = noEstoque.Select(p => p.Chave).ToHashSet();
+        var nomes = e.Lotes.GroupBy(l => l.Lote.Id).ToDictionary(g => g.Key, g => g.First().Lote.Nome);
+        return [.. e.Consumos
+            .Where(c => c.LoteId is { } lote && nomes.ContainsKey(lote) && c.Ate is null && c.Desde <= e.Hoje && !chaves.Contains(c.Produto.Chave))
+            .GroupBy(c => c.Produto.Chave)
+            .Select(g => regra.FaltaEstoque(g.First().Produto, [.. g.Select(c => nomes[c.LoteId!.Value]).Distinct()],
+                ServicoEstoque.Parecidos(g.First().Produto, noEstoque)))];
+    }
+
+    /// <summary>
+    /// A comida de volume com saldo que nenhum lote come hoje (o silo fechado para o pico da seca), com os dias que daria
+    /// ao rebanho no pasto se ele comesse só ela: kg × matéria seca ÷ o que o rebanho come seco por dia, a conta da lotação.
+    /// </summary>
+    private static List<ComidaGuardada> Guardadas(EntradasAutonomia e, IReadOnlyList<SituacaoEstoque> estoque,
+        IReadOnlyDictionary<(TipoSuplemento, string), decimal> noCampo) =>
+        [.. estoque.Where(s => ServicoAutonomia.EhVolume(s.Produto.Tipo) && s.ConsumoKgDia <= 0 && s.SaldoKg > 0)
+            .Select(s =>
+            {
+                var ms = ServicoAjusteLotacao.CodigoDaMateriaSeca(s.Produto.Tipo) is { } codigo && e.MateriaSeca?.GetValueOrDefault(codigo) is > 0 and var pct
+                    ? pct : (decimal?)null;
+                var dias = ms is { } m && e.DemandaKgSecoDia > 0 ? ServicoAjusteLotacao.DiasAMais(s.SaldoKg, m, e.DemandaKgSecoDia) : 0;
+                return new ComidaGuardada(s.Produto.NomeNaTela, s.SaldoKg, dias > 0 ? dias : null,
+                    Math.Min(s.SaldoKg, noCampo.GetValueOrDefault(s.Produto.Chave)), ms is not null && e.DemandaKgSecoDia <= 0, s.Produto.Tipo);
+            })
+            .OrderByDescending(g => g.Kg)];
 }
 
 public static class AguaComReserva

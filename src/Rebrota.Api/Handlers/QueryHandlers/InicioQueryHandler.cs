@@ -90,6 +90,7 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
         IReadOnlyList<Vedacao> vedadas = [];
         (string Comida, string Agua, string? Primeiro)? frasesAutonomia = null;
         FonteDaFazenda? comidaDaConta = null;
+        AutonomiaDaFazenda? contaDaAutonomia = null;
         IReadOnlyList<ContaNaTela>? contasDoGado = null;
         string? chanceDeFaltar = null;
         TesteDeSeca? secaDeUmAno = null;
@@ -146,6 +147,7 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
                 var conta = autonomia.Calcular(entradas);
                 frasesAutonomia = regraAutonomia.FrasesDoCartao(conta, hoje);
                 comidaDaConta = conta.Comida;
+                contaDaAutonomia = conta;
                 var chuvaDesde2018 = await chuva.ChuvaAsync(id, new DateOnly(2018, 1, 1), hoje, cancelamento);
                 var chances = ServicoChanceDeFaltar.Calcular(conta, chuvaDesde2018, hoje);
                 chanceDeFaltar = chances.MinBy(c => c.Acaba) is { } primeira ? chance.Frase(primeira, hoje) : null;
@@ -243,7 +245,7 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
         {
             var calendario = await calendarioDaFazenda.MontarAsync(id, hoje, cancelamento, lotesAtivos, vedadas);
             planejamento = new(frasesAutonomia?.Comida, calendario.Etapas.FirstOrDefault(e => e.Agora)?.Titulo,
-                temDadoDeChuva ? resumoChuva.Mes : null, podeSimular, comidaDaConta);
+                temDadoDeChuva ? resumoChuva.Mes : null, podeSimular, comidaDaConta, contaDaAutonomia);
         }
         var entradasPainel = new EntradasPainel(hoje, pastagens, agua, entradasRebanho, financeiro, planejamento, pontos);
         var grupos = regraPainel.Montar(entradasPainel);

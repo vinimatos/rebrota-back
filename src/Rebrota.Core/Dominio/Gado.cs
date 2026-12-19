@@ -31,8 +31,11 @@ public sealed class Lote
 
 public enum MotivoEncerramento { Vendido, Abatido, Morreram, Transferido, Engano }
 
-/// <summary>Uma edição do lote (nome, categoria ou quantidade), como foi registrada.</summary>
-public sealed record AlteracaoLote(DateOnly Data, string Campo, string Antes, string Depois);
+/// <summary>
+/// Uma edição do lote (nome, categoria ou quantidade), como foi registrada. <see cref="Correcao"/>: o número de animais
+/// estava errado (ninguém entrou nem saiu).
+/// </summary>
+public sealed record AlteracaoLote(DateOnly Data, string Campo, string Antes, string Depois, bool Correcao = false);
 
 /// <summary>Onde o lote esteve, de <see cref="Desde"/> até <see cref="Ate"/> (nulo = onde está agora).</summary>
 public sealed class LoteLocal

@@ -97,15 +97,31 @@ public sealed partial class ServicoPainelGerencial
     }
 
     /// <summary>
-    /// Até quando a comida guardada dá sem chuva, em dias. Sem rebanho ou sem o que o gado come e o estoque, falta
-    /// lançar (o convite leva à tela que diz o que falta).
+    /// Até quando a comida guardada dá sem chuva, em dias. Sem comida de volume, até quando o suplemento dá (gado no pasto
+    /// com proteinado ou ração), dizendo que o pasto fica fora; sem nada sendo comido, os dias da comida guardada se o
+    /// rebanho comer só ela; só com sal mineral, "só pasto". A comida guardada que nenhum lote come ainda vai no detalhe.
+    /// Sem rebanho ou sem nada lançado do que o gado come, falta lançar (o convite leva à tela que diz o que falta).
     /// </summary>
     private NumeroNoPainel AutonomiaNumero(EntradasPlanejamento p, EntradasRebanho? rebanho, DateOnly hoje)
     {
         if (rebanho is { Lotacao.Animais: 0 })
             return new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, null, Textos.CadastrarLote, DestinoPainel.NovoLote);
-        if (p.FonteComida is not { ComConta: true } comida)
-            return new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, null, Textos.InformarComida, DestinoPainel.Autonomia);
+        var conta = p.Conta;
+        var comida = p.FonteComida is { ComConta: true } volume ? volume
+            : conta?.Suplemento is { ComConta: true } suplemento ? suplemento
+            : null;
+        if (comida is null)
+            return conta?.DiasGuardada is { } diasGuardada
+                ? new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, diasGuardada == 1 ? Textos.UmDia : Preencher(Textos.VariosDias, ("n", diasGuardada)),
+                    Textos.VerPrevisao, DestinoPainel.Autonomia, Textos.AutonomiaGuardada)
+                : conta?.NoPastoCom is { } sal
+                    ? new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, Textos.SoPastoCurta, Textos.VerPrevisao, DestinoPainel.Autonomia,
+                        Preencher(Textos.AutonomiaSoPasto, ("nome", sal.Nome.ToLowerInvariant())))
+                    : new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, null, Textos.InformarComida, DestinoPainel.Autonomia);
+        // O que já acabou pela conta diz o que fazer: contar o que tem ou lançar a compra
+        var detalhe = ServicoAutonomia.JaAcabou(comida, hoje) ? Preencher(Textos.AutonomiaAcabou, ("nome", comida.Nome))
+            : comida.Tipo == TipoFonte.Complemento ? Preencher(Textos.AutonomiaSuplemento, ("nome", comida.Nome)) : Textos.AutonomiaDetalhe;
+        if (conta is not null && autonomia.GuardadaCurta(conta) is { } guardada) detalhe = $"{detalhe}. {guardada}";
         var valor = comida.NaoAcaba ? Textos.NaoAcabaCurta
             : comida.De is not { } de ? Textos.MaisDeUmAnoCurta
             : Math.Max(0, de.DayNumber - hoje.DayNumber) switch
@@ -114,7 +130,7 @@ public sealed partial class ServicoPainelGerencial
                 1 => Textos.UmDia,
                 var dias => Preencher(Textos.VariosDias, ("n", dias)),
             };
-        return new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, valor, Textos.VerPrevisao, DestinoPainel.Autonomia, Textos.AutonomiaDetalhe);
+        return new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, valor, Textos.VerPrevisao, DestinoPainel.Autonomia, detalhe);
     }
 
     /// <summary>A faixa de atenção: o ponto mais grave ("Dose atrasada: Garrotes") e quantos mais; pedido de ajuda não conta.</summary>

@@ -7,11 +7,12 @@ namespace Rebrota.Api.Application.Servicos;
 /// <summary>
 /// Lê do banco tudo o que a autonomia usa (EntradasAutonomia) e faz a conta num lugar só: a visão geral, a tela da
 /// autonomia e o simulador mostram sempre o mesmo número. A engorda do confinamento entra pelo trato (no estoque) e pelo
-/// curral (o lote bebe na fonte do curral, com os litros por cabeça do confinamento).
+/// curral (o lote bebe na fonte do curral, com os litros por cabeça do confinamento). A comida guardada que nenhum lote come
+/// ainda ganha os dias pela demanda da lotação (<see cref="LotacaoDaFazendaWeb.ParaAComidaGuardadaAsync"/>).
 /// </summary>
 public sealed class AutonomiaDaFazendaWeb(RepositorioEstoque estoque, EstoqueDaFazenda estoqueDaFazenda, RepositorioVendaEComida campo, RepositorioAreas areas,
     RepositorioAgua agua, RepositorioGado gado, RepositorioManutencao manutencao, ServicoGanho ganho, ServicoEstoque regraEstoque, ServicoRepresa regraAgua,
-    ServicoAutonomia regra, RepositorioCurrais currais, EngordasDaFazenda engordas)
+    ServicoAutonomia regra, RepositorioCurrais currais, EngordasDaFazenda engordas, LotacaoDaFazendaWeb lotacao)
 {
     public async Task<EntradasAutonomia> EntradasAsync(Guid fazendaId, DateOnly hoje, CancellationToken cancelamento)
     {
@@ -30,6 +31,7 @@ public sealed class AutonomiaDaFazendaWeb(RepositorioEstoque estoque, EstoqueDaF
         lotes = [.. lotes.Select(l => ServicoCurral.BebeNoCurral(l.Lote, l.RepresaId, l.EstruturaId, noCurral, numeros))];
         // As outras águas do lote (no curral, ele bebe só na do curral)
         IReadOnlyList<FonteDoLote>? Outras(LoteBebendo l) => l.LitrosCabecaDia is null ? outrasAguas.GetValueOrDefault(l.Id) : null;
+        var (demanda, materiaSeca) = await lotacao.ParaAComidaGuardadaAsync(fazendaId, cancelamento);
         return new(fazendaId, hoje,
             [.. await estoqueDaFazenda.ComprasEEntradasAsync(fazendaId, cancelamento), .. ServicoVendaEComida.RestoNoCampo(reservas, hoje)],
             await estoque.ContagensAsync(fazendaId, cancelamento),
@@ -40,7 +42,8 @@ public sealed class AutonomiaDaFazendaWeb(RepositorioEstoque estoque, EstoqueDaF
             {
                 GanhoKgDia = ganho.GanhoParaProjetar(pesagens.GetValueOrDefault(l.Lote.Id) ?? [], hoje)?.GanhoPorDia
             }, l.RepresaId, l.EstruturaId, reservasDeAgua.GetValueOrDefault(l.Lote.Id).Represa,
-                reservasDeAgua.GetValueOrDefault(l.Lote.Id).Estrutura, Outras(l.Lote)))], reservas);
+                reservasDeAgua.GetValueOrDefault(l.Lote.Id).Estrutura, Outras(l.Lote)))], reservas,
+            DemandaKgSecoDia: demanda, MateriaSeca: materiaSeca);
     }
 
     public AutonomiaDaFazenda Calcular(EntradasAutonomia entradas) => regra.Montar(entradas, regraEstoque, regraAgua);

@@ -5,7 +5,7 @@ namespace Rebrota.Core.Servicos;
 
 /// <summary>
 /// Estoque de ração, sem banco e sem tela. O estoque de hoje é conta: a última contagem do produtor (ou zero) mais
-/// as compras depois dela, menos o que os lotes comem pelo "O que ele come" (kg por animal × animais × dias) e as
+/// as compras depois dela, menos o que os lotes comem pelo "O que ele come" (kg por animal × os animais de cada dia × dias) e as
 /// saídas avulsas (perda, empréstimo). Compras, contagens e saídas excluídas não entram (o repositório já as deixa de fora).
 /// Por isso a tela diz "deve ter" e pede para contar de vez em quando. Até quando dá: o que sobra ÷ o consumo de hoje.
 /// </summary>
@@ -90,6 +90,50 @@ public sealed class ServicoEstoque(Frases frases)
     }
 
     /// <summary>
+    /// O "O que ele come" por animal dividido nos períodos em que o lote teve outro tamanho (venda de parte, morte, edição),
+    /// para o estoque descontar o que o lote comeu com os animais que tinha em cada dia, e não com os de hoje o tempo
+    /// todo. O último pedaço fica com os animais de hoje (<paramref name="animaisHoje"/>) e com o fim do registro: o
+    /// consumo de hoje não muda. As mudanças depois de <paramref name="hoje"/> não dividem nada.
+    /// A conta volta dos animais de hoje desfazendo cada mudança (quantos entraram ou saíram), então a morte lançada com um
+    /// dia de antes de outra mudança fica no lugar certo. A correção ("o número estava errado") não divide: ela vale desde
+    /// a última mudança de verdade lançada antes dela (ou desde o começo), porque o lote já tinha aquele número.
+    /// </summary>
+    /// <param name="mudancas">O histórico do lote na ordem em que foi lançado.</param>
+    public static IEnumerable<ConsumoRacao> PeloTamanhoDoLote(ConsumoRacao consumo, int animaisHoje, IReadOnlyList<MudancaDeTamanho> mudancas,
+        DateOnly hoje)
+    {
+        // Quantos entraram (+) ou saíram (−) e a partir de que dia. A correção vai para o dia mais recente das mudanças de
+        // verdade lançadas antes dela; sem nenhuma, vale desde o começo e não entra na conta
+        var diferencas = new List<(DateOnly Dia, int Animais)>();
+        DateOnly? ancora = null;
+        foreach (var m in mudancas.Where(m => m.Data <= hoje))
+        {
+            if (!m.Correcao)
+            {
+                diferencas.Add((m.Data, m.Depois - m.Antes));
+                ancora = ancora is { } a && a > m.Data ? a : m.Data;
+            }
+            else if (ancora is { } dia) diferencas.Add((dia, m.Depois - m.Antes));
+        }
+        var dias = diferencas.Where(d => d.Animais != 0).Select(d => d.Dia).Distinct().Order().ToList();
+        // Os animais a partir de um dia: os de hoje, desfeitas as mudanças dos dias seguintes
+        int TamanhoEm(DateOnly dia) => Math.Max(0, animaisHoje - diferencas.Where(d => d.Dia > dia).Sum(d => d.Animais));
+
+        var inicio = consumo.Desde;
+        var animais = TamanhoEm(inicio);
+        foreach (var dia in dias)
+        {
+            if (dia <= inicio) continue;
+            if (consumo.Ate is { } fim && dia >= fim) break;
+            var tamanho = TamanhoEm(dia);
+            if (tamanho == animais) continue;
+            yield return consumo with { Animais = animais, Desde = inicio, Ate = dia };
+            (inicio, animais) = (dia, tamanho);
+        }
+        yield return consumo with { Animais = animais, Desde = inicio };
+    }
+
+    /// <summary>
     /// O que os lotes comem hoje e não está no estoque: a conta do estoque junta pelo tipo e pelo nome, então o proteico
     /// comprado como "Boi Forte" e dado como "proteico-energético" sem nome não desconta nada. Fazenda sem nenhum produto
     /// no estoque não usa o estoque: não há o que avisar.
@@ -105,7 +149,7 @@ public sealed class ServicoEstoque(Frases frases)
     }
 
     /// <summary>Os do mesmo tipo (outro nome) e, depois, os de outro tipo com o nome parecido ("Proteico" e "proteico-energético").</summary>
-    private static List<ProdutoRacao> Parecidos(ProdutoRacao produto, IEnumerable<ProdutoRacao> noEstoque)
+    internal static List<ProdutoRacao> Parecidos(ProdutoRacao produto, IEnumerable<ProdutoRacao> noEstoque)
     {
         var nome = SemAcento(produto.NomeNaTela);
         return [.. noEstoque.Where(p => p.Tipo == produto.Tipo)

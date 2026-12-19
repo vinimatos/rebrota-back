@@ -24,10 +24,24 @@ public sealed class EstoqueDaFazenda(RepositorioEstoque estoque, RepositorioVend
         return new(situacao, ServicoEstoque.SemEstoque(consumos, [.. situacao.Select(s => s.Produto)], hoje));
     }
 
+    /// <summary>
+    /// A situação de cada produto com o que resta das reservas no campo (palma e capineira não cortadas) somado ao estoque,
+    /// como na conta da seca: a lotação usa esta, para as duas telas contarem a mesma comida.
+    /// </summary>
+    public async Task<(IReadOnlyList<SituacaoEstoque> Situacao, IReadOnlyList<ReservaNoCampo> NoCampo)> SituacaoComCampoAsync(Guid fazendaId, DateOnly hoje,
+        CancellationToken cancelamento)
+    {
+        var (consumos, saidas) = await ConsumosESaidasAsync(fazendaId, hoje, cancelamento);
+        var noCampo = await campo.ReservasAsync(fazendaId, cancelamento);
+        var situacao = regra.Calcular([.. await ComprasEEntradasAsync(fazendaId, cancelamento), .. ServicoVendaEComida.RestoNoCampo(noCampo, hoje)],
+            await estoque.ContagensAsync(fazendaId, cancelamento), consumos, hoje, saidas);
+        return (situacao, noCampo);
+    }
+
     /// <summary>O que os lotes comem e as saídas avulsas, com a comida das engordas (o que já comeram e o que comem por dia).</summary>
     public async Task<(IReadOnlyList<ConsumoRacao> Consumos, IReadOnlyList<SaidaRacao> Saidas)> ConsumosESaidasAsync(Guid fazendaId, DateOnly hoje,
         CancellationToken cancelamento) =>
-        (await engordas.LerAsync(fazendaId, cancelamento)).NoEstoque(await estoque.ConsumosAsync(fazendaId, cancelamento),
+        (await engordas.LerAsync(fazendaId, cancelamento)).NoEstoque(await estoque.ConsumosAsync(fazendaId, hoje, cancelamento),
             await estoque.SaidasAsync(fazendaId, cancelamento), hoje);
 
     /// <summary>As compras e, junto, os cortes das reservas no campo (entradas sem custo).</summary>

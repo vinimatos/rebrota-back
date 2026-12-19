@@ -233,9 +233,10 @@ public sealed class EditarLoteQueryHandler(ItensDaFazenda itens, RepositorioGado
     public async Task<BaseResult<EditarLoteDto>> Handle(EditarLoteQuery request, CancellationToken cancelamento)
     {
         if (await itens.LoteAsync(request.LoteId, cancelamento) is not { } lote) return BaseResult<EditarLoteDto>.NaoEncontrado("Lote não encontrado.");
-        var chegou = (await gado.LocaisAsync(lote.Id, cancelamento)).FirstOrDefault(l => l.Aberto)?.Desde;
+        var locais = await gado.LocaisAsync(lote.Id, cancelamento);
+        var chegou = locais.FirstOrDefault(l => l.Aberto)?.Desde;
         return BaseResult<EditarLoteDto>.CreateSuccess(new(lote.Nome, lote.Categoria.Banco(), lote.Quantidade, lote.Finalidade.Banco(),
-            lote.Categoria.PodeDarLeite(), relogio.Hoje, chegou), lote.Nome);
+            lote.Categoria.PodeDarLeite(), relogio.Hoje, chegou, ServicoGado.QuantidadeMudaDesde(locais)), lote.Nome);
     }
 }
 

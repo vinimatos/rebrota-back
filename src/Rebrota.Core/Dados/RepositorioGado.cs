@@ -316,13 +316,17 @@ public sealed class RepositorioGado(FabricaConexao fabrica)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
         return [.. await conexao.QueryAsync<AlteracaoLote>(
-            "SELECT data, campo, antes, depois FROM lote_alteracao WHERE lote_id = @loteId ORDER BY data, id", new { loteId })];
+            "SELECT data, campo, antes, depois, correcao FROM lote_alteracao WHERE lote_id = @loteId ORDER BY data, id", new { loteId })];
     }
 
-    /// <summary>Grava a edição do lote e o registro de cada campo que mudou, numa transação.</summary>
+    /// <summary>
+    /// Grava a edição do lote e o registro de cada campo que mudou, numa transação. A quantidade pode ir com o próprio dia
+    /// (<paramref name="quantidadeMudouEm"/>: o gado entrou ou saiu antes de hoje) ou como correção
+    /// (<paramref name="corrigiuQuantidade"/>: o número estava errado, o lote não mudou de tamanho).
+    /// </summary>
     public async Task EditarAsync(Guid loteId, string nome, CategoriaLote categoria, int quantidade,
         IReadOnlyList<(string Campo, string Antes, string Depois)> alteracoes, DateOnly data, Guid usuarioId, FinalidadeLote? finalidade = null,
-        CancellationToken cancelamento = default)
+        DateOnly? quantidadeMudouEm = null, bool corrigiuQuantidade = false, CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
         await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
@@ -334,9 +338,14 @@ public sealed class RepositorioGado(FabricaConexao fabrica)
             """, new { loteId, nome = nome.Trim(), categoria = categoria.Banco(), quantidade, podeLeite = categoria.PodeDarLeite(),
                 finalidade = finalidade?.Ajustar(categoria).Banco() }, transacao);
         foreach (var (campo, antes, depois) in alteracoes)
+        {
+            var ehQuantidade = campo == "quantidade";
             await conexao.ExecuteAsync("""
-                INSERT INTO lote_alteracao (lote_id, campo, antes, depois, data, usuario_id) VALUES (@loteId, @campo, @antes, @depois, @data, @usuarioId)
-                """, new { loteId, campo, antes, depois, data, usuarioId }, transacao);
+                INSERT INTO lote_alteracao (lote_id, campo, antes, depois, data, usuario_id, correcao)
+                VALUES (@loteId, @campo, @antes, @depois, @data, @usuarioId, @correcao)
+                """, new { loteId, campo, antes, depois, data = ehQuantidade && !corrigiuQuantidade ? quantidadeMudouEm ?? data : data, usuarioId,
+                    correcao = ehQuantidade && corrigiuQuantidade }, transacao);
+        }
         await transacao.CommitAsync(cancelamento);
     }
 

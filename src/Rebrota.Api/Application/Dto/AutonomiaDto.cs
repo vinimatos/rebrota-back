@@ -4,8 +4,11 @@ using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Application.Dto;
 
-/// <summary>Uma fonte do balanço (comida, complemento ou água), com o rótulo do tipo e a faixa "até quando dá" em palavras.</summary>
-public sealed record FonteNaTelaDto(FonteDaFazenda Fonte, string Rotulo, string Faixa);
+/// <summary>
+/// Uma fonte do balanço (comida, complemento ou água), com o rótulo do tipo e a faixa "até quando dá" em palavras.
+/// <see cref="JaAcabou"/>: pela conta, já acabou (a faixa diz isso; a tela não põe "Dá" na frente).
+/// </summary>
+public sealed record FonteNaTelaDto(FonteDaFazenda Fonte, string Rotulo, string Faixa, bool JaAcabou = false);
 
 /// <summary>A fazenda contra uma seca longa (3 meses a 2 anos): se a comida e a água chegam ao fim dela, e o link para simular.</summary>
 public sealed record SecaLongaDto(int Dias, string Rotulo, string Lembra, DateOnly Ate, string AteTexto, Chegada Comida, string ComidaTexto,
@@ -24,12 +27,13 @@ public sealed record MemoriaDaAutonomiaDto(DateOnly Data, string Dia, string Com
 /// A tela Autonomia: a resposta (frases do cartão, a resposta curta da tela, um lado para a comida e outro para a água, e
 /// os complementos que acabam antes), o que falta lançar, as secas longas,
 /// "e se a chuva demorar", o balanço por fonte, "se uma fonte secar" e a memória da conta. <see cref="PodeSimular"/>: quem
-/// grava e vê dinheiro (o botão do simulador e o "ver o que falta lançar").
+/// grava e vê dinheiro (o botão do simulador e o "ver o que falta lançar"). <see cref="Guardadas"/>: a comida de volume
+/// que nenhum lote come ainda (o silo fechado), com os dias que daria ao rebanho no pasto, uma linha por produto.
 /// </summary>
 public sealed record AutonomiaDto(DateOnly Hoje, AutonomiaDoCartaoDto Frases, IReadOnlyList<LadoDaResposta> Resposta, IReadOnlyList<FonteNaTelaDto> ComplementosAntes, IReadOnlyList<string> Falta,
     IReadOnlyList<SecaLongaDto> SecasLongas, IReadOnlyList<string> Chance, IReadOnlyList<FonteNaTelaDto> Fontes, string ResumoDoBalanco,
     IReadOnlyList<SeSecarDto> SeSecar, string? ResumoSeSecar, IReadOnlyList<MemoriaDaAutonomiaDto> Memoria, string? ResumoDaMemoria,
-    bool PodeSimular, bool SoLeitura, string? EmNomeDe);
+    bool PodeSimular, bool SoLeitura, string? EmNomeDe, IReadOnlyList<string> Guardadas);
 
 /// <summary>Um lote que pode sair primeiro (os com descarte marcado na frente); o link vai à ficha do lote (nulo só lendo).</summary>
 public sealed record SobraNaTelaDto(Guid LoteId, string Texto, string? Link);

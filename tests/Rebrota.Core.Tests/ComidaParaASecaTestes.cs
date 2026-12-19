@@ -145,6 +145,96 @@ public class ComidaParaASecaTestes
     }
 
     [Fact]
+    public void Montar_SoComSuplemento_ComidaLancadaEOQueFaltaEMedirOCapim()
+    {
+        var hoje = new DateOnly(2026, 12, 18);
+        var alvo = new AlvoDaSeca(new(2027, 1, 31), 1, 2018);
+        var lotacao = new AjusteDeLotacao { DemandaKgDia = 100m, Cabecas = 21 };
+        var proteico = new FonteDaFazenda(TipoFonte.Complemento, "Proteico-energético", OrigemDado.Estimativa, null, null,
+            new(2027, 1, 25), new(2027, 1, 27), false, null, null, "");
+        var conta = new AutonomiaDaFazenda(null, Fonte(TipoFonte.Agua, new(2027, 4, 3)), [proteico], [], [], proteico);
+        const string fraseSuplemento = "O suplemento (Proteico-energético) dá de 38 a 40 dias.";
+        var cartao = Servico.Montar(Fazenda, hoje, alvo, lotacao,
+            new RespostaLotacao("Até 31 de janeiro de 2027, a comida dá para 0 a 0 dos 21 animais.", Selo.Critico, "Falta comida"),
+            conta, (fraseSuplemento, "A água dá muito.", null), null, null, chuvaPegou: false);
+
+        // Não pede comida guardada: o suplemento já está lançado, falta medir o capim
+        Assert.Equal(Frases.Padrao.ComidaParaASeca.SemContaSuplemento, cartao.Frase);
+        Assert.Equal(new LinhaDaSeca("Medir o capim", $"/fazenda/{Fazenda}/lotacao?ate=2027-01-31#capim"), cartao.Acao);
+        Assert.Contains(cartao.AVista, l => l.Texto == fraseSuplemento);
+        Assert.Equal([EstadoDaParte.Pendente, EstadoDaParte.Ok, EstadoDaParte.Ok], cartao.Partes.Select(p => p.Estado));
+        Assert.Equal("suplemento lançado", cartao.Partes[1].Texto);
+
+        // Sem a data da chuva: a frase é a do suplemento, sem o botão de lançar comida
+        var semAlvo = Servico.Montar(Fazenda, hoje, null, null, null, conta with { Agua = null }, (fraseSuplemento, "Água: falta dizer.", null),
+            null, null, chuvaPegou: false);
+        Assert.Equal(fraseSuplemento, semAlvo.Frase);
+        Assert.Null(semAlvo.Acao);
+    }
+
+    [Fact]
+    public void Montar_SoPastoComSal_PedeMedirOCapim_ESemAlvoDizSoPasto()
+    {
+        var hoje = new DateOnly(2026, 12, 18);
+        var alvo = new AlvoDaSeca(new(2027, 1, 31), 1, 2018);
+        var lotacao = new AjusteDeLotacao { DemandaKgDia = 100m, Cabecas = 21 };
+        var sal = new FonteDaFazenda(TipoFonte.Complemento, "Sal mineral", OrigemDado.Estimativa, null, null,
+            new(2027, 4, 1), new(2027, 4, 3), false, null, null, "");
+        var conta = new AutonomiaDaFazenda(null, Fonte(TipoFonte.Agua, new(2027, 4, 3)), [sal], [], [], NoPastoCom: sal);
+        var cartao = Servico.Montar(Fazenda, hoje, alvo, lotacao,
+            new RespostaLotacao("Até 31 de janeiro de 2027, a comida dá para 0 a 0 dos 21 animais.", Selo.Critico, "Falta comida"),
+            conta, ("O gado está só no pasto com sal mineral.", "A água dá muito.", null), null, null, chuvaPegou: false);
+
+        // O sal não é comida guardada: não pede "lançar comida", pede medir o capim
+        Assert.Equal("O gado está só no pasto com sal mineral. Para a conta até a chuva, falta medir o capim dos pastos.", cartao.Frase);
+        Assert.Equal(new LinhaDaSeca("Medir o capim", $"/fazenda/{Fazenda}/lotacao?ate=2027-01-31#capim"), cartao.Acao);
+        Assert.Equal(("Comida do gado", EstadoDaParte.Pendente, "só pasto"), (cartao.Partes[1].Nome, cartao.Partes[1].Estado, cartao.Partes[1].Texto));
+
+        // Sem a data da chuva, o botão também é o de medir o capim
+        var semAlvo = Servico.Montar(Fazenda, hoje, null, null, null, conta, ("O gado está só no pasto com sal mineral.", "A água dá muito.", null),
+            null, null, chuvaPegou: false);
+        Assert.Equal("O gado está só no pasto com sal mineral.", semAlvo.Frase);
+        Assert.Equal("Medir o capim", semAlvo.Acao!.Texto);
+    }
+
+    [Fact]
+    public void Montar_ComidaGuardadaQueNenhumLoteCome_ContaComoLancada()
+    {
+        var hoje = new DateOnly(2026, 12, 18);
+        var conta = new AutonomiaDaFazenda(null, Fonte(TipoFonte.Agua, new(2027, 4, 3)), [], [], [],
+            Guardadas: [new ComidaGuardada("Silagem", 30000, 62)]);
+        const string frase = "A comida guardada daria cerca de 62 dias ao rebanho no pasto. Nenhum lote come ainda.";
+        var cartao = Servico.Montar(Fazenda, hoje, null, null, null, conta, (frase, "A água dá muito.", null), null, null, chuvaPegou: false);
+
+        // Não pede para lançar a comida que já está no estoque (sem a conta da lotação, a primeira parte é a comida)
+        Assert.Equal(frase, cartao.Frase);
+        Assert.Null(cartao.Acao);
+        Assert.Equal((EstadoDaParte.Ok, "lançada"), (cartao.Partes[0].Estado, cartao.Partes[0].Texto));
+    }
+
+    [Fact]
+    public void Montar_ComidaQueAcabouPelaConta_PedeParaConferirOEstoque()
+    {
+        var hoje = new DateOnly(2026, 12, 18);
+        var acabou = new FonteDaFazenda(TipoFonte.Complemento, "Proteico-energético", OrigemDado.Estimativa, "0 kg", null, hoje, hoje, false, null, null, "");
+        var conta = new AutonomiaDaFazenda(null, Fonte(TipoFonte.Agua, new(2027, 4, 3)), [acabou], [], [], acabou);
+        const string frase = "Pela conta, o suplemento (Proteico-energético) já acabou: conte o que tem ou lance a compra.";
+        var estoque = new LinhaDaSeca("Conferir o estoque", $"/fazenda/{Fazenda}/estoque");
+
+        // Sem a data da chuva: a frase do que acabou e o botão de conferir o estoque (não "lançar comida")
+        var semAlvo = Servico.Montar(Fazenda, hoje, null, null, null, conta, (frase, "A água dá muito.", null), null, null, chuvaPegou: false);
+        Assert.Equal((frase, estoque), (semAlvo.Frase, semAlvo.Acao));
+        Assert.Equal((EstadoDaParte.Atencao, "acabou pela conta"), (semAlvo.Partes[0].Estado, semAlvo.Partes[0].Texto));
+
+        // Com a data da chuva e sem capim medido: também não diz "o suplemento já está lançado"
+        var alvo = new AlvoDaSeca(new(2027, 1, 31), 1, 2018);
+        var comAlvo = Servico.Montar(Fazenda, hoje, alvo, new AjusteDeLotacao { DemandaKgDia = 100m, Cabecas = 21 },
+            new RespostaLotacao("dá para 0 a 0", Selo.Critico, "Falta comida"), conta, (frase, "A água dá muito.", null), null, null, chuvaPegou: false);
+        Assert.Equal((frase, estoque), (comAlvo.Frase, comAlvo.Acao));
+        Assert.Equal((EstadoDaParte.Atencao, "acabou pela conta"), (comAlvo.Partes[1].Estado, comAlvo.Partes[1].Texto));
+    }
+
+    [Fact]
     public void Montar_PastoMedidoComZero_EContaDeVerdade()
     {
         var hoje = new DateOnly(2026, 12, 11);

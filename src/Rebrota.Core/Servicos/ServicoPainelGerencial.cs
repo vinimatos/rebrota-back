@@ -58,7 +58,10 @@ public sealed record EntradasFinanceiro(RelatorioAnual Gastos, decimal Vendas);
 /// <param name="Agora">O título da etapa de agora no calendário da seca.</param>
 /// <param name="ChuvaMes">Chuva deste mês em mm (nula sem dado de chuva).</param>
 /// <param name="FonteComida">A comida de volume que acaba primeiro, da conta da seca (nula sem a conta: falta lançar).</param>
-public sealed record EntradasPlanejamento(string? Comida, string? Agora, double? ChuvaMes, bool PodeSimular, FonteDaFazenda? FonteComida = null);
+/// <param name="Conta">A conta da autonomia inteira: sem comida de volume, o número mostra o suplemento, a comida guardada que
+/// nenhum lote come ainda ou "só pasto", no lugar de "falta lançar".</param>
+public sealed record EntradasPlanejamento(string? Comida, string? Agora, double? ChuvaMes, bool PodeSimular, FonteDaFazenda? FonteComida = null,
+    AutonomiaDaFazenda? Conta = null);
 
 /// <summary>
 /// Painel do Início, sem banco e sem tela: junta, em cinco grupos, números que as telas do app já mostram. Não
@@ -72,6 +75,7 @@ public sealed partial class ServicoPainelGerencial(Frases frases)
     public const int Visiveis = 3;
 
     private FrasesPainel Textos => frases.Painel;
+    private readonly ServicoAutonomia autonomia = new(frases);
 
     /// <summary>O grupo de cada ponto de atenção (os pedidos de ajuda não são problema e ficam fora).</summary>
     public static GrupoPainel? GrupoDoRecurso(RecursoAtencao recurso) => recurso switch
