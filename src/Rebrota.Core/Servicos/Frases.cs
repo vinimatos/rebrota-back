@@ -1686,6 +1686,7 @@ public sealed class FrasesAutonomia
     public string DetalhesTitulo { get; init; } = "";
     public string Simular { get; init; } = "";
     public string LadoComida { get; init; } = "";
+    public string LadoSoPasto { get; init; } = "";
     public string LadoSuplemento { get; init; } = "";
     public string NotaSuplemento { get; init; } = "";
     public string LadoAgua { get; init; } = "";
@@ -4488,6 +4489,7 @@ public sealed class FrasesComidaParaASeca
     public string PartesRotulo { get; init; } = "";
     public string ParteCapim { get; init; } = "";
     public string ParteComida { get; init; } = "";
+    public string ParteSoPasto { get; init; } = "";
     public string ParteAgua { get; init; } = "";
     public string CapimOk { get; init; } = "";
     public string CapimFalta { get; init; } = "";

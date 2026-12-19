@@ -215,6 +215,7 @@
         "nome": "Nome mudou",
         "categoria": "Categoria mudou",
         "quantidade": "Quantidade mudou",
+        "quantidadeCorrigida": "Quantidade corrigida",
         "finalidade": "Mudou se dá leite"
       }
     },
@@ -2070,6 +2071,7 @@
     "detalhesTitulo": "Entender a conta",
     "simular": "Simular uma seca",
     "ladoComida": "Comida guardada",
+    "ladoSoPasto": "Comida do gado",
     "ladoSuplemento": "Suplemento",
     "notaSuplemento": "{nome}, com o gado no pasto",
     "ladoAgua": "Água",
@@ -4788,6 +4790,7 @@
     "partesRotulo": "Como está cada parte da conta",
     "parteCapim": "Capim",
     "parteComida": "Comida guardada",
+    "parteSoPasto": "Comida do gado",
     "parteAgua": "Água",
     "capimOk": "medido",
     "capimFalta": "falta medir",

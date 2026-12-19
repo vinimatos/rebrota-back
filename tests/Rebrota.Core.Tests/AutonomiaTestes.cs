@@ -162,8 +162,9 @@ public sealed class AutonomiaTestes
         Assert.Equal("Sal mineral", a.NoPastoCom!.Nome);
         Assert.StartsWith("O gado está só no pasto com sal mineral.", Regra.FrasesDoCartao(a, Hoje).Comida);
         var lado = Regra.Resposta(a, Hoje)[0];
-        Assert.Equal(("Só pasto", "Com sal mineral", "Meça o capim para a conta", SituacaoDaResposta.Pendente),
-            (lado.Destaque, lado.Detalhe, lado.Nota, lado.Situacao));
+        // O rótulo não diz "Comida guardada": não há comida guardada
+        Assert.Equal(("Comida do gado", "Só pasto", "Com sal mineral", "Meça o capim para a conta", SituacaoDaResposta.Pendente),
+            (lado.Rotulo, lado.Destaque, lado.Detalhe, lado.Nota, lado.Situacao));
         // A ureia pura também não
         var ureia = new SituacaoEstoque(new ProdutoRacao(TipoSuplemento.Outro, "Ureia pecuária"), 100, 1, Hoje.AddDays(100), null, NivelEstoque.Bom, null, "");
         var soUreia = Calcular([ureia]);

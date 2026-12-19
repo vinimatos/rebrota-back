@@ -48,6 +48,36 @@ public sealed class GadoApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task EditarLote_QuantidadeQueMudaPedeOMotivo_CorrecaoFicaMarcada()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/lotes/{c.Lote}";
+        object Edicao(string quantidade, string? motivo = null, DateOnly? quando = null, string nome = "Garrotes") =>
+            new { nome, categoria = "garrote", quantidade, motivoQuantidade = motivo, quantidadeMudouEm = quando };
+        async Task<JsonElement> Gravar(object corpo) => await CorpoAsync(await cliente.PutAsJsonAsync(rota, corpo));
+        DateOnly? Limite(JsonElement tela) => tela.GetProperty("quantidadeMudaDesde").GetString() is { } d ? DateOnly.Parse(d, System.Globalization.CultureInfo.InvariantCulture) : null;
+
+        // O primeiro dia aceito é a chegada do lote
+        Assert.Equal(c.Hoje.AddDays(-60), Limite((await CorpoAsync(await cliente.GetAsync($"{rota}/editar"))).GetProperty("data")));
+        Assert.True((await Gravar(Edicao("32"))).GetProperty("campos").TryGetProperty("motivoQuantidade", out _));
+        Assert.Contains("chegou na fazenda",
+            (await Gravar(Edicao("32", "mudou", c.Hoje.AddDays(-61)))).GetProperty("campos").GetProperty("quantidadeMudouEm").GetString());
+        Assert.Contains("depois de hoje", (await Gravar(Edicao("32", "mudou", c.Hoje.AddDays(1)))).GetProperty("campos").GetProperty("quantidadeMudouEm").GetString());
+
+        // O número estava errado: vai para o histórico como correção, no dia de hoje
+        var corrigiu = await Gravar(Edicao("32", "corrigiu"));
+        Assert.True(corrigiu.GetProperty("success").GetBoolean(), corrigiu.ToString());
+        // Entrou gado há 5 dias: a mudança vai no dia em que aconteceu, mesmo antes da correção de hoje
+        Assert.True((await Gravar(Edicao("35", "mudou", c.Hoje.AddDays(-5)))).GetProperty("success").GetBoolean());
+        // Sem mexer no número, o motivo não é pedido
+        Assert.True((await Gravar(Edicao("35", nome: "Garrotes do alto"))).GetProperty("success").GetBoolean());
+
+        var historico = (await new RepositorioGado(api.Fabrica).AlteracoesAsync(c.Lote)).Where(a => a.Campo == "quantidade");
+        Assert.Equal([(false, c.Hoje.AddDays(-5), "32", "35"), (true, c.Hoje, "30", "32")], historico.Select(a => (a.Correcao, a.Data, a.Antes, a.Depois)));
+    }
+
+    [FatoComApi]
     public async Task Ficha_DonoVeAConta_VaqueiroNao()
     {
         var c = await Cenario.MontarAsync(api);

@@ -277,6 +277,54 @@ public class EstoqueTestes
         Assert.Null(pedacos[^1].Ate);
     }
 
+    [Fact]
+    public void PeloTamanhoDoLote_LancadoDepoisComDiaDeAntesFicaNoLugarCerto()
+    {
+        // 100 animais; a edição de 5/11 tirou 10 (vendidos); em 10/11 lançou a morte de 1 animal em 20/10. O registro da
+        // morte diz "90 → 89" (o número do dia em que foi lançada), mas em 20/10 o lote tinha 100: ficou com 99 até 5/11
+        var mudancas = new[]
+        {
+            new MudancaDeTamanho(new DateOnly(2026, 11, 5), 100, 90), new MudancaDeTamanho(new DateOnly(2026, 10, 20), 90, 89),
+        };
+        var pedacos = ServicoEstoque.PeloTamanhoDoLote(Comendo(), 89, mudancas, Hoje).ToList();
+        Assert.Equal([(100, new DateOnly(2026, 10, 1)), (99, new DateOnly(2026, 10, 20)), (89, new DateOnly(2026, 11, 5))],
+            pedacos.Select(x => (x.Animais, x.Desde)));
+
+        // Corrigiu o número em 10/11 (30 → 32: eram 32 desde o começo) e só depois disse que entraram 3 em 1/11: a correção
+        // vale desde o começo, e a entrada, desde 1/11
+        var depois = new[]
+        {
+            new MudancaDeTamanho(new DateOnly(2026, 11, 10), 30, 32, Correcao: true), new MudancaDeTamanho(new DateOnly(2026, 11, 1), 32, 35),
+        };
+        Assert.Equal([(32, new DateOnly(2026, 10, 1)), (35, new DateOnly(2026, 11, 1))],
+            ServicoEstoque.PeloTamanhoDoLote(Comendo(), 35, depois, Hoje).Select(x => (x.Animais, x.Desde)));
+    }
+
+    [Fact]
+    public void PeloTamanhoDoLote_CorrecaoDoNumeroNaoDivide()
+    {
+        var inicio = new DateOnly(2026, 10, 1);
+        // Cadastrou 1.200 por engano e corrigiu para 1.000 em 10/11: o lote sempre teve 1.000, um pedaço só
+        var corrigiu = new MudancaDeTamanho(new DateOnly(2026, 11, 10), 1200, 1000, Correcao: true);
+        var p = Assert.Single(ServicoEstoque.PeloTamanhoDoLote(Comendo(), 1000, [corrigiu], Hoje));
+        Assert.Equal((1000, inicio, (DateOnly?)null), (p.Animais, p.Desde, p.Ate));
+
+        // 50 no começo; vendeu 10 em 10/10 (ficou 40 na conta); corrigiu para 42 em 20/10 (eram 42 desde a venda); morreu 1
+        // em 1/11. A correção troca o número do período da venda, sem abrir outro
+        var mudancas = new[]
+        {
+            new MudancaDeTamanho(new DateOnly(2026, 10, 10), 50, 40), new MudancaDeTamanho(new DateOnly(2026, 10, 20), 40, 42, Correcao: true),
+            new MudancaDeTamanho(new DateOnly(2026, 11, 1), 42, 41),
+        };
+        var pedacos = ServicoEstoque.PeloTamanhoDoLote(Comendo(), 41, mudancas, Hoje).ToList();
+        Assert.Equal([(50, inicio), (42, new DateOnly(2026, 10, 10)), (41, new DateOnly(2026, 11, 1))], pedacos.Select(x => (x.Animais, x.Desde)));
+
+        // A correção antes da primeira mudança vale desde o começo
+        var antes = new[] { new MudancaDeTamanho(new DateOnly(2026, 10, 5), 60, 55, Correcao: true), new MudancaDeTamanho(new DateOnly(2026, 11, 1), 55, 45) };
+        Assert.Equal([(55, inicio), (45, new DateOnly(2026, 11, 1))],
+            ServicoEstoque.PeloTamanhoDoLote(Comendo(), 45, antes, Hoje).Select(x => (x.Animais, x.Desde)));
+    }
+
     [Theory]
     [InlineData(null, null)]
     [InlineData("2026-11-17", null)]

@@ -7,8 +7,12 @@ namespace Rebrota.Api.Controllers.v1.Requests;
 public sealed record NovoLoteRequest(string? Nome, string? Categoria, string? Quantidade, string? Local, string? Peso, string? Finalidade,
     bool DaCalculadora = false);
 
-/// <summary>A edição do lote.</summary>
-public sealed record EditarLoteRequest(string? Nome, string? Categoria, string? Quantidade, string? Finalidade);
+/// <summary>
+/// A edição do lote. Quando a quantidade muda, <c>motivoQuantidade</c> diz por quê: <c>mudou</c> (entrou ou saiu gado, no
+/// dia <c>quantidadeMudouEm</c>) ou <c>corrigiu</c> (o número estava errado).
+/// </summary>
+public sealed record EditarLoteRequest(string? Nome, string? Categoria, string? Quantidade, string? Finalidade, string? MotivoQuantidade = null,
+    DateOnly? QuantidadeMudouEm = null);
 
 /// <summary>Por que o lote saiu (vendido, abatido, morreram, transferido, engano) e quando.</summary>
 public sealed record EncerrarLoteRequest(string? Motivo, DateOnly? Data);

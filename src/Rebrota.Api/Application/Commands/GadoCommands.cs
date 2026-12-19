@@ -11,9 +11,12 @@ namespace Rebrota.Api.Application.Commands;
 public sealed record CadastrarLoteCommand(string? Nome, string? Categoria, string? Quantidade, string? Local, string? Peso, string? Finalidade,
     bool DaCalculadora) : IRequest<BaseResult<AvisoDto>>;
 
-/// <summary>Edita o nome, a categoria, a quantidade e a finalidade do lote (cada mudança vai para o histórico).</summary>
-public sealed record EditarLoteCommand(Guid LoteId, string? Nome, string? Categoria, string? Quantidade, string? Finalidade)
-    : IRequest<BaseResult<AvisoDto>>;
+/// <summary>
+/// Edita o nome, a categoria, a quantidade e a finalidade do lote (cada mudança vai para o histórico). A quantidade que muda
+/// vem com o motivo: <c>mudou</c> (no dia <see cref="QuantidadeMudouEm"/>) ou <c>corrigiu</c>.
+/// </summary>
+public sealed record EditarLoteCommand(Guid LoteId, string? Nome, string? Categoria, string? Quantidade, string? Finalidade,
+    string? MotivoQuantidade = null, DateOnly? QuantidadeMudouEm = null) : IRequest<BaseResult<AvisoDto>>;
 
 /// <summary>Encerra o lote (vendido, abatido...): sai da lista e das contas, o histórico fica.</summary>
 public sealed record EncerrarLoteCommand(Guid LoteId, string? Motivo, DateOnly? Data) : IRequest<BaseResult<AvisoDto>>;

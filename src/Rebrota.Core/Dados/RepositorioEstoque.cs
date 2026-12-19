@@ -83,7 +83,8 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
     /// <summary>
     /// Todo o "O que ele come" dos lotes da fazenda (os corrigidos ficam de fora). O informado por animal sai do estoque
     /// com os animais que o lote tinha em cada dia: o registro vem dividido nos períodos do histórico do lote (venda de
-    /// parte, morte, edição), e o último pedaço tem os animais de hoje (<see cref="ServicoEstoque.PeloTamanhoDoLote"/>). O
+    /// parte, morte, edição), e o último pedaço tem os animais de hoje (<see cref="ServicoEstoque.PeloTamanhoDoLote"/>).
+    /// A correção do número ("estava errado") não divide. O
     /// informado pelo lote todo ("1 saco por dia") sai sempre igual, mesmo que o lote mude de tamanho: o kg por animal é o
     /// total do lote dividido pelos animais de hoje, num registro só.
     /// </summary>
@@ -99,14 +100,16 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
             FROM suplemento s JOIN lote l ON l.id = s.lote_id
             WHERE l.fazenda_id = @fazendaId AND (s.ate IS NULL OR s.ate > s.desde)
             """, new { fazendaId });
-        // O histórico do tamanho dos lotes: a edição grava "1.200" (com o ponto do milhar); a morte e a venda, "1200"
-        var historico = (await conexao.QueryAsync<(Guid LoteId, DateOnly Data, string Antes, string Depois)>("""
-            SELECT a.lote_id, a.data, a.antes, a.depois
+        // O histórico do tamanho dos lotes, na ordem em que foi lançado: a edição grava "1.200" (com o ponto do milhar); a
+        // morte e a venda, "1200"
+        var historico = (await conexao.QueryAsync<(Guid LoteId, DateOnly Data, string Antes, string Depois, bool Correcao)>("""
+            SELECT a.lote_id, a.data, a.antes, a.depois, a.correcao
             FROM lote_alteracao a JOIN lote l ON l.id = a.lote_id
             WHERE l.fazenda_id = @fazendaId AND a.campo = 'quantidade'
-            ORDER BY a.lote_id, a.data, a.id
+            ORDER BY a.lote_id, a.id
             """, new { fazendaId }))
-            .Select(a => (a.LoteId, Mudanca: Animais(a.Antes) is { } antes && Animais(a.Depois) is { } depois ? new MudancaDeTamanho(a.Data, antes, depois) : null))
+            .Select(a => (a.LoteId, Mudanca: ServicoGado.LerAnimais(a.Antes) is { } antes && ServicoGado.LerAnimais(a.Depois) is { } depois
+                ? new MudancaDeTamanho(a.Data, antes, depois, a.Correcao) : null))
             .Where(a => a.Mudanca is not null)
             .GroupBy(a => a.LoteId).ToDictionary(g => g.Key, g => (IReadOnlyList<MudancaDeTamanho>)[.. g.Select(a => a.Mudanca!)]);
         return [.. linhas.SelectMany(c =>
@@ -117,11 +120,6 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
                 : ServicoEstoque.PeloTamanhoDoLote(consumo, c.Animais, mudancas, hoje);
         })];
     }
-
-    /// <summary>Os animais do histórico do lote, com ou sem o ponto do milhar (nulo: texto sem número).</summary>
-    private static int? Animais(string texto) =>
-        int.TryParse(new string([.. texto.Where(char.IsAsciiDigit)]), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,
-            out var n) ? n : null;
 
     /// <summary>
     /// Todos os lançamentos (compras, contagens e saídas, os excluídos também), do dia mais novo para o mais antigo,

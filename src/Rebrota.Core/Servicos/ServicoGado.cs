@@ -1,3 +1,4 @@
+using System.Globalization;
 using Rebrota.Core.Dominio;
 using static Rebrota.Core.Servicos.Frases;
 
@@ -183,14 +184,71 @@ public sealed class ServicoGado(Frases frases, ConfiguracaoGado configuracao)
         : chegouOndeEsta is { } desde && data < desde ? $"A data não pode ser antes de {Datas.PorExtenso(desde, hoje)}, quando o lote chegou onde está."
         : null;
 
-    /// <summary>Eventos de edição e de encerramento para o histórico do lote.</summary>
+    /// <summary>
+    /// O primeiro dia em que a quantidade do lote pode ter mudado: o dia em que o lote chegou na fazenda (o primeiro lugar
+    /// dele). Nulo: sem limite. Pode ser antes de outra mudança já lançada: o estoque refaz a conta pelo que entrou e saiu.
+    /// </summary>
+    public static DateOnly? QuantidadeMudaDesde(IEnumerable<LoteLocal> locais) => locais.Select(l => (DateOnly?)l.Desde).Min();
+
+    /// <summary>"Por que o número mudou?": <c>mudou</c> (entrou ou saiu gado) ou <c>corrigiu</c> (estava errado).</summary>
+    public static bool? LerMotivoDaQuantidade(string? motivo) => motivo?.Trim().ToLowerInvariant() switch
+    {
+        "mudou" => false,
+        "corrigiu" => true,
+        _ => null,
+    };
+
+    /// <summary>O dia em que o gado entrou ou saiu: até hoje e não antes do <see cref="QuantidadeMudaDesde"/>.</summary>
+    public static string? ValidarMudancaDaQuantidade(DateOnly? data, DateOnly hoje, DateOnly? chegou) =>
+        data is null ? "Informe quando o gado entrou ou saiu."
+        : data > hoje ? "A data não pode ser depois de hoje."
+        : chegou is { } desde && data < desde ? $"A data não pode ser antes de {Datas.PorExtenso(desde, hoje)}, quando o lote chegou na fazenda."
+        : null;
+
+    /// <summary>Os animais escritos no histórico do lote, com ou sem o ponto do milhar ("1.200" ou "1200"; nulo: texto sem número).</summary>
+    public static int? LerAnimais(string texto) =>
+        int.TryParse(new string([.. texto.Where(char.IsAsciiDigit)]), System.Globalization.NumberStyles.None, CultureInfo.InvariantCulture,
+            out var n) ? n : null;
+
+    /// <summary>
+    /// A quantidade de cada registro do histórico (em ordem de data) como o lote estava naquele dia, sempre com o ponto do
+    /// milhar. O registro guarda os números do dia em que foi lançado: a morte lançada dias depois, com um dia de antes de
+    /// outra mudança, diria "90 → 89" num dia em que o lote tinha 100. Quando os números não emendam, a conta volta dos
+    /// <paramref name="animaisHoje"/> desfazendo cada mudança, como o estoque faz.
+    /// </summary>
+    public static IReadOnlyList<AlteracaoLote> QuantidadeNoDia(IReadOnlyList<AlteracaoLote> alteracoes, int animaisHoje)
+    {
+        var lista = alteracoes.ToArray();
+        var quantidade = Enumerable.Range(0, lista.Length).Where(i => lista[i].Campo == "quantidade")
+            .Select(i => (I: i, Antes: LerAnimais(lista[i].Antes), Depois: LerAnimais(lista[i].Depois))).ToList();
+        if (quantidade.Count == 0 || quantidade.Any(q => q.Antes is null || q.Depois is null)) return lista;
+        var emenda = animaisHoje <= 0 || (quantidade.Zip(quantidade.Skip(1)).All(p => p.First.Depois == p.Second.Antes) && quantidade[^1].Depois == animaisHoje);
+        var tamanho = animaisHoje;
+        for (var k = quantidade.Count - 1; k >= 0; k--)
+        {
+            var (i, antes, depois) = quantidade[k];
+            if (emenda)
+            {
+                lista[i] = lista[i] with { Antes = Numeros.Inteiro(antes!.Value), Depois = Numeros.Inteiro(depois!.Value) };
+                continue;
+            }
+            var anterior = Math.Max(0, tamanho - (depois!.Value - antes!.Value));
+            lista[i] = lista[i] with { Antes = Numeros.Inteiro(anterior), Depois = Numeros.Inteiro(tamanho) };
+            tamanho = anterior;
+        }
+        return lista;
+    }
+
+    /// <summary>Eventos de edição e de encerramento para o histórico do lote (a quantidade como o lote estava no dia).</summary>
     public IReadOnlyList<EventoLote> HistoricoDeEdicoes(IEnumerable<AlteracaoLote> alteracoes, Lote lote)
     {
         var h = Textos.Historico;
-        var eventos = alteracoes.Select(a => new EventoLote(a.Data, TipoEventoLote.Alterado,
-            Preencher(h.Alterado, ("campo", h.Campos.GetValueOrDefault(a.Campo, a.Campo)), ("antes", a.Antes), ("depois", a.Depois)))
+        string Campo(AlteracaoLote a) => a.Correcao && h.Campos.TryGetValue(a.Campo + "Corrigida", out var corrigida)
+            ? corrigida : h.Campos.GetValueOrDefault(a.Campo, a.Campo);
+        var eventos = QuantidadeNoDia([.. alteracoes.OrderBy(a => a.Data)], lote.Quantidade).Select(a => new EventoLote(a.Data, TipoEventoLote.Alterado,
+            Preencher(h.Alterado, ("campo", Campo(a)), ("antes", a.Antes), ("depois", a.Depois)))
         {
-            Campo = h.Campos.GetValueOrDefault(a.Campo, a.Campo), Antes = a.Antes, Depois = a.Depois,
+            Campo = Campo(a), Antes = a.Antes, Depois = a.Depois,
         }).ToList();
         if (lote is { EncerradoEm: { } data, MotivoEncerramento: { } motivo })
             eventos.Add(new EventoLote(data, TipoEventoLote.Encerrado, Preencher(h.Encerrado, ("motivo", motivo.Nome().ToLowerInvariant()))));
