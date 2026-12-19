@@ -54,7 +54,7 @@ public sealed class RenomearPastosCommandHandler(ContextoDaFazenda contexto, Rep
             foreach (var (area, erro) in erros) campos.Add($"nomes.{area}", erro);
             return campos.Falha<AvisoDto>();
         }
-        if (novos.Count == 0) return BaseResult<AvisoDto>.CreateSuccess(new("Nenhum nome mudou."), "Nenhum nome mudou.");
+        if (novos.Count == 0) return BaseResult<AvisoDto>.CreateSuccess(new("Nenhum nome mudou.") { Tipo = TipoDoAviso.Aviso }, "Nenhum nome mudou.");
         if (await areas.RenomearAsync(contexto.Id, novos, usuario.Id, relogio.Hoje, cancelamento) is { } problema)
             return BaseResult<AvisoDto>.CreateFailure(problema, TipoErro.Conflito);
         var titulo = novos.Count == 1 ? "Nome salvo." : $"{novos.Count} nomes salvos.";

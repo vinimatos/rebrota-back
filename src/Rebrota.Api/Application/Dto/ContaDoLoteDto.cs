@@ -28,7 +28,8 @@ public sealed record RespostaDaCompraDto(string Titulo, string? Situacao, SeloDt
 /// "É uma boa compra?" (não grava nada): as categorias, a lida, os campos como vieram (com a meta de venda e, antes de
 /// mexer, a da recria padrão), as ajudas (o ganho dos lotes, o custo dos custos fixos, a arroba de hoje), o que falta, os
 /// erros do que foi escrito errado (o vazio só "falta", sem vermelho), a resposta e o link para cadastrar o lote.
-/// <see cref="SemGanho"/>: está tudo preenchido, mas a conta não sai (o ganho não chega à meta).
+/// <see cref="SemGanho"/>: está tudo preenchido, mas a conta não sai (o ganho não chega à meta). <see cref="ArrobaHoje"/>:
+/// o preço da arroba de hoje na praça mais perto (o exemplo do campo), nulo sem cotação.
 /// </summary>
 public sealed record CompraDto(
     IReadOnlyList<CategoriaDaCompraDto> Categorias,
@@ -38,6 +39,7 @@ public sealed record CompraDto(
     string AjudaGanho,
     string? AjudaCusto,
     string AjudaArroba,
+    decimal? ArrobaHoje,
     string AjudaPeso,
     bool Enviado,
     IReadOnlyList<string> Faltam,
@@ -46,4 +48,7 @@ public sealed record CompraDto(
     bool SemGanho,
     RespostaDaCompraDto? Resposta,
     string? LinkCadastrar,
-    DateOnly Hoje);
+    DateOnly Hoje,
+    string Fazenda,
+    bool SoLeitura,
+    string? EmNomeDe);

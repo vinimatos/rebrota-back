@@ -1455,6 +1455,7 @@ public sealed class FrasesSemSinal
 public sealed class FrasesSaude
 {
     public string Registrado { get; init; } = "";
+    public string VerSaudeDoRebanho { get; init; } = "";
     public string SalvarLancamento { get; init; } = "";
     public string RemedioGuardado { get; init; } = "";
     public string GuardarRemedio { get; init; } = "";

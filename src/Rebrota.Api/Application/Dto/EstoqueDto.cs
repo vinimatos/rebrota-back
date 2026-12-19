@@ -4,8 +4,11 @@ using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Application.Dto;
 
-/// <summary>Um produto na escolha (filtro, saída, contagem, mínimo): o valor ("racao|Boi Forte") e o nome na tela.</summary>
-public sealed record ProdutoDoEstoqueDto(string Valor, string Nome, TipoSuplemento Tipo);
+/// <summary>
+/// Um produto na escolha (filtro, saída, contagem, mínimo): o valor ("racao|Boi Forte") e o nome na tela.
+/// <see cref="SaldoKg"/>: quanto deve ter pela conta, no lançamento novo de saída e de contagem.
+/// </summary>
+public sealed record ProdutoDoEstoqueDto(string Valor, string Nome, TipoSuplemento Tipo, decimal? SaldoKg = null);
 
 /// <summary>Como está um produto, com o valor dele, o link dos lançamentos e o do mínimo (nulo para quem só lê).</summary>
 public sealed record SituacaoDoProdutoDto(SituacaoEstoque Situacao, string Valor, string LinkLancamentos, string? LinkMinimo);

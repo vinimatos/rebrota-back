@@ -37,7 +37,9 @@ public sealed class CercasApiTestes(ApiDeTeste api)
         var linha = await LinhaNoMeioAsync(c);
         var previa = (await CorpoAsync(await cliente.PostAsJsonAsync($"{raiz}/dividir/{c.Pasto}/previa", new { linha }))).GetProperty("data");
         Assert.Equal(2, previa.GetProperty("partes").GetArrayLength());
-        Assert.Contains(previa.GetProperty("lotes").EnumerateArray(), l => l.GetProperty("id").GetGuid() == c.Lote);
+        // A categoria de cada lote vem junto (a conferência diz "Garrotes · 30 garrotes")
+        Assert.Contains(previa.GetProperty("lotes").EnumerateArray(),
+            l => l.GetProperty("id").GetGuid() == c.Lote && l.GetProperty("categoria").GetString() == "Garrote");
         var (nomeA, nomeB) = (previa.GetProperty("nomeA").GetString(), previa.GetProperty("nomeB").GetString());
 
         var semParte = await cliente.PostAsJsonAsync($"{raiz}/dividir/{c.Pasto}", new { linha, nomeA, nomeB });
@@ -51,6 +53,10 @@ public sealed class CercasApiTestes(ApiDeTeste api)
 
         var escolha = (await CorpoAsync(await cliente.GetAsync($"{raiz}/dividir"))).GetProperty("data");
         Assert.Contains(escolha.GetProperty("feitas").EnumerateArray(), f => f.GetProperty("id").GetString() == divisao);
+        // O tipo de cada área (a caatinga tem outro ícone) e se é reserva legal
+        var caatinga = escolha.GetProperty("divisiveis").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == c.Caatinga);
+        Assert.Equal("Caatinga", caatinga.GetProperty("tipo").GetString());
+        Assert.False(caatinga.GetProperty("reservaLegal").GetBoolean());
         // A área separada não se separa de novo
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"{raiz}/dividir/{c.Pasto}")).StatusCode);
 

@@ -52,7 +52,7 @@ public sealed class NovaRepresaQueryHandler(ContextoDaFazenda contexto, Reposito
         var pastos = await PastosAsync(areas, contexto.Id, cancelamento);
         var mapa = await MapaDaFazenda.MontarAsync(fazendas, areas, contexto.Id, [], cancelamento);
         return BaseResult<NovaRepresaDto>.CreateSuccess(new NovaRepresaDto(
-            [.. pastos.Select(p => new PastoDaRepresaDto(p.Id, p.Nome, p.Numero))], mapa, Guid.NewGuid(), contexto.EmNomeDe), "Represa nova.");
+            [.. pastos.Select(p => new PastoDaRepresaDto(p.Id, p.Nome, p.Numero))], mapa, Guid.NewGuid(), contexto.EmNomeDe, contexto.SoLeitura), "Represa nova.");
     }
 
     /// <summary>Os pastos (e caatinga, piquete) ativos, onde a represa pode ficar, pelo número e pelo nome.</summary>
@@ -71,7 +71,7 @@ public sealed class MarcarRepresaQueryHandler(ContextoDaFazenda contexto, Reposi
             return BaseResult<MarcarRepresaDto>.NaoEncontrado("Represa não encontrada.");
         var mapa = await MapaDaFazenda.MontarAsync(fazendas, areas, contexto.Id, [], cancelamento);
         return BaseResult<MarcarRepresaDto>.CreateSuccess(
-            new MarcarRepresaDto(request.RepresaId, informada.Nome, informada.Ponto, mapa, contexto.EmNomeDe), "Marcar a represa.");
+            new MarcarRepresaDto(request.RepresaId, informada.Nome, informada.Ponto, mapa, contexto.EmNomeDe, contexto.SoLeitura), "Marcar a represa.");
     }
 }
 

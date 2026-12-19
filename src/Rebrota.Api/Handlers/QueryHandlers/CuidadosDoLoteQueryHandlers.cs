@@ -69,7 +69,7 @@ public sealed class AguaDoLoteQueryHandler(ContextoDaFazenda contexto, ItensDaFa
         var reserva = atual.Fontes.Count == 0 ? FonteDoLote.ValorNenhuma : atual.Reserva.Valor;
         var voltar = Uri.EscapeDataString($"/lote/{lote.Id}/agua");
         return BaseResult<AguaDoLoteDto>.CreateSuccess(new(lote.Nome, [.. opcoes.Select(o => new FonteNaEscolhaDto(o.Fonte.Valor, o.Nome, o.Tipo))],
-            fontes, reserva, $"/fazenda/{contexto.Id}/agua/nova-represa?voltar={voltar}"), lote.Nome);
+            fontes, reserva, $"/fazenda/{contexto.Id}/agua/nova-represa?voltar={voltar}", contexto.SoLeitura, contexto.EmNomeDe), lote.Nome);
     }
 }
 
@@ -77,8 +77,8 @@ public sealed class AguaDoLoteQueryHandler(ContextoDaFazenda contexto, ItensDaFa
 /// A cor do olho (porta do <c>OnGet</c> de <c>Gado/Famacha</c>): o encerrado abre só para consulta. No protótipo, lote de
 /// outra espécie respondia 404; aqui a tela abre com <c>TemFamacha</c> falso e a gravação continua recusando.
 /// </summary>
-public sealed class FamachaQueryHandler(ItensDaFazenda itens, RepositorioLotacao repositorio, ServicoDetalheLote regra, Relogio relogio)
-    : IRequestHandler<FamachaQuery, BaseResult<FamachaDto>>
+public sealed class FamachaQueryHandler(ContextoDaFazenda contexto, ItensDaFazenda itens, RepositorioLotacao repositorio, ServicoDetalheLote regra,
+    Relogio relogio) : IRequestHandler<FamachaQuery, BaseResult<FamachaDto>>
 {
     public async Task<BaseResult<FamachaDto>> Handle(FamachaQuery request, CancellationToken cancelamento)
     {
@@ -88,8 +88,8 @@ public sealed class FamachaQueryHandler(ItensDaFazenda itens, RepositorioLotacao
         var tem = ServicoDetalheLote.TemFamacha(lote.Categoria);
         var historico = tem ? await repositorio.FamachaAsync(lote.Id, cancelamento) : [];
         return BaseResult<FamachaDto>.CreateSuccess(new(lote.Nome, lote.Quantidade, lote.Ativo, tem, hoje,
-            [.. historico.Select(f => new ConferenciaFamachaDto(f.Id, f.Data, f.Notas, f.Animais, f.Claros, f.Observacao, f.Usuario, regra.Linha(f, hoje)))]),
-            lote.Nome);
+            [.. historico.Select(f => new ConferenciaFamachaDto(f.Id, f.Data, f.Notas, f.Animais, f.Claros, f.Observacao, f.Usuario, regra.Linha(f, hoje)))],
+            contexto.SoLeitura, contexto.EmNomeDe), lote.Nome);
     }
 }
 
@@ -103,12 +103,13 @@ public sealed class GuiaQueryHandler(ContextoDaFazenda contexto, ItensDaFazenda 
         var fazenda = contexto.Fazenda;
         var animais = Math.Clamp(request.Animais ?? lote.Quantidade, 1, Math.Max(1, lote.Quantidade));
         var folha = regra.Montar(fazenda, lote, animais, request.Finalidade, await saude.EventosAsync(fazenda.Id, cancelamento), relogio.Hoje);
-        return BaseResult<GuiaDto>.CreateSuccess(new(fazenda.Nome, lote.Nome, lote.Quantidade, animais, request.Finalidade, folha), lote.Nome);
+        return BaseResult<GuiaDto>.CreateSuccess(new(fazenda.Nome, lote.Nome, lote.Quantidade, animais, request.Finalidade, folha, contexto.SoLeitura,
+            contexto.EmNomeDe), lote.Nome);
     }
 }
 
 /// <summary>Raça, fase das fêmeas e descarte (porta do <c>OnGet</c> de <c>Gado/Detalhe</c>): o encerrado abre só para consulta.</summary>
-public sealed class DetalheDoLoteQueryHandler(ItensDaFazenda itens, RepositorioLotacao repositorio, ServicoDetalheLote regra)
+public sealed class DetalheDoLoteQueryHandler(ContextoDaFazenda contexto, ItensDaFazenda itens, RepositorioLotacao repositorio, ServicoDetalheLote regra)
     : IRequestHandler<DetalheDoLoteQuery, BaseResult<DetalheDoLoteDto>>
 {
     public async Task<BaseResult<DetalheDoLoteDto>> Handle(DetalheDoLoteQuery request, CancellationToken cancelamento)
@@ -119,13 +120,14 @@ public sealed class DetalheDoLoteQueryHandler(ItensDaFazenda itens, RepositorioL
         static string? Texto(int? n) => n?.ToString(Numeros.PtBr);
         return BaseResult<DetalheDoLoteDto>.CreateSuccess(new(lote.Nome, lote.Quantidade, lote.Ativo, ServicoDetalheLote.TemFemeas(lote.Categoria),
             regra.Sugestoes(lote.Categoria.Especie()), atual.Raca, Texto(atual.Prenhes), Texto(atual.Paridas), Texto(atual.Vazias), Texto(atual.Improdutivos),
-            Texto(atual.PesoAbate), regra.PassouDaQuantidade(atual, lote.Quantidade), atual.AtualizadoEm, atual.AtualizadoPor), lote.Nome);
+            Texto(atual.PesoAbate), regra.PassouDaQuantidade(atual, lote.Quantidade), atual.AtualizadoEm, atual.AtualizadoPor, contexto.SoLeitura,
+            contexto.EmNomeDe), lote.Nome);
     }
 }
 
 /// <summary>Os animais do lote (porta do <c>OnGet</c> de <c>Gado/Animais</c>).</summary>
-public sealed class AnimaisDoLoteQueryHandler(ItensDaFazenda itens, RepositorioAnimais animais, CuidadosDoLote cuidados, Relogio relogio)
-    : IRequestHandler<AnimaisDoLoteQuery, BaseResult<AnimaisDoLoteDto>>
+public sealed class AnimaisDoLoteQueryHandler(ContextoDaFazenda contexto, ItensDaFazenda itens, RepositorioAnimais animais, CuidadosDoLote cuidados,
+    Relogio relogio) : IRequestHandler<AnimaisDoLoteQuery, BaseResult<AnimaisDoLoteDto>>
 {
     public async Task<BaseResult<AnimaisDoLoteDto>> Handle(AnimaisDoLoteQuery request, CancellationToken cancelamento)
     {
@@ -133,7 +135,8 @@ public sealed class AnimaisDoLoteQueryHandler(ItensDaFazenda itens, RepositorioA
         var hoje = relogio.Hoje;
         var medias = await cuidados.MediasAsync(lote.Id, hoje, cancelamento);
         return BaseResult<AnimaisDoLoteDto>.CreateSuccess(new(lote.Nome, lote.Quantidade, hoje, await animais.DoLoteAsync(lote.Id, cancelamento),
-            [.. medias.Select(m => new MediaDoDiaDto(m.Dia, m.Peso, m.Animais, Frase(m.Dia, m.Peso, m.Animais, hoje)))]), lote.Nome);
+            [.. medias.Select(m => new MediaDoDiaDto(m.Dia, m.Peso, m.Animais, Frase(m.Dia, m.Peso, m.Animais, hoje)))], contexto.SoLeitura, contexto.EmNomeDe),
+            lote.Nome);
     }
 
     /// <summary>"280 kg em média, 12 animais pesados em 8 de novembro."</summary>

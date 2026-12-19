@@ -49,8 +49,10 @@ public sealed class SaudeCommandHandlers(ContextoDaFazenda contexto, Repositorio
             case ResultadoSaude.LoteMudou:
                 return Erros.Campo<AvisoDto>("animais", "O lote mudou enquanto você lançava (encerrado ou com menos animais). Confira e salve de novo.");
             case ResultadoSaude.LoteEncerrado:
+                // O lote encerrado não tem mais ficha para voltar: o link leva à saúde do rebanho da fazenda
                 return BaseResult<AvisoDto>.CreateSuccess(new("Registrado.",
-                    $"Morreram todos os animais do lote {lote.Nome}: ele foi encerrado e o histórico fica guardado.", Destaque: T.Registrado), "Registrado.");
+                    $"Morreram todos os animais do lote {lote.Nome}: ele foi encerrado e o histórico fica guardado.", Destaque: T.Registrado,
+                    Link: new(T.VerSaudeDoRebanho, $"/fazenda/{id}/saude")), "Registrado.");
         }
         List<string> detalhes = q.Tipo == TipoSaude.Morte
             ? [$"O lote {lote.Nome} passa a ter {Numeros.Inteiro(lote.Quantidade - (int)animais!.Value)} animais."] : [];

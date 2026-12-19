@@ -224,6 +224,9 @@ public sealed class ConfinamentoApiTestes(ApiDeTeste api)
         var hoje = (await CorpoAsync(await doVaqueiro.GetAsync($"{rota}/hoje"))).GetProperty("data").GetProperty("trato");
         Assert.Equal(10, hoje.GetProperty("sugestoes").EnumerateObject().Count());
         Assert.NotEmpty(hoje.GetProperty("frasesBase").EnumerateArray());
+        // "Dia 1 da engorda, etapa ...": entrou hoje, na primeira etapa da dieta
+        Assert.Equal(1, hoje.GetProperty("diaDoCiclo").GetInt32());
+        Assert.False(string.IsNullOrEmpty(hoje.GetProperty("etapa").GetString()));
         var envio = hoje.GetProperty("envio").GetGuid();
         var semLeitura = await CorpoAsync(await doVaqueiro.PostAsJsonAsync($"{rota}/tratos", new { data = c.Hoje }));
         Assert.True(semLeitura.GetProperty("campos").TryGetProperty("cocho", out _), semLeitura.ToString());
@@ -242,5 +245,7 @@ public sealed class ConfinamentoApiTestes(ApiDeTeste api)
         var plano = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
         Assert.Equal($"/fazenda/{c.Fazenda}/confinamento/hoje/{c.Engorda}", plano.GetProperty("links").GetProperty("trato").GetString());
         Assert.NotNull(plano.GetProperty("entradaFalta").GetString());
+        // Entrou hoje: ainda não é hora de pesar (e a frase do peso diz quando)
+        Assert.False(plano.GetProperty("horaDePesar").GetBoolean());
     }
 }

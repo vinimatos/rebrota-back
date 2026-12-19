@@ -51,7 +51,7 @@ public sealed record FonteNaEscolhaDto(string Valor, string Nome, string Tipo);
 /// cadastro de represa por esta tela volta com <c>nova</c>: a represa nova já vem marcada se o lote não tinha água.
 /// </summary>
 public sealed record AguaDoLoteDto(string Lote, IReadOnlyList<FonteNaEscolhaDto> Opcoes, IReadOnlyList<string> Fontes, string Reserva,
-    string LinkNovaRepresa);
+    string LinkNovaRepresa, bool SoLeitura, string? EmNomeDe);
 
 /// <summary>Uma conferência da cor do olho no histórico, com a frase pronta ("8 de novembro: 12 animais, 2 com o olho claro").</summary>
 public sealed record ConferenciaFamachaDto(long Id, DateOnly Data, IReadOnlyList<int> Notas, int Animais, int Claros, string? Observacao, string Usuario,
@@ -61,20 +61,23 @@ public sealed record ConferenciaFamachaDto(long Id, DateOnly Data, IReadOnlyList
 /// A cor do olho (Famacha): só para cabras e ovelhas (<see cref="TemFamacha"/> falso: o lote é de outra espécie, a tela
 /// não se aplica e não grava). O histórico e o que vem preenchido.
 /// </summary>
-public sealed record FamachaDto(string Lote, int Quantidade, bool Ativo, bool TemFamacha, DateOnly Hoje, IReadOnlyList<ConferenciaFamachaDto> Historico);
+public sealed record FamachaDto(string Lote, int Quantidade, bool Ativo, bool TemFamacha, DateOnly Hoje, IReadOnlyList<ConferenciaFamachaDto> Historico,
+    bool SoLeitura, string? EmNomeDe);
 
 /// <summary>"Dados para a guia de trânsito": a folha com o que a guia pede e o app já sabe (não emite nem envia nada).</summary>
-public sealed record GuiaDto(string Fazenda, string Lote, int Quantidade, int Animais, FinalidadeGuia Finalidade, FolhaDaGuia Folha);
+public sealed record GuiaDto(string Fazenda, string Lote, int Quantidade, int Animais, FinalidadeGuia Finalidade, FolhaDaGuia Folha, bool SoLeitura, string? EmNomeDe);
 
 /// <summary>
 /// Raça, fase das fêmeas e descarte do lote (tudo opcional; os números como o produtor digita). <see cref="Passou"/>:
 /// o aviso quando o lote diminuiu e as fases ou o descarte passaram da quantidade.
 /// </summary>
 public sealed record DetalheDoLoteDto(string Lote, int Quantidade, bool Ativo, bool TemFemeas, IReadOnlyList<string> Racas, string? Raca, string? Prenhes,
-    string? Paridas, string? Vazias, string? Improdutivos, string? PesoAbate, string? Passou, DateTimeOffset? AtualizadoEm, string? AtualizadoPor);
+    string? Paridas, string? Vazias, string? Improdutivos, string? PesoAbate, string? Passou, DateTimeOffset? AtualizadoEm, string? AtualizadoPor,
+    bool SoLeitura, string? EmNomeDe);
 
 /// <summary>Um dia com animais pesados (balança ou fita) que pode virar a pesagem do lote: a média e quantos.</summary>
 public sealed record MediaDoDiaDto(DateOnly Dia, decimal Peso, int Animais, string Frase);
 
 /// <summary>Os animais do lote pelo brinco, com a última pesagem de cada um, e as médias que podem virar pesagem do lote.</summary>
-public sealed record AnimaisDoLoteDto(string Lote, int Quantidade, DateOnly Hoje, IReadOnlyList<AnimalNaLista> Lista, IReadOnlyList<MediaDoDiaDto> Medias);
+public sealed record AnimaisDoLoteDto(string Lote, int Quantidade, DateOnly Hoje, IReadOnlyList<AnimalNaLista> Lista, IReadOnlyList<MediaDoDiaDto> Medias,
+    bool SoLeitura, string? EmNomeDe);

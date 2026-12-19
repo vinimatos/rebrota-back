@@ -1,9 +1,10 @@
 using System.Text.Json.Nodes;
+using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Application.Dto;
 
 /// <summary>Um pasto que entra em "Separar pastos", "Tirar cerca" ou "Mudar cerca de lugar": nome e tamanho em tarefas.</summary>
-public sealed record PastoDaCercaDto(Guid Id, string Nome, string Tamanho);
+public sealed record PastoDaCercaDto(Guid Id, string Nome, string Tamanho, TipoArea Tipo, bool ReservaLegal);
 
 /// <summary>Uma divisão que vale hoje: dá para desfazer ou mudar a linha (<c>refazer</c>).</summary>
 public sealed record DivisaoFeitaDto(Guid Id, Guid AreaOriginalId, string OriginalNome, Guid AreaAId, string NomeA, Guid AreaBId, string NomeB,
@@ -13,7 +14,7 @@ public sealed record DivisaoFeitaDto(Guid Id, Guid AreaOriginalId, string Origin
 public sealed record CercaComecadaDto(Guid AreaId, string AreaNome, DateOnly Dia, string UsuarioNome);
 
 /// <summary>Um lote que está num dos pastos que mudam (cada um vai para uma das partes).</summary>
-public sealed record LoteNaCercaDto(Guid Id, string Nome, int Quantidade, Guid? AreaId, string? AreaNome);
+public sealed record LoteNaCercaDto(Guid Id, string Nome, int Quantidade, Guid? AreaId, string? AreaNome, CategoriaLote Categoria);
 
 /// <summary>Uma das duas partes, para conferir (o desenho vai no mapa).</summary>
 public sealed record ParteDaCercaDto(int Numero, string Tamanho);

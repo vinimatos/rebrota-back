@@ -269,6 +269,6 @@ public sealed class PesagemQueryHandler(ItensDaFazenda itens, RepositorioGado ga
         var hoje = relogio.Hoje;
         return BaseResult<PesagemDto>.CreateSuccess(new(lote.Nome, corrigindo?.Data ?? hoje,
             corrigindo?.PesoMedioKg.ToString("0.#", Numeros.PtBr), corrigindo?.QtdAnimais ?? lote.Quantidade, lote.Quantidade,
-            lote.Categoria.Especie().ExemploPeso(), corrigindo?.Id, hoje), lote.Nome);
+            lote.Categoria.Especie().ExemploPeso(), corrigindo?.Id, hoje, lote.Categoria), lote.Nome);
     }
 }

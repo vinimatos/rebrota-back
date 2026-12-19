@@ -26,8 +26,8 @@ public sealed record FaseDto(FaseProtocolo Fase, string Nome);
 /// <summary>
 /// Um protocolo: o título, o que vem preenchido (o mínimo e o máximo de cada semana como o produtor digita; máximo vazio
 /// quando é igual ao mínimo), quantas linhas mostrar, a versão, os lotes que seguem hoje, se algum lote já usou (aí não se
-/// exclui), se só consulta, o rastro, as fases e para onde voltar.
+/// exclui), se só consulta, o rastro, as fases, para onde voltar e hoje.
 /// </summary>
 public sealed record ProtocoloFormDto(string Titulo, long? Id, string? Nome, FaseProtocolo Fase, IReadOnlyList<string?> Minimo, IReadOnlyList<string?> Maximo,
     int Linhas, DateTimeOffset? Versao, Rastro? Rastro, IReadOnlyList<string> LotesHoje, bool JaUsado, bool SoConsulta, IReadOnlyList<AlteracaoDto> Historico,
-    IReadOnlyList<FaseDto> Fases, string Voltar);
+    IReadOnlyList<FaseDto> Fases, string Voltar, DateOnly Hoje);

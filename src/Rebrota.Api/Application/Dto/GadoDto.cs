@@ -113,4 +113,5 @@ public sealed record CurralNaEscolhaDto(Guid Id, string Nome, CapacidadeDoCurral
 public sealed record MudarLoteDto(string Lote, LoteLocal? Atual, IReadOnlyList<Area> Areas, IReadOnlyList<CurralNaEscolhaDto> Currais, DateOnly Hoje);
 
 /// <summary>A pesagem: o que vem preenchido (nova: hoje e o lote todo; correção: a pesagem que está sendo corrigida).</summary>
-public sealed record PesagemDto(string Lote, DateOnly Data, string? Peso, int Animais, int Quantidade, string ExemploPeso, long? Corrigindo, DateOnly Hoje);
+public sealed record PesagemDto(string Lote, DateOnly Data, string? Peso, int Animais, int Quantidade, string ExemploPeso, long? Corrigindo, DateOnly Hoje,
+    CategoriaLote Categoria);

@@ -1830,11 +1830,14 @@
     "telasGuardando": "Preparando o Rebrota para abrir sem sinal ({n} de {total})…",
     "telasProntas": "Pronto: o Rebrota abre sem sinal.",
     "telasIncompletas": "Uma parte do Rebrota não ficou pronta para abrir sem sinal. Abra o Rebrota de novo com sinal antes de ir para a roça.",
-    "entrarSemSinal": "Sem sinal agora. Para entrar no Rebrota é preciso sinal: tente de novo quando ele voltar."
+    "entrarSemSinal": "Sem sinal agora. Para entrar no Rebrota é preciso sinal: tente de novo quando ele voltar.",
+    "tentarDeNovo": "Tentar de novo",
+    "naoDeuEnviar": "Não deu para enviar agora. Confira a internet e toque de novo."
   },
   "saude": {
     "_comentario": "Saúde do rebanho em \"O que merece sua atenção?\". Registra e lembra; nunca diagnostica nem indica remédio. Marcas: {dose}, {data}, {remedio}.",
     "registrado": "Registrado",
+    "verSaudeDoRebanho": "Ver a saúde do rebanho",
     "salvarLancamento": "Salvar lançamento",
     "remedioGuardado": "Remédio guardado",
     "guardarRemedio": "Guardar remédio",

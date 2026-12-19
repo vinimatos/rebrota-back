@@ -182,7 +182,7 @@ public sealed class AlimentoQueryHandler(ContextoDaFazenda contexto, Repositorio
         var soConsulta = contexto.SoLeitura || atual?.Rastro.Excluido == true;
         if (atual is not { } a)
             return BaseResult<AlimentoDto>.CreateSuccess(new(null, null, t.OutroAlimento, null, [], [], produtos, null, null, false, null, null, null, null, null,
-                null, null, null, Guid.NewGuid(), Guid.NewGuid(), hoje, soConsulta, voltar));
+                null, null, null, Guid.NewGuid(), Guid.NewGuid(), hoje, soConsulta, voltar, hoje));
 
         var historico = await alteracoes.ListarAsync(id, [RegistroAlterado.Ingrediente], a.Id, cancelamento: cancelamento);
         var precos = await ingredientes.PrecosAsync(id, a.Id, cancelamento);
@@ -194,7 +194,7 @@ public sealed class AlimentoQueryHandler(ContextoDaFazenda contexto, Repositorio
             [.. precos.Select(p => new PrecoDoAlimentoDto(p, PrecoDoQuilo(p.PrecoKg), Formatos.Data(p.Data, hoje)))],
             HistoricoDeAlteracoes.Montar(historico, false, relogio.Fuso, hoje), produtos, a.Nome, a.Classe, a.NaoUsual, P(comp.MsPct), P(comp.PbPct),
             P(comp.NdtPct), P(comp.FdnPct), P(comp.EePct), a.Laudo, a.Produto is { } produto ? ValorProduto(produto) : "", a.Rastro.Versao, null,
-            Guid.NewGuid(), hoje, soConsulta, voltar));
+            Guid.NewGuid(), hoje, soConsulta, voltar, hoje));
     }
 }
 

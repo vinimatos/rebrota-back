@@ -379,7 +379,7 @@ public sealed class RetratoDaFazendaQueryHandler(RepositorioAutorizacaoDados aut
             Frases.Preencher(td.RetratoAutorizado, ("produtor", a.ProdutorNome), ("data", Datas.PorExtenso(a.ValidaAte!.Value, hoje))),
             Frases.Preencher(td.RetratoAoVivo, ("data", Datas.PorExtenso(hoje, new DateOnly(1, 1, 1)))), peloAdministrador, r.Fazenda,
             [.. r.Partes.Select(p => new ParteDoRetratoDto(p, regra.Parte(p).Nome))], r.Identificacao, chuva, rebanho, r.Pasto, r.Dinheiro, td,
-            peloAdministrador ? "/consulta" : "/consulta/fazendas"));
+            peloAdministrador ? "/consulta" : "/consulta/fazendas", hoje));
     }
 
     private static BaseResult<RetratoDaFazendaDto> NaoEncontrado() => BaseResult<RetratoDaFazendaDto>.NaoEncontrado("Retrato não encontrado.");

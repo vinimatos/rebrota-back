@@ -16,10 +16,10 @@ public sealed record AguaDto(DateOnly Hoje, AcessoDto Acesso, bool VeGado, int P
 public sealed record PastoDaRepresaDto(Guid Id, string Nome, int? Numero);
 
 /// <summary>O formulário de represa nova: os pastos, o mapa de marcar o ponto e o código do envio (sem sinal).</summary>
-public sealed record NovaRepresaDto(IReadOnlyList<PastoDaRepresaDto> Pastos, JsonObject Mapa, Guid Envio, string? EmNomeDe);
+public sealed record NovaRepresaDto(IReadOnlyList<PastoDaRepresaDto> Pastos, JsonObject Mapa, Guid Envio, string? EmNomeDe, bool SoLeitura);
 
 /// <summary>"Marcar no mapa" da represa cadastrada pelo produtor: o nome, a marca de hoje e o mapa.</summary>
-public sealed record MarcarRepresaDto(Guid Represa, string Nome, PontoNoMapa Ponto, JsonObject Mapa, string? EmNomeDe);
+public sealed record MarcarRepresaDto(Guid Represa, string Nome, PontoNoMapa Ponto, JsonObject Mapa, string? EmNomeDe, bool SoLeitura);
 
 /// <summary>Uma fonte de água para a análise: "r:{área}" para represa, "e:{estrutura}" para a fonte da manutenção.</summary>
 public sealed record FonteDeAguaDto(string Valor, string Nome);

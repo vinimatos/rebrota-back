@@ -110,7 +110,8 @@ public sealed class SuporteCommandHandlers(RepositorioUsuarios usuarios, Reposit
             try
             {
                 if (!await equipe.AdicionarAsync(fazenda!.Id, u.Id, papel, atual.Id, cancellationToken))
-                    return new Feito(null, $"{u.Nome} já é da equipe de {fazenda.Nome}.", "Para mudar o papel, use a lista de fazendas.", JaRegistrado: true);
+                    return new Feito(null, $"{u.Nome} já é da equipe de {fazenda.Nome}.", "Para mudar o papel, use a lista de fazendas.", JaRegistrado: true,
+                        Tipo: TipoDoAviso.Aviso);
             }
             catch (PostgresException erro) when (erro.SqlState == PostgresErrorCodes.CheckViolation)
             {
@@ -150,8 +151,10 @@ public sealed class SuporteCommandHandlers(RepositorioUsuarios usuarios, Reposit
 
     /// <summary>
     /// O que a ação fez: a frase da trilha (nula quando nada mudou) e o aviso; ou, em <see cref="Resultado"/>, a recusa.
+    /// <see cref="Tipo"/>: a cor do aviso, como no monólito: "Nada mudou." em verde, "já é da equipe" em amarelo.
     /// </summary>
-    private sealed record Feito(string? Trilha, string Aviso, string? Detalhe = null, bool JaRegistrado = false, BaseResult<AvisoDto>? Resultado = null)
+    private sealed record Feito(string? Trilha, string Aviso, string? Detalhe = null, bool JaRegistrado = false, BaseResult<AvisoDto>? Resultado = null,
+        string Tipo = TipoDoAviso.Sucesso)
     {
         public static Feito NadaMudou() => new(null, "Nada mudou.", JaRegistrado: true);
         public static Feito Campo(string campo, string mensagem) => new(null, "", Resultado: Erros.Campo<AvisoDto>(campo, mensagem));
@@ -167,6 +170,6 @@ public sealed class SuporteCommandHandlers(RepositorioUsuarios usuarios, Reposit
         var feito = await acao(usuario);
         if (feito.Resultado is { } recusa) return recusa;
         if (feito.Trilha is not null) await suporte.RegistrarAsync(atual.Nome, usuario.Id, feito.Trilha, cancelamento);
-        return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(feito.Aviso, feito.Detalhe, JaRegistrado: feito.JaRegistrado), feito.Aviso);
+        return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(feito.Aviso, feito.Detalhe, JaRegistrado: feito.JaRegistrado) { Tipo = feito.Tipo }, feito.Aviso);
     }
 }

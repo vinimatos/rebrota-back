@@ -45,8 +45,11 @@ public sealed record RelatorioCarDaFazendaDto(long Id, string Codigo, RelatorioC
 /// <summary>Uma abertura dos dados pelo agente: "8 de novembro, às 14h05" e as partes mostradas.</summary>
 public sealed record AberturaDosDadosDto(DateTimeOffset Quando, string Texto, string Partes);
 
-/// <summary>O que o agente de crédito abriu dos dados da fazenda: quem, a situação, de quando a quando, o que vê e cada abertura.</summary>
-public sealed record AberturasDosDadosDto(long Id, string Quem, SituacaoAutorizacao Situacao, string Andamento, string Periodo, string Ve,
+/// <summary>
+/// O que o agente de crédito abriu dos dados da fazenda: quem (a frase e o <see cref="Nome"/> sozinho, para o título), a
+/// situação, de quando a quando, o que vê e cada abertura.
+/// </summary>
+public sealed record AberturasDosDadosDto(long Id, string Quem, string Nome, SituacaoAutorizacao Situacao, string Andamento, string Periodo, string Ve,
     IReadOnlyList<AberturaDosDadosDto> Aberturas, string Voltar, bool SoLeitura, string? EmNomeDe);
 
 /// <summary>Uma fazenda do produtor para guardar o relatório ou liberar os dados: reconhecida pelo mesmo CAR ou pelo desenho (o texto).</summary>
@@ -55,13 +58,15 @@ public sealed record FazendaParaResponderDto(Guid Id, string Nome, bool Reconhec
 /// <summary>
 /// Um relatório do CAR que mandaram ao produtor (pelo sino): o relatório, as fazendas dele para guardar e a sugerida (a
 /// escolhida por quem mandou, a reconhecida ou a única). Só o destinatário abre, e só enquanto espera a resposta.
+/// <see cref="EnviadoPorNome"/>: o nome de quem mandou, sozinho ("Aceitar pela fazenda o relatório de {nome}").
 /// </summary>
 public sealed record RelatorioCarParaResponderDto(long Id, string Codigo, RelatorioCarNaTelaDto Tela, IReadOnlyList<FazendaParaResponderDto> Fazendas,
-    Guid? FazendaId, bool PelaFazenda);
+    Guid? FazendaId, bool PelaFazenda, string EnviadoPorNome);
 
 /// <summary>
 /// Um pedido do agente de crédito para ver os dados (pelo sino): quem pede, as fazendas do produtor, a sugerida e as
 /// partes (todas marcadas, menos os gastos). Vale por <see cref="DiasDeValidade"/> dias depois do aceite.
+/// <see cref="PedidoEm"/>: o dia do pedido, no horário oficial ("pediu em 8 de dezembro").
 /// </summary>
 public sealed record PedidoDeDadosParaResponderDto(long Id, string Quem, string Celular, IReadOnlyList<FazendaParaResponderDto> Fazendas, Guid? FazendaId,
-    bool PelaFazenda, IReadOnlyList<ParteDosDadosDto> Partes, int DiasDeValidade);
+    bool PelaFazenda, IReadOnlyList<ParteDosDadosDto> Partes, int DiasDeValidade, DateOnly PedidoEm);

@@ -75,8 +75,10 @@ var origens = (builder.Configuration["Cors:Origens"] ?? "")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 if (builder.Environment.IsDevelopment())
     origens = [.. origens, "http://localhost:5173", "https://localhost:5173"];
-// Com credenciais: o cookie de renovação do front web (CookieRenovacao) vai e volta só para essas origens
-builder.Services.AddCors(opcoes => opcoes.AddDefaultPolicy(p => p.WithOrigins(origens).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+// Com credenciais: o cookie de renovação do front web (CookieRenovacao) vai e volta só para essas origens. O nome do
+// arquivo baixado (Content-Disposition) fica visível para o front, que está em outra origem
+builder.Services.AddCors(opcoes => opcoes.AddDefaultPolicy(p => p.WithOrigins(origens).AllowAnyHeader().AllowAnyMethod().AllowCredentials()
+    .WithExposedHeaders("Content-Disposition")));
 
 // Atrás do proxy da hospedagem, que recebe o HTTPS e repassa HTTP
 builder.Services.Configure<ForwardedHeadersOptions>(opcoes =>
