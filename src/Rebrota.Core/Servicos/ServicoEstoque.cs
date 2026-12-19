@@ -5,7 +5,7 @@ namespace Rebrota.Core.Servicos;
 
 /// <summary>
 /// Estoque de ração, sem banco e sem tela. O estoque de hoje é conta: a última contagem do produtor (ou zero) mais
-/// as compras depois dela, menos o que os lotes comem pelo "O que ele come" (kg por animal × animais × dias) e as
+/// as compras depois dela, menos o que os lotes comem pelo "O que ele come" (kg por animal × os animais de cada dia × dias) e as
 /// saídas avulsas (perda, empréstimo). Compras, contagens e saídas excluídas não entram (o repositório já as deixa de fora).
 /// Por isso a tela diz "deve ter" e pede para contar de vez em quando. Até quando dá: o que sobra ÷ o consumo de hoje.
 /// </summary>
@@ -87,6 +87,42 @@ public sealed class ServicoEstoque(Frases frases)
             : s)];
         return [.. lista.OrderBy(s => s.Nivel switch { NivelEstoque.Acabou => 0, NivelEstoque.Acabando => 1, NivelEstoque.Atencao => 2, NivelEstoque.Bom => 3, _ => 4 })
             .ThenBy(s => s.Ate ?? DateOnly.MaxValue)];
+    }
+
+    /// <summary>
+    /// O "O que ele come" por animal dividido nos períodos em que o lote teve outro tamanho (venda de parte, morte, edição),
+    /// para o estoque descontar o que o lote comeu com os animais que tinha em cada dia, e não com os de hoje o tempo
+    /// todo. O último pedaço fica com os animais de hoje (<paramref name="animaisHoje"/>) e com o fim do registro: o
+    /// consumo de hoje não muda. As mudanças depois de <paramref name="hoje"/> não dividem nada.
+    /// </summary>
+    /// <param name="mudancas">O histórico do lote, do mais antigo para o mais novo (no mesmo dia, vale a última).</param>
+    public static IEnumerable<ConsumoRacao> PeloTamanhoDoLote(ConsumoRacao consumo, int animaisHoje, IReadOnlyList<MudancaDeTamanho> mudancas,
+        DateOnly hoje)
+    {
+        // Uma mudança por dia (a última do dia) até hoje; depois da última, o lote tem os animais de hoje
+        var dias = mudancas.Where(m => m.Data <= hoje).GroupBy(m => m.Data).Select(g => (Data: g.Key, Depois: g.Last().Depois)).OrderBy(m => m.Data).ToList();
+        if (dias.Count == 0)
+        {
+            yield return consumo with { Animais = animaisHoje };
+            yield break;
+        }
+        int Tamanho(int i) => i == dias.Count - 1 ? animaisHoje : dias[i].Depois;
+        // Antes da primeira mudança, o lote tinha o "antes" dela
+        var antesDeTudo = mudancas.Where(m => m.Data == dias[0].Data).First().Antes;
+        int TamanhoEm(DateOnly dia) => dias.FindLastIndex(m => m.Data <= dia) is var i and >= 0 ? Tamanho(i) : antesDeTudo;
+
+        var inicio = consumo.Desde;
+        var animais = TamanhoEm(inicio);
+        for (var i = 0; i < dias.Count; i++)
+        {
+            var dia = dias[i].Data;
+            if (dia <= inicio) continue;
+            if (consumo.Ate is { } fim && dia >= fim) break;
+            if (Tamanho(i) == animais) continue;
+            yield return consumo with { Animais = animais, Desde = inicio, Ate = dia };
+            (inicio, animais) = (dia, Tamanho(i));
+        }
+        yield return consumo with { Animais = animais, Desde = inicio };
     }
 
     /// <summary>

@@ -96,7 +96,34 @@ public sealed class CorrecaoNoBancoTestes(BancoDeTeste banco) : IClassFixture<Ba
 
     private static async Task<decimal> SaldoAsync(RepositorioEstoque repositorio, Guid fazenda) =>
         Assert.Single(new ServicoEstoque(Frases.Padrao).Calcular(await repositorio.ComprasAsync(fazenda), await repositorio.ContagensAsync(fazenda),
-            await repositorio.ConsumosAsync(fazenda), Hoje, await repositorio.SaidasAsync(fazenda))).SaldoKg;
+            await repositorio.ConsumosAsync(fazenda, Hoje), Hoje, await repositorio.SaidasAsync(fazenda))).SaldoKg;
+
+    [FatoComBanco]
+    public async Task Estoque_DescontaOConsumoComOTamanhoDoLoteEmCadaPeriodo()
+    {
+        await using var conexao = await banco.Fabrica.AbrirAsync();
+        var (usuario, fazenda) = await CriarAsync(conexao);
+        var lote = await conexao.ExecuteScalarAsync<Guid>(
+            "INSERT INTO lote (fazenda_id, nome, categoria, quantidade) VALUES (@fazenda, 'Garrotes', 'garrote', 1200) RETURNING id", new { fazenda });
+        // Ração por animal (2 kg) e sal pelo lote todo (50 kg por dia), desde 1/10
+        await conexao.ExecuteAsync("""
+            INSERT INTO suplemento (lote_id, tipo, nome, kg_dia_por_animal, desde) VALUES (@lote, 'racao', 'Engorda', 2, '2026-10-01');
+            INSERT INTO suplemento (lote_id, tipo, kg_dia_por_animal, kg_dia_lote, desde) VALUES (@lote, 'sal_mineral', 0.042, 50, '2026-10-01');
+            """, new { lote });
+        // Em 1/11, a edição do lote passou de 1.200 para 1.000 animais (o histórico grava com o ponto do milhar)
+        await new RepositorioGado(banco.Fabrica).EditarAsync(lote, "Garrotes", CategoriaLote.Garrote, 1000,
+            [("quantidade", Numeros.Inteiro(1200), Numeros.Inteiro(1000))], new DateOnly(2026, 11, 1), usuario);
+
+        var consumos = await new RepositorioEstoque(banco.Fabrica).ConsumosAsync(fazenda, Hoje);
+        var racao = consumos.Where(c => c.Produto.Tipo == TipoSuplemento.Racao).OrderBy(c => c.Desde).ToList();
+        Assert.Equal([(1200, new DateOnly(2026, 10, 1), (DateOnly?)new DateOnly(2026, 11, 1)), (1000, new DateOnly(2026, 11, 1), null)],
+            racao.Select(c => (c.Animais, c.Desde, c.Ate)));
+        // O informado pelo lote todo não muda com o tamanho: um registro, 50 kg por dia
+        var sal = Assert.Single(consumos, c => c.Produto.Tipo == TipoSuplemento.SalMineral);
+        Assert.Equal(50m, sal.KgDiaPorAnimal * sal.Animais);
+        // Mudança depois de hoje não divide
+        Assert.Single(await new RepositorioEstoque(banco.Fabrica).ConsumosAsync(fazenda, new DateOnly(2026, 10, 31)), c => c.Produto.Tipo == TipoSuplemento.Racao);
+    }
 
     [FatoComBanco]
     public async Task Estoque_CorrigeSaidaRefazOSaldoSemDuplicarEGuardaOAntes()
