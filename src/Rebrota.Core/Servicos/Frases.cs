@@ -1175,6 +1175,7 @@ public sealed class FrasesPainel
     public string Rebrota { get; init; } = "";
     public string TudoDaFazenda { get; init; } = "";
     public IReadOnlyList<string> MesesCurtos { get; init; } = [];
+    public string AutonomiaAcabou { get; init; } = "";
 }
 
 public sealed class FrasesTelaLimpa
@@ -1703,6 +1704,11 @@ public sealed class FrasesAutonomia
     public string FaltaResumo { get; init; } = "";
     public string FaltaResumoUma { get; init; } = "";
     public string ESeTitulo { get; init; } = "";
+    public string ComidaAcabou { get; init; } = "";
+    public string SuplementoAcabou { get; init; } = "";
+    public string AguaAcabou { get; init; } = "";
+    public string NotaJaAcabou { get; init; } = "";
+    public string CurtaAcabou { get; init; } = "";
 }
 
 /// <summary>Água do lote: o cartão na tela do lote, a tela Água do lote e o aviso depois de salvar. Ver <see cref="ServicoAguaDoLote"/>.</summary>
@@ -4505,6 +4511,8 @@ public sealed class FrasesComidaParaASeca
     public string VerConta { get; init; } = "";
     public string VerAutonomia { get; init; } = "";
     public string Simular { get; init; } = "";
+    public string ComidaAcabou { get; init; } = "";
+    public string ConferirEstoque { get; init; } = "";
 }
 
 /// <summary>Ano bom, normal e seco pela chuva da fazenda (<see cref="ServicoCenariosDeChuva"/>).</summary>

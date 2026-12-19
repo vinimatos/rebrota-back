@@ -130,6 +130,7 @@ public sealed class ServicoComidaParaASeca(Frases frases)
         bool chuvaPegou)
     {
         var linkAutonomia = $"/fazenda/{fazendaId}/autonomia";
+        var linkEstoque = $"/fazenda/{fazendaId}/estoque";
         var linkLotacao = alvo is null ? $"/fazenda/{fazendaId}/lotacao" : $"/fazenda/{fazendaId}/lotacao?ate={alvo.Data:yyyy-MM-dd}";
         var aVista = new List<LinhaDaSeca>();
         LinhaDaSeca? porQueEssaData = null;
@@ -137,6 +138,8 @@ public sealed class ServicoComidaParaASeca(Frases frases)
         Selo selo;
         var semComida = false;
         var semCapim = false;
+        // A comida (ou o suplemento) que já acabou pela conta: a frase dela e o botão de conferir o estoque
+        var acabou = conta.ComidaNaTela is { } naTela && ServicoAutonomia.JaAcabou(naTela, hoje);
         if (alvo is not null && lotacao is not null && resposta is { Selo: { } seloLotacao })
         {
             link = linkLotacao;
@@ -146,9 +149,10 @@ public sealed class ServicoComidaParaASeca(Frases frases)
             {
                 // Sem comida informada a conta daria "0 a 0": diz o que falta, com selo de pendência (não de alerta). Com o
                 // suplemento lançado ou só sal mineral (gado no pasto), o que falta é medir o capim, não lançar comida
-                semComida = conta.Suplemento is null && conta.NoPastoCom is null;
-                semCapim = !semComida;
-                frase = conta.Suplemento is not null ? T.SemContaSuplemento
+                semComida = conta.Suplemento is null && conta.NoPastoCom is null && !acabou;
+                semCapim = !semComida && !acabou;
+                frase = acabou ? autonomia.Comida
+                    : conta.Suplemento is not null ? T.SemContaSuplemento
                     : conta.NoPastoCom is { } sal ? Preencher(T.SemContaSoPasto, ("nome", sal.Nome.ToLowerInvariant()))
                     : T.SemConta;
                 selo = Selo.SemDados;
@@ -181,8 +185,9 @@ public sealed class ServicoComidaParaASeca(Frases frases)
         var agua = Agua(conta.Agua, autonomia.Agua, alvo, hoje, linkAutonomia);
         return new(frase, link, selo, TextoDoSelo(selo), aVista, mais, secaDeUmAno)
         {
-            Acao = semComida ? new(T.LancarComida, linkAutonomia) : semCapim ? new(T.MedirCapim, $"{linkLotacao}#capim") : null,
-            Partes = Partes(lotacao, conta, agua, linkLotacao, linkAutonomia),
+            Acao = semComida ? new(T.LancarComida, linkAutonomia) : semCapim ? new(T.MedirCapim, $"{linkLotacao}#capim")
+                : acabou ? new(T.ConferirEstoque, linkEstoque) : null,
+            Partes = Partes(lotacao, conta, agua, linkLotacao, linkAutonomia, acabou ? linkEstoque : null),
             Agua = agua,
             PorQueEssaData = porQueEssaData,
         };
@@ -207,11 +212,12 @@ public sealed class ServicoComidaParaASeca(Frases frases)
     }
 
     /// <summary>
-    /// O capim (medido ou não; só com a conta da lotação), a comida guardada (lançada ou não) e a água (dá, pode faltar
-    /// ou falta informar), com os dados que o cartão já tem.
+    /// O capim (medido ou não; só com a conta da lotação), a comida guardada (lançada, acabou pela conta ou não lançada) e a
+    /// água (dá, pode faltar ou falta informar), com os dados que o cartão já tem.
     /// </summary>
+    /// <param name="linkEstoqueAcabou">O estoque, quando a comida da tela já acabou pela conta (nulo: não acabou).</param>
     private List<ParteDaSeca> Partes(AjusteDeLotacao? lotacao, AutonomiaDaFazenda conta, AguaDaSeca agua, string linkLotacao,
-        string linkAutonomia)
+        string linkAutonomia, string? linkEstoqueAcabou)
     {
         var partes = new List<ParteDaSeca>();
         if (lotacao is not null)
@@ -220,8 +226,11 @@ public sealed class ServicoComidaParaASeca(Frases frases)
                 : new(T.ParteCapim, EstadoDaParte.Pendente, T.CapimFalta, $"{linkLotacao}#capim"));
         // A comida guardada que nenhum lote come ainda (o silo fechado) também está lançada
         var comidaLancada = conta.Comida is not null || conta.Guardadas is { Count: > 0 } || lotacao is { Reservas.Count: > 0 };
-        // Gado no pasto com suplemento: a comida dele está lançada (o capim é a outra parte da conta)
-        partes.Add(comidaLancada ? new(T.ParteComida, EstadoDaParte.Ok, T.ComidaOk, linkAutonomia)
+        // Gado no pasto com suplemento: a comida dele está lançada (o capim é a outra parte da conta). A que já acabou pela
+        // conta (sem outra guardada) pede para conferir o estoque
+        partes.Add(linkEstoqueAcabou is not null && conta.Guardadas is not { Count: > 0 } && lotacao is not { Reservas.Count: > 0 }
+            ? new(T.ParteComida, EstadoDaParte.Atencao, T.ComidaAcabou, linkEstoqueAcabou)
+            : comidaLancada ? new(T.ParteComida, EstadoDaParte.Ok, T.ComidaOk, linkAutonomia)
             : conta.Suplemento is not null ? new(T.ParteComida, EstadoDaParte.Ok, T.ComidaSuplemento, linkAutonomia)
             : conta.NoPastoCom is not null ? new(T.ParteComida, EstadoDaParte.Pendente, T.ComidaSoPasto, linkAutonomia)
             : new(T.ParteComida, EstadoDaParte.Pendente, T.ComidaFalta, linkAutonomia));

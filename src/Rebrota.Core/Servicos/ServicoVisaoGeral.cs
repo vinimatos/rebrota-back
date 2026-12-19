@@ -118,7 +118,9 @@ public sealed partial class ServicoPainelGerencial
                     ? new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, Textos.SoPastoCurta, Textos.VerPrevisao, DestinoPainel.Autonomia,
                         Preencher(Textos.AutonomiaSoPasto, ("nome", sal.Nome.ToLowerInvariant())))
                     : new(NumeroPainel.Autonomia, Textos.AutonomiaEstimada, null, Textos.InformarComida, DestinoPainel.Autonomia);
-        var detalhe = comida.Tipo == TipoFonte.Complemento ? Preencher(Textos.AutonomiaSuplemento, ("nome", comida.Nome)) : Textos.AutonomiaDetalhe;
+        // O que já acabou pela conta diz o que fazer: contar o que tem ou lançar a compra
+        var detalhe = ServicoAutonomia.JaAcabou(comida, hoje) ? Preencher(Textos.AutonomiaAcabou, ("nome", comida.Nome))
+            : comida.Tipo == TipoFonte.Complemento ? Preencher(Textos.AutonomiaSuplemento, ("nome", comida.Nome)) : Textos.AutonomiaDetalhe;
         if (conta is not null && autonomia.GuardadaCurta(conta) is { } guardada) detalhe = $"{detalhe}. {guardada}";
         var valor = comida.NaoAcaba ? Textos.NaoAcabaCurta
             : comida.De is not { } de ? Textos.MaisDeUmAnoCurta

@@ -51,6 +51,9 @@ public sealed class ServicoAutonomia(Frases frases)
     public static bool EhAlimento(ProdutoRacao produto) =>
         produto.Tipo != TipoSuplemento.SalMineral && !(produto.Tipo == TipoSuplemento.Outro && Insumos.EUreia(produto.Nome));
 
+    /// <summary>A fonte que, pela conta, já acabou (o fim é hoje ou antes).</summary>
+    public static bool JaAcabou(FonteDaFazenda f, DateOnly hoje) => !f.NaoAcaba && (f.Ate ?? f.De) is { } fim && fim <= hoje;
+
     /// <param name="fatorDeConsumo">Quanto o rebanho come e bebe daqui a tantos dias, em relação a hoje (1 = igual), pelo ganho de peso.</param>
     /// <param name="consumoAguaLitros">Litros por dia que os lotes bebem no dia (nulo: com o peso de hoje), a mesma conta das represas.</param>
     /// <param name="lotesSemComida">Lotes ativos sem nada lançado do que comem no cocho (nem comida de volume, nem suplemento).</param>
@@ -66,20 +69,25 @@ public sealed class ServicoAutonomia(Frases frases)
         var lista = new List<FonteDaFazenda>();
         // Sal mineral e ureia pura: entram no balanço, mas não viram os dias de comida da tela
         var naoAlimento = new HashSet<FonteDaFazenda>(ReferenceEqualityComparer.Instance);
+        // O que, pela conta, já acabou (o consumo passou do estoque): só aparece no lugar da resposta quando não há outra
+        // comida nem suplemento com dias; o que falta diz para contar ou lançar a compra
+        var acabados = new HashSet<FonteDaFazenda>(ReferenceEqualityComparer.Instance);
         foreach (var s in estoque.Where(s => s.ConsumoKgDia > 0))
         {
             var volume = EhVolume(s.Produto.Tipo);
-            DateOnly? de = null;
-            if (s.Ate is { } ate)
+            var acabou = s.Nivel == NivelEstoque.Acabou || s.Ate is null;
+            DateOnly? de = acabou ? hoje : null;
+            if (!acabou && s.Ate is { } ate)
             {
                 var dias = Math.Max(0, ate.DayNumber - hoje.DayNumber);
                 de = hoje.AddDays((int)Math.Floor(dias / Math.Max(1, fatorDeConsumo(dias))));
             }
             var linha = new FonteDaFazenda(volume ? TipoFonte.Comida : TipoFonte.Complemento, s.Produto.NomeNaTela, OrigemDado.Estimativa,
-                Numeros.Kg(Math.Max(0, s.SaldoKg)), Preencher(Textos.PorDia, ("quanto", Numeros.Kg(s.ConsumoKgDia))), de, s.Ate, false,
-                s.Ate is null ? Textos.SemContagem : null, null, $"/fazenda/{fazendaId}/estoque");
+                Numeros.Kg(Math.Max(0, s.SaldoKg)), Preencher(Textos.PorDia, ("quanto", Numeros.Kg(s.ConsumoKgDia))), de, acabou ? hoje : s.Ate, false,
+                null, null, $"/fazenda/{fazendaId}/estoque");
             lista.Add(linha);
             if (!volume && !EhAlimento(s.Produto)) naoAlimento.Add(linha);
+            if (acabou) acabados.Add(linha);
         }
 
         foreach (var r in represas.Where(r => r.Animais > 0 || r.AnimaisQueChegam > 0))
@@ -145,14 +153,19 @@ public sealed class ServicoAutonomia(Frases frases)
 
         // A fonte cujos lotes têm todos reserva não é o fim da água: a conta segue pela reserva
         FonteDaFazenda? Primeira(TipoFonte tipo) =>
-            lista.Where(f => f.Tipo == tipo && !f.ComReserva && f.SemDado is null && f.De is not null).MinBy(f => f.De)
-            ?? lista.FirstOrDefault(f => f.Tipo == tipo && !f.ComReserva && f.SemDado is null && (f.NaoAcaba || f.Nota is not null));
-        var comida = Primeira(TipoFonte.Comida);
+            lista.Where(f => f.Tipo == tipo && !f.ComReserva && f.SemDado is null && f.De is not null && !acabados.Contains(f)).MinBy(f => f.De)
+            ?? lista.FirstOrDefault(f => f.Tipo == tipo && !f.ComReserva && f.SemDado is null && (f.NaoAcaba || f.Nota is not null) && !acabados.Contains(f));
+        var comidaComDias = Primeira(TipoFonte.Comida);
         // Gado no pasto com suplemento: o que acaba primeiro aparece no lugar de "falta lançar" (só na tela). Sal mineral e
         // ureia pura não contam: sem outro suplemento, o gado está só no pasto
-        var suplemento = comida is null
-            ? lista.Where(f => f.Tipo == TipoFonte.Complemento && !naoAlimento.Contains(f) && f.SemDado is null && f.De is not null).MinBy(f => f.De)
+        var suplementoComDias = comidaComDias is null
+            ? lista.Where(f => f.Tipo == TipoFonte.Complemento && !naoAlimento.Contains(f) && f.De is not null && !acabados.Contains(f)).MinBy(f => f.De)
             : null;
+        // Sem nada com dias, o que já acabou fica no lugar de "falta lançar": primeiro a comida de volume, depois o suplemento
+        var comida = comidaComDias ?? (suplementoComDias is null ? lista.FirstOrDefault(f => f.Tipo == TipoFonte.Comida && acabados.Contains(f)) : null);
+        var suplemento = suplementoComDias ?? (comida is null
+            ? lista.FirstOrDefault(f => f.Tipo == TipoFonte.Complemento && !naoAlimento.Contains(f) && acabados.Contains(f))
+            : null);
         var noPastoCom = comida is null && suplemento is null ? lista.FirstOrDefault(naoAlimento.Contains) : null;
         var agua = Primeira(TipoFonte.Agua);
         var complementos = comida?.De is { } deComida
@@ -164,6 +177,7 @@ public sealed class ServicoAutonomia(Frases frases)
         falta.AddRange(faltaEstoque ?? []);
         falta.AddRange(lotesSemAgua.Select(l => Preencher(Textos.FaltaAgua, ("lote", l))));
         falta.AddRange(lista.Where(f => f.SemDado is not null).Select(f => $"{f.Nome}: {f.SemDado}"));
+        falta.AddRange(lista.Where(acabados.Contains).Select(f => $"{f.Nome}: {Textos.SemContagem}"));
         return new(comida, agua, [.. lista.OrderBy(f => f.Tipo == TipoFonte.Agua ? 1 : 0).ThenBy(f => f.De ?? DateOnly.MaxValue)], complementos, falta,
             suplemento, noPastoCom);
     }
@@ -249,16 +263,21 @@ public sealed class ServicoAutonomia(Frases frases)
     /// </summary>
     public (string Comida, string Agua, string? Primeiro) FrasesDoCartao(AutonomiaDaFazenda a, DateOnly hoje)
     {
-        var comida = a.Comida is { } c ? Preencher(Textos.Comida, ("faixa", Faixa(c, hoje)))
-            : a.Suplemento is { } s ? Preencher(Textos.Suplemento, ("nome", s.Nome), ("faixa", Faixa(s, hoje)))
+        var comida = a.Comida is { } c
+                ? JaAcabou(c, hoje) ? Preencher(Textos.ComidaAcabou, ("nome", c.Nome)) : Preencher(Textos.Comida, ("faixa", Faixa(c, hoje)))
+            : a.Suplemento is { } s
+                ? JaAcabou(s, hoje) ? Preencher(Textos.SuplementoAcabou, ("nome", s.Nome)) : Preencher(Textos.Suplemento, ("nome", s.Nome), ("faixa", Faixa(s, hoje)))
             : a.DiasGuardada is { } dias ? Preencher(Textos.GuardadaSo, ("dias", dias))
             : a.NoPastoCom is { } sal ? Preencher(Textos.SoPasto, ("nome", sal.Nome.ToLowerInvariant()))
             : Textos.ComidaSemDado;
         // A comida guardada que nenhum lote come ainda vem junto, menos quando ela já é a frase
         if (a.ComidaNaTela is not null || a.DiasGuardada is null) comida = Juntar(comida, GuardadaCurta(a))!;
-        var agua = a.Agua is { } g ? Preencher(Textos.Agua, ("faixa", Faixa(g, hoje))) : Textos.AguaSemDado;
+        var agua = a.Agua is { } g
+            ? JaAcabou(g, hoje) ? Preencher(Textos.AguaAcabou, ("nome", g.Nome)) : Preencher(Textos.Agua, ("faixa", Faixa(g, hoje)))
+            : Textos.AguaSemDado;
         var primeira = new[] { a.ComidaNaTela, a.Agua }.Where(f => f?.De is not null && !f.NaoAcaba).MinBy(f => f!.De);
-        return (comida, agua, primeira is null ? null : Preencher(Textos.Primeiro, ("nome", primeira.Nome)));
+        // O que já acabou já diz isso na frase dele
+        return (comida, agua, primeira is null || JaAcabou(primeira, hoje) ? null : Preencher(Textos.Primeiro, ("nome", primeira.Nome)));
     }
 
     /// <summary>
@@ -298,7 +317,9 @@ public sealed class ServicoAutonomia(Frases frases)
         var nota = ReferenceEquals(f, primeira) ? Preencher(Textos.AcabaPrimeiro, ("nome", f.Nome))
             : doSuplemento ? Preencher(Textos.NotaSuplemento, ("nome", f.Nome)) : null;
         var situacao = dDe < DiasUrgente ? SituacaoDaResposta.Urgente : dDe < DiasAtencao ? SituacaoDaResposta.Atencao : SituacaoDaResposta.Folga;
-        if (dAte == 0) return new(tipo, rotulo, Textos.DestaqueJaAcabou, Textos.DetalheJaAcabou, nota, SituacaoDaResposta.Urgente);
+        if (dAte == 0)
+            return new(tipo, rotulo, Textos.DestaqueJaAcabou, Textos.DetalheJaAcabou, tipo == TipoFonte.Comida ? Textos.NotaJaAcabou : nota,
+                SituacaoDaResposta.Urgente);
         return dDe == dAte
             ? new(tipo, rotulo, Preencher(Textos.DestaqueUmDia, ("dias", dAte)), Preencher(Textos.DetalheUmDia, ("data", Datas.Curta(ate, hoje))), nota, situacao)
             : new(tipo, rotulo, Preencher(Textos.DestaqueDias, ("de", dDe), ("ate", dAte)),
@@ -314,8 +335,11 @@ public sealed class ServicoAutonomia(Frases frases)
             if (f?.De is not { } de || f.NaoAcaba) continue;
             var dias = de.DayNumber - hoje.DayNumber;
             if (dias >= DiasAtencao) continue;
+            // A comida que já acabou pela conta tem o ponto do estoque ("conte o que tem"): não repete
+            var acabou = JaAcabou(f, hoje);
+            if (acabou && f.Tipo == TipoFonte.Comida) continue;
             pontos.Add(new(RecursoAtencao.Autonomia, dias < DiasUrgente ? 4 : 3, Guid.Empty, f.Nome, Textos.CurtaRotulo,
-                Preencher(Textos.Curta, ("faixa", Faixa(f, hoje))), porQue, Textos.Conferir, hoje, OrigemDado.Estimativa,
+                acabou ? Textos.CurtaAcabou : Preencher(Textos.Curta, ("faixa", Faixa(f, hoje))), porQue, Textos.Conferir, hoje, OrigemDado.Estimativa,
                 MaisCerteza(a, f)));
         }
         return pontos;

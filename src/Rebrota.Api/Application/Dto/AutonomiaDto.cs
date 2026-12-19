@@ -4,8 +4,11 @@ using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Application.Dto;
 
-/// <summary>Uma fonte do balanço (comida, complemento ou água), com o rótulo do tipo e a faixa "até quando dá" em palavras.</summary>
-public sealed record FonteNaTelaDto(FonteDaFazenda Fonte, string Rotulo, string Faixa);
+/// <summary>
+/// Uma fonte do balanço (comida, complemento ou água), com o rótulo do tipo e a faixa "até quando dá" em palavras.
+/// <see cref="JaAcabou"/>: pela conta, já acabou (a faixa diz isso; a tela não põe "Dá" na frente).
+/// </summary>
+public sealed record FonteNaTelaDto(FonteDaFazenda Fonte, string Rotulo, string Faixa, bool JaAcabou = false);
 
 /// <summary>A fazenda contra uma seca longa (3 meses a 2 anos): se a comida e a água chegam ao fim dela, e o link para simular.</summary>
 public sealed record SecaLongaDto(int Dias, string Rotulo, string Lembra, DateOnly Ate, string AteTexto, Chegada Comida, string ComidaTexto,

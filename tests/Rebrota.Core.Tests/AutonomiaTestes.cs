@@ -252,6 +252,46 @@ public sealed class AutonomiaTestes
     }
 
     [Fact]
+    public void EstoqueQueAcabou_JaAcabouEmVezDeFaltaLancar_SoSemOutraComidaComDias()
+    {
+        // O consumo passou do estoque: pela conta, acabou (o estoque diz "conte o que tem e registre")
+        static SituacaoEstoque Acabou(TipoSuplemento tipo, decimal porDia) =>
+            new(new ProdutoRacao(tipo, null), 0, porDia, null, null, NivelEstoque.Acabou, null, "");
+        const string conte = "pela conta, já acabou. Se ainda tem, conte e registre; se comprou, lance a compra.";
+
+        // Só o proteico, e ele acabou: a tela diz que acabou e o que fazer, sem "Falta lançar"
+        var a = Calcular([Acabou(TipoSuplemento.ProteicoEnergetico, 29.4m)]);
+        Assert.Equal(("Proteico-energético", Hoje), (a.Suplemento!.Nome, a.Suplemento.Ate));
+        Assert.Contains($"Proteico-energético: {conte}", a.Falta);
+        var cartao = Regra.FrasesDoCartao(a, Hoje);
+        Assert.Equal("Pela conta, o suplemento (Proteico-energético) já acabou: conte o que tem ou lance a compra.", cartao.Comida);
+        Assert.Null(cartao.Primeiro);
+        var lado = Regra.Resposta(a, Hoje)[0];
+        Assert.Equal(("Suplemento", "Já acabou", "Pela conta", "Conte o que tem ou lance a compra", SituacaoDaResposta.Urgente),
+            (lado.Rotulo, lado.Destaque, lado.Detalhe, lado.Nota, lado.Situacao));
+        // A linha do balanço não fica "sem dado": diz que acabou
+        var linha = Assert.Single(a.Fontes);
+        Assert.Null(linha.SemDado);
+        Assert.True(ServicoAutonomia.JaAcabou(linha, Hoje));
+        Assert.Equal("pela conta, já acabou", Regra.Faixa(linha, Hoje));
+
+        // A silagem que acabou: a comida da conta é ela, sem ponto da autonomia (o ponto do estoque já pede a contagem)
+        var silagem = Calcular([Acabou(TipoSuplemento.Silagem, 300)]);
+        Assert.Equal(Hoje, silagem.Comida!.De);
+        Assert.Equal("Pela conta, a comida guardada (Silagem) já acabou: conte o que tem ou lance a compra.", Regra.FrasesDoCartao(silagem, Hoje).Comida);
+        Assert.Empty(Regra.Pontos(silagem, Hoje));
+
+        // Com outra comida com dias, a resposta é ela; o que acabou fica no que falta
+        var comPalma = Calcular([Acabou(TipoSuplemento.Silagem, 300), Estoque(TipoSuplemento.Palma, 8000, 200)]);
+        Assert.Equal(("Palma", Hoje.AddDays(40)), (comPalma.Comida!.Nome, comPalma.Comida.Ate));
+        Assert.Contains($"Silagem: {conte}", comPalma.Falta);
+        // A silagem acabou e o proteico dá 41 dias: o suplemento continua na tela
+        var comProteico = Calcular([Acabou(TipoSuplemento.Silagem, 300), Estoque(TipoSuplemento.ProteicoEnergetico, 1207, 29.4m)]);
+        Assert.Null(comProteico.Comida);
+        Assert.Equal(Hoje.AddDays(41), comProteico.Suplemento!.Ate);
+    }
+
+    [Fact]
     public void Montar_JuntaEstoqueLotesEFontes()
     {
         var lote = Guid.NewGuid();
