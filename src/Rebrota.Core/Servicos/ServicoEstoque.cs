@@ -94,33 +94,41 @@ public sealed class ServicoEstoque(Frases frases)
     /// para o estoque descontar o que o lote comeu com os animais que tinha em cada dia, e não com os de hoje o tempo
     /// todo. O último pedaço fica com os animais de hoje (<paramref name="animaisHoje"/>) e com o fim do registro: o
     /// consumo de hoje não muda. As mudanças depois de <paramref name="hoje"/> não dividem nada.
+    /// A conta volta dos animais de hoje desfazendo cada mudança (quantos entraram ou saíram), então a morte lançada com um
+    /// dia de antes de outra mudança fica no lugar certo. A correção ("o número estava errado") não divide: ela vale desde
+    /// a última mudança de verdade lançada antes dela (ou desde o começo), porque o lote já tinha aquele número.
     /// </summary>
-    /// <param name="mudancas">O histórico do lote, do mais antigo para o mais novo (no mesmo dia, vale a última).</param>
+    /// <param name="mudancas">O histórico do lote na ordem em que foi lançado.</param>
     public static IEnumerable<ConsumoRacao> PeloTamanhoDoLote(ConsumoRacao consumo, int animaisHoje, IReadOnlyList<MudancaDeTamanho> mudancas,
         DateOnly hoje)
     {
-        // Uma mudança por dia (a última do dia) até hoje; depois da última, o lote tem os animais de hoje
-        var dias = mudancas.Where(m => m.Data <= hoje).GroupBy(m => m.Data).Select(g => (Data: g.Key, Depois: g.Last().Depois)).OrderBy(m => m.Data).ToList();
-        if (dias.Count == 0)
+        // Quantos entraram (+) ou saíram (−) e a partir de que dia. A correção vai para o dia mais recente das mudanças de
+        // verdade lançadas antes dela; sem nenhuma, vale desde o começo e não entra na conta
+        var diferencas = new List<(DateOnly Dia, int Animais)>();
+        DateOnly? ancora = null;
+        foreach (var m in mudancas.Where(m => m.Data <= hoje))
         {
-            yield return consumo with { Animais = animaisHoje };
-            yield break;
+            if (!m.Correcao)
+            {
+                diferencas.Add((m.Data, m.Depois - m.Antes));
+                ancora = ancora is { } a && a > m.Data ? a : m.Data;
+            }
+            else if (ancora is { } dia) diferencas.Add((dia, m.Depois - m.Antes));
         }
-        int Tamanho(int i) => i == dias.Count - 1 ? animaisHoje : dias[i].Depois;
-        // Antes da primeira mudança, o lote tinha o "antes" dela
-        var antesDeTudo = mudancas.Where(m => m.Data == dias[0].Data).First().Antes;
-        int TamanhoEm(DateOnly dia) => dias.FindLastIndex(m => m.Data <= dia) is var i and >= 0 ? Tamanho(i) : antesDeTudo;
+        var dias = diferencas.Where(d => d.Animais != 0).Select(d => d.Dia).Distinct().Order().ToList();
+        // Os animais a partir de um dia: os de hoje, desfeitas as mudanças dos dias seguintes
+        int TamanhoEm(DateOnly dia) => Math.Max(0, animaisHoje - diferencas.Where(d => d.Dia > dia).Sum(d => d.Animais));
 
         var inicio = consumo.Desde;
         var animais = TamanhoEm(inicio);
-        for (var i = 0; i < dias.Count; i++)
+        foreach (var dia in dias)
         {
-            var dia = dias[i].Data;
             if (dia <= inicio) continue;
             if (consumo.Ate is { } fim && dia >= fim) break;
-            if (Tamanho(i) == animais) continue;
+            var tamanho = TamanhoEm(dia);
+            if (tamanho == animais) continue;
             yield return consumo with { Animais = animais, Desde = inicio, Ate = dia };
-            (inicio, animais) = (dia, Tamanho(i));
+            (inicio, animais) = (dia, tamanho);
         }
         yield return consumo with { Animais = animais, Desde = inicio };
     }

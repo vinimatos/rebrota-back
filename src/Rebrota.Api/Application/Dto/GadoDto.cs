@@ -95,9 +95,13 @@ public sealed record LoteDetalheDto(
 public sealed record NovoLoteDto(int Passo, IReadOnlyDictionary<string, string> Campos, IReadOnlyList<PastoDaCercaDto> Areas, string? ExemploPeso,
     bool PerguntaLeite);
 
-/// <summary>Editar o lote: o que está gravado, o dia de hoje e desde quando está onde está (o encerramento não pode ser antes).</summary>
+/// <summary>
+/// Editar o lote: o que está gravado, o dia de hoje e desde quando está onde está (o encerramento não pode ser antes).
+/// <see cref="QuantidadeMudaDesde"/>: o primeiro dia que "Quando o gado entrou ou saiu?" aceita (a chegada do lote; nulo:
+/// sem limite).
+/// </summary>
 public sealed record EditarLoteDto(string Nome, string Categoria, int Quantidade, string Finalidade, bool PerguntaLeite, DateOnly Hoje,
-    DateOnly? ChegouOndeEsta);
+    DateOnly? ChegouOndeEsta, DateOnly? QuantidadeMudaDesde = null);
 
 /// <summary>Um curral do confinamento na escolha de "Mudar de área": quantas cabeças cabem e quantas estão dentro.</summary>
 public sealed record CurralNaEscolhaDto(Guid Id, string Nome, CapacidadeDoCurral Capacidade, int Dentro);

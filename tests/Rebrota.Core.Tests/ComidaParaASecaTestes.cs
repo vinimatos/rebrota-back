@@ -188,7 +188,7 @@ public class ComidaParaASecaTestes
         // O sal não é comida guardada: não pede "lançar comida", pede medir o capim
         Assert.Equal("O gado está só no pasto com sal mineral. Para a conta até a chuva, falta medir o capim dos pastos.", cartao.Frase);
         Assert.Equal(new LinhaDaSeca("Medir o capim", $"/fazenda/{Fazenda}/lotacao?ate=2027-01-31#capim"), cartao.Acao);
-        Assert.Equal((EstadoDaParte.Pendente, "só pasto"), (cartao.Partes[1].Estado, cartao.Partes[1].Texto));
+        Assert.Equal(("Comida do gado", EstadoDaParte.Pendente, "só pasto"), (cartao.Partes[1].Nome, cartao.Partes[1].Estado, cartao.Partes[1].Texto));
 
         // Sem a data da chuva, o botão também é o de medir o capim
         var semAlvo = Servico.Montar(Fazenda, hoje, null, null, null, conta, ("O gado está só no pasto com sal mineral.", "A água dá muito.", null),

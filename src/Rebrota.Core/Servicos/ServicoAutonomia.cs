@@ -291,7 +291,7 @@ public sealed class ServicoAutonomia(Frases frases)
         var primeira = new[] { a.ComidaNaTela, a.Agua }.Where(f => f?.De is not null && !f.NaoAcaba).MinBy(f => f!.De);
         var comida = a.ComidaNaTela is null && a.DiasGuardada is { } dias ? LadoGuardada(a, dias)
             : a.ComidaNaTela is null && a.NoPastoCom is { } sal
-                ? new(TipoFonte.Comida, Textos.LadoComida, Textos.DestaqueSoPasto, Preencher(Textos.DetalheSoPasto, ("nome", sal.Nome.ToLowerInvariant())),
+                ? new(TipoFonte.Comida, Textos.LadoSoPasto, Textos.DestaqueSoPasto, Preencher(Textos.DetalheSoPasto, ("nome", sal.Nome.ToLowerInvariant())),
                     Textos.NotaSoPasto, SituacaoDaResposta.Pendente)
             : Lado(TipoFonte.Comida, a.ComidaNaTela, primeira, hoje);
         return [comida, Lado(TipoFonte.Agua, a.Agua, primeira, hoje)];

@@ -232,7 +232,7 @@ public sealed class ServicoComidaParaASeca(Frases frases)
             ? new(T.ParteComida, EstadoDaParte.Atencao, T.ComidaAcabou, linkEstoqueAcabou)
             : comidaLancada ? new(T.ParteComida, EstadoDaParte.Ok, T.ComidaOk, linkAutonomia)
             : conta.Suplemento is not null ? new(T.ParteComida, EstadoDaParte.Ok, T.ComidaSuplemento, linkAutonomia)
-            : conta.NoPastoCom is not null ? new(T.ParteComida, EstadoDaParte.Pendente, T.ComidaSoPasto, linkAutonomia)
+            : conta.NoPastoCom is not null ? new(T.ParteSoPasto, EstadoDaParte.Pendente, T.ComidaSoPasto, linkAutonomia)
             : new(T.ParteComida, EstadoDaParte.Pendente, T.ComidaFalta, linkAutonomia));
         partes.Add(conta.Agua is null
             ? new(T.ParteAgua, EstadoDaParte.Pendente, T.AguaFalta, linkAutonomia)

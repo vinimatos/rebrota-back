@@ -75,12 +75,25 @@ public sealed class EditarLoteCommandHandlers(ItensDaFazenda itens, RepositorioG
         if (!RotulosGado.TentarLer(request.Categoria, out var categoria)) erros.Add("categoria", "Escolha um dos tipos de animal.");
         var (quantidade, erroQuantidade) = ServicoGado.LerQuantidade(request.Quantidade);
         if (erroQuantidade is not null) erros.Add("quantidade", erroQuantidade);
+        // Mudou a quantidade: entrou ou saiu gado (num dia, que divide o consumo do estoque) ou o número estava errado
+        var corrigiu = ServicoGado.LerMotivoDaQuantidade(request.MotivoQuantidade);
+        if (quantidade is { } nova && nova != lote.Quantidade)
+        {
+            if (corrigiu is null) erros.Add("motivoQuantidade", "Diga por que o número mudou: entrou ou saiu gado, ou o número estava errado.");
+            else if (corrigiu == false)
+            {
+                var chegou = ServicoGado.QuantidadeMudaDesde(await gado.LocaisAsync(lote.Id, cancelamento));
+                if (ServicoGado.ValidarMudancaDaQuantidade(request.QuantidadeMudouEm, relogio.Hoje, chegou) is { } erroData)
+                    erros.Add("quantidadeMudouEm", erroData);
+            }
+        }
         if (erros.Algum) return erros.Falha<AvisoDto>();
 
         var finalidade = RotulosLeite.TentarLer(request.Finalidade, out var f) ? f : lote.Finalidade;
         var alteracoes = ServicoGado.Alteracoes(lote, request.Nome!, categoria, quantidade!.Value, finalidade);
         if (alteracoes.Count == 0) return BaseResult<AvisoDto>.CreateSuccess(new("Nada mudou."), "Nada mudou.");
-        await gado.EditarAsync(lote.Id, request.Nome!, categoria, quantidade.Value, alteracoes, relogio.Hoje, usuario.Id, finalidade, cancelamento);
+        await gado.EditarAsync(lote.Id, request.Nome!, categoria, quantidade.Value, alteracoes, relogio.Hoje, usuario.Id, finalidade,
+            corrigiu == false ? request.QuantidadeMudouEm : null, corrigiu == true, cancelamento);
         return BaseResult<AvisoDto>.CreateSuccess(new("Lote salvo.", "A mudança fica registrada no histórico do lote."), "Lote salvo.");
     }
 

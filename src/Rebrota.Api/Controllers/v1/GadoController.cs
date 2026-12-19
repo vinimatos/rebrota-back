@@ -60,7 +60,8 @@ public sealed class GadoController(IMediator mediator) : RebrotaControllerBase(m
     [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "editou um lote")]
     public Task<ActionResult<BaseResult<AvisoDto>>> Editar(Guid fazendaId, Guid loteId, [FromBody] EditarLoteRequest corpo,
         CancellationToken cancelamento) =>
-        Responder(new EditarLoteCommand(loteId, corpo.Nome, corpo.Categoria, corpo.Quantidade, corpo.Finalidade), cancelamento);
+        Responder(new EditarLoteCommand(loteId, corpo.Nome, corpo.Categoria, corpo.Quantidade, corpo.Finalidade, corpo.MotivoQuantidade,
+            corpo.QuantidadeMudouEm), cancelamento);
 
     /// <summary>Encerra o lote (sai da lista e das contas; nada é apagado).</summary>
     [HttpPost("lotes/{loteId:guid}/encerrar")]
