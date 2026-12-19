@@ -123,6 +123,12 @@ public sealed class CapimSecoDoCorteTestes
         Assert.EndsWith("(calculado como silagem de sorgo)", Linha(TipoSuplemento.Silagem));
         Assert.EndsWith("(calculado como feno de capim-buffel)", Linha(TipoSuplemento.Feno));
         Assert.DoesNotContain("calculado como", Linha(TipoSuplemento.Palma));
+        // A palma do campo: a linha diz quanto ainda está lá
+        var doCampo = tela.Reserva(new ReservaNaConta(new ReservaParaAjuste(TipoSuplemento.Palma, "Estoque", 16000m, 11m, 15000m), 1760m, 12));
+        Assert.EndsWith("(inclui 15.000 kg ainda no campo)", doCampo);
+        // Sem o que o gado come por dia (lotes sem peso), a linha fica sem os dias, em vez de "menos de um dia a mais"
+        var semGado = tela.Reserva(new ReservaNaConta(new ReservaParaAjuste(TipoSuplemento.Palma, "Palma", 16000m, 11m), 1760m, 0), comGado: false);
+        Assert.Equal("Palma: 16.000 kg guardados", semGado);
     }
 }
 

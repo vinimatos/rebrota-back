@@ -74,7 +74,7 @@ public sealed class AutonomiaQueryHandler(ContextoDaFazenda contexto, AutonomiaD
             [.. ultimas.Select(m => new MemoriaDaAutonomiaDto(m.Data, Data(m.Data), Periodo(m.ComidaDe, m.ComidaAte, m.ComidaPrimeiro),
                 Periodo(m.AguaDe, m.AguaAte, m.AguaPrimeiro)))],
             ultimas.Count == 0 ? null : ultimas.Count == 1 ? t.MemoriaResumoUm : Frases.Preencher(t.MemoriaResumo, ("n", ultimas.Count)),
-            podeSimular, contexto.SoLeitura, contexto.EmNomeDe));
+            podeSimular, contexto.SoLeitura, contexto.EmNomeDe, regra.LinhasGuardadas(conta)));
     }
 }
 
@@ -108,7 +108,7 @@ public sealed class LotacaoQueryHandler(ContextoDaFazenda contexto, LotacaoDaFaz
 
         return BaseResult<LotacaoDto>.CreateSuccess(new(hoje, request.Ate, a, tela.Resposta(a), tela.Falta(a), tela.SoPasto(a), tela.Dias(a), sobraIntro,
             sobraIntro is null ? [] : [.. a.Sobras.Select(s => new SobraNaTelaDto(s.Lote.Id, tela.Sobra(s), soLeitura ? null : $"/lote/{s.Lote.Id}/detalhe"))],
-            tela.Avisos(a), [.. a.Reservas.Select(tela.Reserva)],
+            tela.Avisos(a), [.. a.Reservas.Select(r => tela.Reserva(r, a.DemandaKgDia > 0))],
             [.. pastos.Select(p => new PastoDaLotacaoDto(p.Id, p.Nome, Medida(p), dados.Medidas.TryGetValue(p.Id, out var m) ? m.Id : null))],
             dados.Calibracao is null && pastos.Any(p => !dados.Medidas.ContainsKey(p.Id)) ? frases.CapimPeloSatelite.SemCalibracao : null,
             tela.ComoFunciona(dados.Parametros, dados.MateriaSeca), Guid.NewGuid(), soLeitura, contexto.EmNomeDe));

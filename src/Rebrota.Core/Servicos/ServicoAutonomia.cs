@@ -44,18 +44,28 @@ public sealed class ServicoAutonomia(Frases frases)
     public static bool EhVolume(TipoSuplemento tipo) =>
         tipo is TipoSuplemento.Silagem or TipoSuplemento.Palma or TipoSuplemento.Feno or TipoSuplemento.Capineira;
 
+    /// <summary>
+    /// O suplemento que mata a fome do gado (proteinado, proteico-energético, ração, milho...). Sal mineral e ureia pura
+    /// não: vão em gramas por cabeça e não seguram o gado, então não viram "dias de comida" na tela.
+    /// </summary>
+    public static bool EhAlimento(ProdutoRacao produto) =>
+        produto.Tipo != TipoSuplemento.SalMineral && !(produto.Tipo == TipoSuplemento.Outro && Insumos.EUreia(produto.Nome));
+
     /// <param name="fatorDeConsumo">Quanto o rebanho come e bebe daqui a tantos dias, em relação a hoje (1 = igual), pelo ganho de peso.</param>
     /// <param name="consumoAguaLitros">Litros por dia que os lotes bebem no dia (nulo: com o peso de hoje), a mesma conta das represas.</param>
     /// <param name="lotesSemComida">Lotes ativos sem nada lançado do que comem no cocho (nem comida de volume, nem suplemento).</param>
     /// <param name="lotesSemAgua">Lotes ativos sem fonte de água marcada.</param>
     /// <param name="reservaDe">Para a fonte (represa ou estrutura): a frase "quando acabar, vão para..." quando todos os lotes dela têm
     /// reserva; nulo quando algum lote não tem para onde ir.</param>
+    /// <param name="faltaEstoque">O que os lotes comem e o estoque não tem (<see cref="FaltaEstoque"/>): vai no que falta, junto da comida.</param>
     public AutonomiaDaFazenda Calcular(Guid fazendaId, IReadOnlyList<SituacaoEstoque> estoque, IReadOnlyList<SituacaoRepresa> represas,
         IReadOnlyList<FonteDeAgua> fontes, IReadOnlyList<string> lotesSemComida, IReadOnlyList<string> lotesSemAgua,
         Func<int, double> fatorDeConsumo, Func<IEnumerable<LoteBebendo>, DateOnly?, double> consumoAguaLitros, DateOnly hoje,
-        Func<Guid?, long?, string?>? reservaDe = null)
+        Func<Guid?, long?, string?>? reservaDe = null, IReadOnlyList<string>? faltaEstoque = null)
     {
         var lista = new List<FonteDaFazenda>();
+        // Sal mineral e ureia pura: entram no balanço, mas não viram os dias de comida da tela
+        var naoAlimento = new HashSet<FonteDaFazenda>(ReferenceEqualityComparer.Instance);
         foreach (var s in estoque.Where(s => s.ConsumoKgDia > 0))
         {
             var volume = EhVolume(s.Produto.Tipo);
@@ -65,9 +75,11 @@ public sealed class ServicoAutonomia(Frases frases)
                 var dias = Math.Max(0, ate.DayNumber - hoje.DayNumber);
                 de = hoje.AddDays((int)Math.Floor(dias / Math.Max(1, fatorDeConsumo(dias))));
             }
-            lista.Add(new(volume ? TipoFonte.Comida : TipoFonte.Complemento, s.Produto.NomeNaTela, OrigemDado.Estimativa,
+            var linha = new FonteDaFazenda(volume ? TipoFonte.Comida : TipoFonte.Complemento, s.Produto.NomeNaTela, OrigemDado.Estimativa,
                 Numeros.Kg(Math.Max(0, s.SaldoKg)), Preencher(Textos.PorDia, ("quanto", Numeros.Kg(s.ConsumoKgDia))), de, s.Ate, false,
-                s.Ate is null ? Textos.SemContagem : null, null, $"/fazenda/{fazendaId}/estoque"));
+                s.Ate is null ? Textos.SemContagem : null, null, $"/fazenda/{fazendaId}/estoque");
+            lista.Add(linha);
+            if (!volume && !EhAlimento(s.Produto)) naoAlimento.Add(linha);
         }
 
         foreach (var r in represas.Where(r => r.Animais > 0 || r.AnimaisQueChegam > 0))
@@ -136,8 +148,12 @@ public sealed class ServicoAutonomia(Frases frases)
             lista.Where(f => f.Tipo == tipo && !f.ComReserva && f.SemDado is null && f.De is not null).MinBy(f => f.De)
             ?? lista.FirstOrDefault(f => f.Tipo == tipo && !f.ComReserva && f.SemDado is null && (f.NaoAcaba || f.Nota is not null));
         var comida = Primeira(TipoFonte.Comida);
-        // Gado no pasto com suplemento: o que acaba primeiro aparece no lugar de "falta lançar" (só na tela)
-        var suplemento = comida is null ? Primeira(TipoFonte.Complemento) : null;
+        // Gado no pasto com suplemento: o que acaba primeiro aparece no lugar de "falta lançar" (só na tela). Sal mineral e
+        // ureia pura não contam: sem outro suplemento, o gado está só no pasto
+        var suplemento = comida is null
+            ? lista.Where(f => f.Tipo == TipoFonte.Complemento && !naoAlimento.Contains(f) && f.SemDado is null && f.De is not null).MinBy(f => f.De)
+            : null;
+        var noPastoCom = comida is null && suplemento is null ? lista.FirstOrDefault(naoAlimento.Contains) : null;
         var agua = Primeira(TipoFonte.Agua);
         var complementos = comida?.De is { } deComida
             ? lista.Where(f => f.Tipo == TipoFonte.Complemento && f.De is { } d && d < deComida).OrderBy(f => f.De).ToList()
@@ -145,11 +161,48 @@ public sealed class ServicoAutonomia(Frases frases)
 
         var falta = new List<string>();
         falta.AddRange(lotesSemComida.Select(l => Preencher(Textos.FaltaComida, ("lote", l))));
+        falta.AddRange(faltaEstoque ?? []);
         falta.AddRange(lotesSemAgua.Select(l => Preencher(Textos.FaltaAgua, ("lote", l))));
         falta.AddRange(lista.Where(f => f.SemDado is not null).Select(f => $"{f.Nome}: {f.SemDado}"));
         return new(comida, agua, [.. lista.OrderBy(f => f.Tipo == TipoFonte.Agua ? 1 : 0).ThenBy(f => f.De ?? DateOnly.MaxValue)], complementos, falta,
-            suplemento);
+            suplemento, noPastoCom);
     }
+
+    /// <summary>
+    /// O que lançar quando os lotes comem um produto que o estoque não tem: a compra ou a contagem; com um produto de nome
+    /// parecido no estoque ("Boi Forte" e "proteico-energético"), pergunta se é o mesmo, porque a conta junta pelo nome.
+    /// </summary>
+    public string FaltaEstoque(ProdutoRacao produto, IReadOnlyList<string> lotes, IReadOnlyList<ProdutoRacao> parecidos)
+    {
+        var quem = Preencher(lotes.Count == 1 ? Textos.QuemComeUm : Textos.QuemComeVarios, ("lotes", Lista(lotes)));
+        return parecidos.Count == 0
+            ? Preencher(Textos.FaltaEstoque, ("produto", produto.NomeNaTela), ("quem", quem))
+            : Preencher(Textos.FaltaEstoqueParecido, ("produto", produto.NomeNaTela), ("quem", quem), ("nomes", Lista([.. parecidos.Select(p => p.NomeNaTela)], "ou")));
+    }
+
+    /// <summary>"Bezerros", "Bezerros e Garrotes", "Bezerros, Garrotes e Vacas".</summary>
+    private static string Lista(IReadOnlyList<string> nomes, string e = "e") =>
+        nomes.Count <= 1 ? string.Concat(nomes) : $"{string.Join(", ", nomes.Take(nomes.Count - 1))} {e} {nomes[^1]}";
+
+    /// <summary>
+    /// As linhas da comida guardada que nenhum lote come ainda, para a tela da seca: quanto tem, quanto é do campo e os dias
+    /// que daria ao rebanho no pasto se ele comesse só ela (ou o que falta para estimar).
+    /// </summary>
+    public IReadOnlyList<string> LinhasGuardadas(AutonomiaDaFazenda a) =>
+        [.. (a.Guardadas ?? []).Select(g => Juntar(
+            Preencher(g.Dias is > 0 ? Textos.GuardadaLinha : Textos.GuardadaLinhaSemDias, ("nome", g.Nome), ("kg", Numeros.Kg(Math.Round(g.Kg))),
+                ("dias", g.Dias ?? 0)),
+            g.NoCampoKg > 0 ? Preencher(Textos.GuardadaNoCampo, ("kg", Numeros.Kg(Math.Round(g.NoCampoKg)))) : null,
+            g.SemPeso ? Textos.GuardadaSemPeso : null,
+            // Os dias são da quantidade de comida, como na lotação: a palma sozinha não é dieta
+            g.Dias is > 0 && g.Tipo == TipoSuplemento.Palma ? frases.Lotacao.AvisoPalma : null)!)];
+
+    /// <summary>"Guardada, sem lote comendo: Silagem (30.000 kg, cerca de 45 dias)." Nulo sem comida guardada.</summary>
+    public string? GuardadaCurta(AutonomiaDaFazenda a) =>
+        a.Guardadas is { Count: > 0 } guardadas
+            ? Preencher(Textos.Guardada, ("lista", Lista([.. guardadas.Select(g => Preencher(g.Dias is > 0 ? Textos.GuardadaItem : Textos.GuardadaItemSemDias,
+                ("nome", g.Nome), ("kg", Numeros.Kg(Math.Round(g.Kg))), ("dias", g.Dias ?? 0)))])))
+            : null;
 
     /// <summary>
     /// O que lançar para a conta do ponto ficar mais certa: na água, o nível velho da fonte ou o lote sem fonte marcada; na
@@ -198,7 +251,11 @@ public sealed class ServicoAutonomia(Frases frases)
     {
         var comida = a.Comida is { } c ? Preencher(Textos.Comida, ("faixa", Faixa(c, hoje)))
             : a.Suplemento is { } s ? Preencher(Textos.Suplemento, ("nome", s.Nome), ("faixa", Faixa(s, hoje)))
+            : a.DiasGuardada is { } dias ? Preencher(Textos.GuardadaSo, ("dias", dias))
+            : a.NoPastoCom is { } sal ? Preencher(Textos.SoPasto, ("nome", sal.Nome.ToLowerInvariant()))
             : Textos.ComidaSemDado;
+        // A comida guardada que nenhum lote come ainda vem junto, menos quando ela já é a frase
+        if (a.ComidaNaTela is not null || a.DiasGuardada is null) comida = Juntar(comida, GuardadaCurta(a))!;
         var agua = a.Agua is { } g ? Preencher(Textos.Agua, ("faixa", Faixa(g, hoje))) : Textos.AguaSemDado;
         var primeira = new[] { a.ComidaNaTela, a.Agua }.Where(f => f?.De is not null && !f.NaoAcaba).MinBy(f => f!.De);
         return (comida, agua, primeira is null ? null : Preencher(Textos.Primeiro, ("nome", primeira.Nome)));
@@ -213,8 +270,18 @@ public sealed class ServicoAutonomia(Frases frases)
     public IReadOnlyList<LadoDaResposta> Resposta(AutonomiaDaFazenda a, DateOnly hoje)
     {
         var primeira = new[] { a.ComidaNaTela, a.Agua }.Where(f => f?.De is not null && !f.NaoAcaba).MinBy(f => f!.De);
-        return [Lado(TipoFonte.Comida, a.ComidaNaTela, primeira, hoje), Lado(TipoFonte.Agua, a.Agua, primeira, hoje)];
+        var comida = a.ComidaNaTela is null && a.DiasGuardada is { } dias ? LadoGuardada(a, dias)
+            : a.ComidaNaTela is null && a.NoPastoCom is { } sal
+                ? new(TipoFonte.Comida, Textos.LadoComida, Textos.DestaqueSoPasto, Preencher(Textos.DetalheSoPasto, ("nome", sal.Nome.ToLowerInvariant())),
+                    Textos.NotaSoPasto, SituacaoDaResposta.Pendente)
+            : Lado(TipoFonte.Comida, a.ComidaNaTela, primeira, hoje);
+        return [comida, Lado(TipoFonte.Agua, a.Agua, primeira, hoje)];
     }
+
+    /// <summary>Sem comida sendo comida, o lado da comida mostra a guardada: os dias se o rebanho no pasto comer só ela.</summary>
+    private LadoDaResposta LadoGuardada(AutonomiaDaFazenda a, int dias) =>
+        new(TipoFonte.Comida, Textos.LadoComida, Preencher(Textos.DestaqueGuardada, ("dias", dias)), Textos.DetalheGuardada, Textos.NotaGuardada,
+            dias < DiasUrgente ? SituacaoDaResposta.Urgente : dias < DiasAtencao ? SituacaoDaResposta.Atencao : SituacaoDaResposta.Folga);
 
     private LadoDaResposta Lado(TipoFonte tipo, FonteDaFazenda? f, FonteDaFazenda? primeira, DateOnly hoje)
     {

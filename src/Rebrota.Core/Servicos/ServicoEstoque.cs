@@ -105,7 +105,7 @@ public sealed class ServicoEstoque(Frases frases)
     }
 
     /// <summary>Os do mesmo tipo (outro nome) e, depois, os de outro tipo com o nome parecido ("Proteico" e "proteico-energético").</summary>
-    private static List<ProdutoRacao> Parecidos(ProdutoRacao produto, IEnumerable<ProdutoRacao> noEstoque)
+    internal static List<ProdutoRacao> Parecidos(ProdutoRacao produto, IEnumerable<ProdutoRacao> noEstoque)
     {
         var nome = SemAcento(produto.NomeNaTela);
         return [.. noEstoque.Where(p => p.Tipo == produto.Tipo)
