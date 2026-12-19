@@ -111,6 +111,14 @@ public class VisaoGeralTestes
     }
 
     [Fact]
+    public void Autonomia_SuplementoQueAcabouPelaConta_DizOQueFazer()
+    {
+        var acabou = new FonteDaFazenda(TipoFonte.Complemento, "Proteico-energético", OrigemDado.Estimativa, "0 kg", null, Hoje, Hoje, false, null, null, "/");
+        var n = Numero(null, Conta(suplemento: acabou));
+        Assert.Equal((Textos.Acabou, "Proteico-energético, pela conta do estoque: conte o que tem ou lance a compra"), (n.Valor, n.Detalhe));
+    }
+
+    [Fact]
     public void Autonomia_ComidaGuardadaQueNinguemCome_ESoPasto()
     {
         var silagem = new ComidaGuardada("Silagem", 30000, 45);

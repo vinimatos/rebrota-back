@@ -39,7 +39,7 @@ public sealed class AutonomiaQueryHandler(ContextoDaFazenda contexto, AutonomiaD
         var ultimas = await memoria.UltimasAsync(id, 10, cancelamento);
         var historico = await chuva.ChuvaAsync(id, new DateOnly(2018, 1, 1), hoje, cancelamento);
         var podeSimular = !contexto.SoLeitura && contexto.VeDinheiro;
-        FonteNaTelaDto Fonte(FonteDaFazenda f) => new(f, Rotulo(f.Tipo), regra.Faixa(f, hoje));
+        FonteNaTelaDto Fonte(FonteDaFazenda f) => new(f, Rotulo(f.Tipo), regra.Faixa(f, hoje), ServicoAutonomia.JaAcabou(f, hoje));
 
         var secas = secaLonga.Testar(conta, hoje).Select(s => new SecaLongaDto(s.Duracao.Dias, s.Duracao.Rotulo, Datas.Maiuscula(s.Duracao.Lembra), s.Ate,
             Formatos.Data(s.Ate, hoje), s.Comida, secaLonga.Texto(s.Comida), s.Agua, secaLonga.Texto(s.Agua),
