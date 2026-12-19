@@ -41,7 +41,7 @@ public sealed class EstoqueDaFazenda(RepositorioEstoque estoque, RepositorioVend
     /// <summary>O que os lotes comem e as saídas avulsas, com a comida das engordas (o que já comeram e o que comem por dia).</summary>
     public async Task<(IReadOnlyList<ConsumoRacao> Consumos, IReadOnlyList<SaidaRacao> Saidas)> ConsumosESaidasAsync(Guid fazendaId, DateOnly hoje,
         CancellationToken cancelamento) =>
-        (await engordas.LerAsync(fazendaId, cancelamento)).NoEstoque(await estoque.ConsumosAsync(fazendaId, cancelamento),
+        (await engordas.LerAsync(fazendaId, cancelamento)).NoEstoque(await estoque.ConsumosAsync(fazendaId, hoje, cancelamento),
             await estoque.SaidasAsync(fazendaId, cancelamento), hoje);
 
     /// <summary>As compras e, junto, os cortes das reservas no campo (entradas sem custo).</summary>

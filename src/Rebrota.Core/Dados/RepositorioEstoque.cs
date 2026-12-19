@@ -1,5 +1,6 @@
 using Dapper;
 using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
 
 namespace Rebrota.Core.Dados;
 
@@ -80,24 +81,47 @@ public sealed class RepositorioEstoque(FabricaConexao fabrica)
     }
 
     /// <summary>
-    /// Todo o "O que ele come" dos lotes da fazenda (os corrigidos ficam de fora), com o tamanho do lote. O informado pelo
-    /// lote todo ("1 saco por dia") sai do estoque sempre igual, mesmo que o lote mude de tamanho: o kg por animal é o
-    /// total do lote dividido pelos animais de hoje.
+    /// Todo o "O que ele come" dos lotes da fazenda (os corrigidos ficam de fora). O informado por animal sai do estoque
+    /// com os animais que o lote tinha em cada dia: o registro vem dividido nos períodos do histórico do lote (venda de
+    /// parte, morte, edição), e o último pedaço tem os animais de hoje (<see cref="ServicoEstoque.PeloTamanhoDoLote"/>). O
+    /// informado pelo lote todo ("1 saco por dia") sai sempre igual, mesmo que o lote mude de tamanho: o kg por animal é o
+    /// total do lote dividido pelos animais de hoje, num registro só.
     /// </summary>
-    public async Task<IReadOnlyList<ConsumoRacao>> ConsumosAsync(Guid fazendaId, CancellationToken cancelamento = default)
+    public async Task<IReadOnlyList<ConsumoRacao>> ConsumosAsync(Guid fazendaId, DateOnly hoje, CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
-        return [.. (await conexao.QueryAsync<(string Tipo, string? Nome, decimal Kg, int Animais, DateOnly Desde, DateOnly? Ate, Guid LoteId, long Id)>("""
+        var linhas = await conexao.QueryAsync<(string Tipo, string? Nome, decimal Kg, bool PeloLote, int Animais, DateOnly Desde, DateOnly? Ate, Guid LoteId,
+            long Id)>("""
             SELECT s.tipo, s.nome,
                    CASE WHEN s.kg_dia_lote IS NOT NULL AND l.quantidade > 0 THEN s.kg_dia_lote / l.quantidade ELSE s.kg_dia_por_animal END,
-                   l.quantidade, s.desde,
+                   s.kg_dia_lote IS NOT NULL AND l.quantidade > 0, l.quantidade, s.desde,
                    coalesce(s.ate, CASE WHEN NOT l.ativo THEN l.encerrado_em::date END), s.lote_id, s.id
             FROM suplemento s JOIN lote l ON l.id = s.lote_id
             WHERE l.fazenda_id = @fazendaId AND (s.ate IS NULL OR s.ate > s.desde)
+            """, new { fazendaId });
+        // O histórico do tamanho dos lotes: a edição grava "1.200" (com o ponto do milhar); a morte e a venda, "1200"
+        var historico = (await conexao.QueryAsync<(Guid LoteId, DateOnly Data, string Antes, string Depois)>("""
+            SELECT a.lote_id, a.data, a.antes, a.depois
+            FROM lote_alteracao a JOIN lote l ON l.id = a.lote_id
+            WHERE l.fazenda_id = @fazendaId AND a.campo = 'quantidade'
+            ORDER BY a.lote_id, a.data, a.id
             """, new { fazendaId }))
-            .Select(c => new ConsumoRacao(new ProdutoRacao(ValoresBanco.DoBanco<TipoSuplemento>(c.Tipo), c.Nome), c.Kg, c.Animais, c.Desde, c.Ate, c.LoteId,
-                c.Id))];
+            .Select(a => (a.LoteId, Mudanca: Animais(a.Antes) is { } antes && Animais(a.Depois) is { } depois ? new MudancaDeTamanho(a.Data, antes, depois) : null))
+            .Where(a => a.Mudanca is not null)
+            .GroupBy(a => a.LoteId).ToDictionary(g => g.Key, g => (IReadOnlyList<MudancaDeTamanho>)[.. g.Select(a => a.Mudanca!)]);
+        return [.. linhas.SelectMany(c =>
+        {
+            var consumo = new ConsumoRacao(new ProdutoRacao(ValoresBanco.DoBanco<TipoSuplemento>(c.Tipo), c.Nome), c.Kg, c.Animais, c.Desde, c.Ate, c.LoteId, c.Id);
+            return c.PeloLote || !historico.TryGetValue(c.LoteId, out var mudancas)
+                ? [consumo]
+                : ServicoEstoque.PeloTamanhoDoLote(consumo, c.Animais, mudancas, hoje);
+        })];
     }
+
+    /// <summary>Os animais do histórico do lote, com ou sem o ponto do milhar (nulo: texto sem número).</summary>
+    private static int? Animais(string texto) =>
+        int.TryParse(new string([.. texto.Where(char.IsAsciiDigit)]), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,
+            out var n) ? n : null;
 
     /// <summary>
     /// Todos os lançamentos (compras, contagens e saídas, os excluídos também), do dia mais novo para o mais antigo,

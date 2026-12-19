@@ -81,6 +81,9 @@ public static class RotulosEstoque
 public sealed record ConsumoRacao(ProdutoRacao Produto, decimal KgDiaPorAnimal, int Animais, DateOnly Desde, DateOnly? Ate, Guid? LoteId = null,
     long? SuplementoId = null);
 
+/// <summary>Uma mudança no tamanho do lote (o histórico do lote): no dia <see cref="Data"/>, passou de <see cref="Antes"/> para <see cref="Depois"/> animais.</summary>
+public sealed record MudancaDeTamanho(DateOnly Data, int Antes, int Depois);
+
 public enum NivelEstoque { Bom, Atencao, Acabando, Acabou, SemConsumo }
 
 /// <summary>
