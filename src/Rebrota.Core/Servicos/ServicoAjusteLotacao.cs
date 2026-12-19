@@ -16,7 +16,8 @@ public sealed record LoteParaAjuste(Guid Id, string Nome, CategoriaLote Categori
 public sealed record PastoParaAjuste(Guid Id, string Nome, TipoArea Tipo, decimal Tarefas, decimal? CapimSecoKgPorTarefa, DateOnly? MedidoEm = null);
 
 /// <summary>Uma reserva de comida guardada (palma, silagem, feno), em peso natural, e a matéria seca dela (% do peso natural).</summary>
-public sealed record ReservaParaAjuste(TipoSuplemento Tipo, string Nome, decimal KgNatural, decimal MateriaSecaPct)
+/// <param name="NoCampoKg">Quanto do total ainda está no campo (palma e capineira não cortadas).</param>
+public sealed record ReservaParaAjuste(TipoSuplemento Tipo, string Nome, decimal KgNatural, decimal MateriaSecaPct, decimal NoCampoKg = 0)
 {
     /// <summary>O peso sem a água (o que conta para a fome do gado).</summary>
     public decimal KgSeco => Math.Max(0, KgNatural) * MateriaSecaPct / 100m;
@@ -127,7 +128,7 @@ public static class ServicoAjusteLotacao
             else diasAteAlvo = a.DayNumber - hoje.DayNumber;
         }
 
-        var demanda = naConta.Sum(l => l.Cabecas * l.PesoKg!.Value * parametros.Consumo(l.Categoria));
+        var demanda = Demanda(naConta, parametros);
         var capim = medidos.Sum(p => p.CapimSecoKgPorTarefa!.Value * p.Tarefas * parametros.FatorUso(p.Tipo));
         var margem = parametros.Margem;
         var naContaReservas = reservas.Where(r => r.KgNatural > 0 && r.MateriaSecaPct > 0)
@@ -187,6 +188,13 @@ public static class ServicoAjusteLotacao
         };
     }
 
+    /// <summary>
+    /// Quanto os lotes no pasto comem por dia, pesado seco: cabeças × peso × consumo da categoria (% do peso vivo). Lote no
+    /// curral (come o trato) e lote sem peso ficam de fora. Zero: nenhum lote na conta.
+    /// </summary>
+    public static decimal Demanda(IEnumerable<LoteParaAjuste> lotes, ParametrosPasto parametros) =>
+        lotes.Where(l => l.Cabecas > 0 && !l.NoCurral && l.PesoKg is > 0).Sum(l => l.Cabecas * l.PesoKg!.Value * parametros.Consumo(l.Categoria));
+
     /// <summary>Os tipos do estoque que contam como reserva de comida (palma, silagem e feno).</summary>
     public static IReadOnlyList<TipoSuplemento> TiposDeReserva { get; } = [TipoSuplemento.Palma, TipoSuplemento.Silagem, TipoSuplemento.Feno];
 
@@ -206,10 +214,17 @@ public static class ServicoAjusteLotacao
     /// As reservas guardadas, pelo saldo do estoque de palma, silagem e feno (peso natural), cada uma com a matéria seca do
     /// catálogo. Produto sem saldo, ou sem a matéria seca no catálogo, fica de fora.
     /// </summary>
-    public static IReadOnlyList<ReservaParaAjuste> Reservas(IEnumerable<SituacaoEstoque> estoque, IReadOnlyDictionary<string, decimal> materiaSecaPorCodigo) =>
-        [.. estoque.Where(e => e.SaldoKg > 0 && CodigoDaMateriaSeca(e.Produto.Tipo) is { } codigo && materiaSecaPorCodigo.ContainsKey(codigo))
-            .Select(e => new ReservaParaAjuste(e.Produto.Tipo, e.Produto.NomeNaTela, e.SaldoKg, materiaSecaPorCodigo[CodigoDaMateriaSeca(e.Produto.Tipo)!]))
+    /// <param name="noCampo">O que resta das reservas no campo (palma e capineira não cortadas), já somado ao saldo do
+    /// estoque: só para a linha dizer quanto é do campo.</param>
+    public static IReadOnlyList<ReservaParaAjuste> Reservas(IEnumerable<SituacaoEstoque> estoque, IReadOnlyDictionary<string, decimal> materiaSecaPorCodigo,
+        IEnumerable<ReservaNoCampo>? noCampo = null)
+    {
+        var doCampo = (noCampo ?? []).GroupBy(r => r.Produto.Chave).ToDictionary(g => g.Key, g => g.Sum(r => r.RestaKg));
+        return [.. estoque.Where(e => e.SaldoKg > 0 && CodigoDaMateriaSeca(e.Produto.Tipo) is { } codigo && materiaSecaPorCodigo.ContainsKey(codigo))
+            .Select(e => new ReservaParaAjuste(e.Produto.Tipo, e.Produto.NomeNaTela, e.SaldoKg, materiaSecaPorCodigo[CodigoDaMateriaSeca(e.Produto.Tipo)!],
+                Math.Min(e.SaldoKg, doCampo.GetValueOrDefault(e.Produto.Chave))))
             .OrderBy(r => r.Tipo).ThenBy(r => r.Nome, StringComparer.CurrentCulture)];
+    }
 
     /// <summary>
     /// Quantos dias a mais uma quantidade de comida guardada segura o rebanho: kg × matéria seca ÷ demanda do dia (para

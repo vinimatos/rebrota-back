@@ -101,18 +101,43 @@ public class VisaoGeralTestes
         // O produtor no pasto com proteico-energético via "Falta lançar" mesmo com o suplemento lançado
         var proteico = new FonteDaFazenda(TipoFonte.Complemento, "Proteico-energético", OrigemDado.Estimativa, null, null,
             Hoje.AddDays(40), Hoje.AddDays(41), false, null, null, "/");
-        NumeroNoPainel Numero(FonteDaFazenda? volume, FonteDaFazenda? suplemento) => Servico.Visao(Entradas() with
-        {
-            Planejamento = new("O suplemento dá 40 dias.", null, null, true, volume, suplemento),
-        }).Numeros.Single(n => n.Numero == NumeroPainel.Autonomia);
-
-        var n = Numero(null, proteico);
+        var n = Numero(null, Conta(suplemento: proteico));
         Assert.Equal(("Comida para o gado", "40 dias", Textos.VerPrevisao), (n.Rotulo, n.Valor, n.Acao));
         Assert.Equal("do suplemento (Proteico-energético), sem contar o pasto", n.Detalhe);
         // Com a comida de volume, o número é o dela; sem nada, falta lançar
         Assert.Equal("se não chover, com o que tem hoje", Numero(Comida(Hoje.AddDays(45)), null).Detalhe);
         Assert.Equal((null, Textos.InformarComida), (Numero(null, null).Valor, Numero(null, null).Acao));
+        Assert.Equal((null, Textos.InformarComida), (Numero(null, Conta()).Valor, Numero(null, Conta()).Acao));
     }
+
+    [Fact]
+    public void Autonomia_ComidaGuardadaQueNinguemCome_ESoPasto()
+    {
+        var silagem = new ComidaGuardada("Silagem", 30000, 45);
+        // Nada sendo comido: os dias da silagem guardada para o rebanho no pasto
+        var guardada = Numero(null, Conta(guardadas: [silagem]));
+        Assert.Equal(("45 dias", "da comida guardada, para o rebanho no pasto (nenhum lote come ainda)"), (guardada.Valor, guardada.Detalhe));
+        // Com o suplemento no cocho, o número é o dele e a silagem vem no detalhe
+        var proteico = new FonteDaFazenda(TipoFonte.Complemento, "Proteico-energético", OrigemDado.Estimativa, null, null,
+            Hoje.AddDays(34), Hoje.AddDays(34), false, null, null, "/");
+        var comSuplemento = Numero(null, Conta(suplemento: proteico, guardadas: [silagem]));
+        Assert.Equal("34 dias", comSuplemento.Valor);
+        Assert.Equal("do suplemento (Proteico-energético), sem contar o pasto. Guardada, sem lote comendo: Silagem (30.000 kg, cerca de 45 dias).",
+            comSuplemento.Detalhe);
+        // Só sal mineral: "Só pasto", e não os dias do sal como se fossem de comida
+        var sal = new FonteDaFazenda(TipoFonte.Complemento, "Sal mineral", OrigemDado.Estimativa, null, null,
+            Hoje.AddDays(131), Hoje.AddDays(131), false, null, null, "/");
+        var soPasto = Numero(null, Conta(noPastoCom: sal));
+        Assert.Equal(("Só pasto", "com sal mineral; meça o capim para saber até quando dá"), (soPasto.Valor, soPasto.Detalhe));
+    }
+
+    private static AutonomiaDaFazenda Conta(FonteDaFazenda? suplemento = null, FonteDaFazenda? noPastoCom = null,
+        IReadOnlyList<ComidaGuardada>? guardadas = null) => new(null, null, [], [], [], suplemento, noPastoCom, guardadas);
+
+    private static NumeroNoPainel Numero(FonteDaFazenda? volume, AutonomiaDaFazenda? conta) => Servico.Visao(Entradas() with
+    {
+        Planejamento = new("A comida dá.", null, null, true, volume, conta),
+    }).Numeros.Single(n => n.Numero == NumeroPainel.Autonomia);
 
     [Fact]
     public void Autonomia_ComidaQueNaoAcabaOuJaAcabou()

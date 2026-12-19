@@ -154,6 +154,104 @@ public sealed class AutonomiaTestes
     }
 
     [Fact]
+    public void SalMineralEUreia_NaoViramDiasDeComida_OGadoEstaSoNoPasto()
+    {
+        // Só sal mineral no cocho: não é comida, então nada de "131 dias de comida"
+        var a = Calcular([Estoque(TipoSuplemento.SalMineral, 500, 3.8m)]);
+        Assert.Null(a.ComidaNaTela);
+        Assert.Equal("Sal mineral", a.NoPastoCom!.Nome);
+        Assert.StartsWith("O gado está só no pasto com sal mineral.", Regra.FrasesDoCartao(a, Hoje).Comida);
+        var lado = Regra.Resposta(a, Hoje)[0];
+        Assert.Equal(("Só pasto", "Com sal mineral", "Meça o capim para a conta", SituacaoDaResposta.Pendente),
+            (lado.Destaque, lado.Detalhe, lado.Nota, lado.Situacao));
+        // A ureia pura também não
+        var ureia = new SituacaoEstoque(new ProdutoRacao(TipoSuplemento.Outro, "Ureia pecuária"), 100, 1, Hoje.AddDays(100), null, NivelEstoque.Bom, null, "");
+        var soUreia = Calcular([ureia]);
+        Assert.Null(soUreia.Suplemento);
+        Assert.Equal("Ureia pecuária", soUreia.NoPastoCom!.Nome);
+        // Com o proteico-energético, o suplemento é ele, mesmo com o sal acabando antes
+        var comProteico = Calcular([Estoque(TipoSuplemento.SalMineral, 100, 3.8m), Estoque(TipoSuplemento.ProteicoEnergetico, 1207, 29.4m)]);
+        Assert.Equal("Proteico-energético", comProteico.Suplemento!.Nome);
+        Assert.Null(comProteico.NoPastoCom);
+    }
+
+    [Fact]
+    public void Montar_LoteComendoProdutoSemEstoque_PedeACompraOuAContagem()
+    {
+        var (garrotes, vacas, bezerros) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var proteinado = new ProdutoRacao(TipoSuplemento.Proteinado, null);
+        var proteico = new ProdutoRacao(TipoSuplemento.ProteicoEnergetico, null);
+        var boiForte = new ProdutoRacao(TipoSuplemento.ProteicoEnergetico, "Boi Forte");
+        var entradas = new EntradasAutonomia(Fazenda, Hoje,
+            [new CompraRacao(1, proteico, 1000, 3000, Hoje.AddDays(-5))], [],
+            [new ConsumoRacao(proteinado, 1, 20, Hoje.AddDays(-10), null, garrotes), new ConsumoRacao(proteinado, 1, 30, Hoje.AddDays(-10), null, vacas),
+                new ConsumoRacao(boiForte, 1, 10, Hoje.AddDays(-10), null, bezerros),
+                // O que o lote já parou de comer não conta
+                new ConsumoRacao(new ProdutoRacao(TipoSuplemento.Racao, null), 1, 10, Hoje.AddDays(-30), Hoje.AddDays(-20), bezerros)], [], [], [],
+            [new LoteNaConta(new LoteBebendo(garrotes, "Garrotes", 20, null), null, null), new LoteNaConta(new LoteBebendo(vacas, "Vacas", 30, null), null, null),
+                new LoteNaConta(new LoteBebendo(bezerros, "Bezerros", 10, null), null, null)]);
+        var a = Regra.Montar(entradas, new ServicoEstoque(Frases.Padrao), Agua);
+        Assert.Contains("Lance a compra ou a contagem de Proteinado: os lotes Garrotes e Vacas comem, mas o estoque não tem.", a.Falta);
+        Assert.Contains("Boi Forte: o lote Bezerros come, mas o estoque não tem com esse nome. Se for Proteico-energético, use o mesmo nome no que o lote come; se não, lance a compra ou a contagem.", a.Falta);
+        Assert.DoesNotContain(a.Falta, f => f.Contains("Ração", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Montar_SilagemGuardadaQueNenhumLoteCome_AvisaEEstimaOsDias()
+    {
+        var garrotes = Guid.NewGuid();
+        var silagem = new ProdutoRacao(TipoSuplemento.Silagem, null);
+        var proteico = new ProdutoRacao(TipoSuplemento.ProteicoEnergetico, null);
+        EntradasAutonomia Entradas(decimal demanda, IReadOnlyList<ReservaNoCampo>? campo = null) => new(Fazenda, Hoje,
+            [new CompraRacao(1, silagem, 30000, 6000, Hoje.AddDays(-30)), new CompraRacao(2, proteico, 1207, 3000, Hoje)], [],
+            [new ConsumoRacao(proteico, 1.4m, 21, Hoje, null, garrotes)], [], [], [],
+            [new LoteNaConta(new LoteBebendo(garrotes, "Garrotes", 21, 300m), null, null)], campo,
+            DemandaKgSecoDia: demanda, MateriaSeca: new Dictionary<string, decimal> { [CodigosIngrediente.SilagemSorgo] = 30.82m, [CodigosIngrediente.Palma] = 11m });
+
+        // 30.000 kg × 30,82% ÷ 147 kg de matéria seca por dia = 62 dias. A conta da seca continua só com a comida comida.
+        var a = Regra.Montar(Entradas(147), new ServicoEstoque(Frases.Padrao), Agua);
+        Assert.Null(a.Comida);
+        var guardada = Assert.Single(a.Guardadas!);
+        Assert.Equal(("Silagem", 30000m, (int?)62, false), (guardada.Nome, guardada.Kg, guardada.Dias, guardada.SemPeso));
+        Assert.Equal(["Silagem: 30.000 kg guardados, que nenhum lote come ainda. Daria cerca de 62 dias de comida ao rebanho no pasto."],
+            Regra.LinhasGuardadas(a));
+        // O cartão mostra o suplemento e lembra a silagem guardada
+        Assert.EndsWith("Guardada, sem lote comendo: Silagem (30.000 kg, cerca de 62 dias).", Regra.FrasesDoCartao(a, Hoje).Comida);
+
+        // Sem o peso dos lotes, não dá para estimar: diz o que falta
+        var semPeso = Regra.Montar(Entradas(0), new ServicoEstoque(Frases.Padrao), Agua);
+        Assert.Equal(["Silagem: 30.000 kg guardados, que nenhum lote come ainda. Para saber quantos dias dá, informe o peso dos lotes."],
+            Regra.LinhasGuardadas(semPeso));
+        Assert.EndsWith("Guardada, sem lote comendo: Silagem (30.000 kg).", Regra.FrasesDoCartao(semPeso, Hoje).Comida);
+
+        // A palma no campo que ninguém come também é guardada, e a linha diz quanto é do campo
+        var palma = new ReservaNoCampo(1, TipoReserva.Palma, "Palmal", null, null, 20, Hoje.AddDays(-10), 0);
+        var comPalma = Regra.Montar(Entradas(147, [palma]) with
+        {
+            Compras = [new CompraRacao(1, silagem, 30000, 6000, Hoje.AddDays(-30)), new CompraRacao(2, proteico, 1207, 3000, Hoje),
+                new CompraRacao(3, new ProdutoRacao(TipoSuplemento.Palma, null), 20000, 0, Hoje.AddDays(-10))],
+        }, new ServicoEstoque(Frases.Padrao), Agua);
+        var linhaPalma = Regra.LinhasGuardadas(comPalma)[1];
+        Assert.Equal("Palma: 20.000 kg guardados, que nenhum lote come ainda. Daria cerca de 14 dias de comida ao rebanho no pasto. Inclui 20.000 kg ainda no campo. A palma não pode ser a única comida do rebanho.",
+            linhaPalma);
+    }
+
+    [Fact]
+    public void Resposta_SemComidaSendoComida_MostraOsDiasDaGuardada()
+    {
+        var a = new AutonomiaDaFazenda(null, null, [], [], [], Guardadas: [new ComidaGuardada("Silagem", 30000, 62), new ComidaGuardada("Feno", 2000, null)]);
+        Assert.Equal(62, a.DiasGuardada);
+        var lado = Regra.Resposta(a, Hoje)[0];
+        Assert.Equal(("Comida guardada", "Cerca de 62 dias", "Para o rebanho no pasto", "Nenhum lote come ainda", SituacaoDaResposta.Folga),
+            (lado.Rotulo, lado.Destaque, lado.Detalhe, lado.Nota, lado.Situacao));
+        Assert.Equal("A comida guardada daria cerca de 62 dias ao rebanho no pasto. Nenhum lote come ainda.",
+            Regra.FrasesDoCartao(a, Hoje).Comida);
+        // Fora das contas da seca: a comida da conta continua vazia
+        Assert.Null(a.Comida);
+        Assert.Empty(Regra.Pontos(a, Hoje));
+    }
+
+    [Fact]
     public void Montar_JuntaEstoqueLotesEFontes()
     {
         var lote = Guid.NewGuid();

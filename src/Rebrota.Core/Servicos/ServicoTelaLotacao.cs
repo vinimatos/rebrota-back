@@ -90,11 +90,16 @@ public sealed class ServicoTelaLotacao(Frases frases)
         return avisos;
     }
 
-    public string Reserva(ReservaNaConta r)
+    /// <param name="comGado">Falso quando a conta não tem o que o gado come por dia (lotes sem peso): a linha fica sem os dias, em vez
+    /// de "menos de um dia a mais".</param>
+    public string Reserva(ReservaNaConta r, bool comGado = true)
     {
-        var linha = r.DiasAMais > 0
-            ? Preencher(T.Reserva, ("nome", r.Reserva.Nome), ("kg", Numeros.Kg(Math.Round(r.Reserva.KgNatural, 0))), ("dias", Numeros.Inteiro(r.DiasAMais)))
-            : Preencher(T.ReservaMenosDeUmDia, ("nome", r.Reserva.Nome), ("kg", Numeros.Kg(Math.Round(r.Reserva.KgNatural, 0))));
+        var kg = Numeros.Kg(Math.Round(r.Reserva.KgNatural, 0));
+        var linha = !comGado ? Preencher(T.ReservaSemDias, ("nome", r.Reserva.Nome), ("kg", kg))
+            : r.DiasAMais > 0 ? Preencher(T.Reserva, ("nome", r.Reserva.Nome), ("kg", kg), ("dias", Numeros.Inteiro(r.DiasAMais)))
+            : Preencher(T.ReservaMenosDeUmDia, ("nome", r.Reserva.Nome), ("kg", kg));
+        if (r.Reserva.NoCampoKg > 0)
+            linha = Preencher(T.ReservaNoCampo, ("linha", linha), ("kg", Numeros.Kg(Math.Round(r.Reserva.NoCampoKg, 0))));
         return CalculadoComo(r.Reserva.Tipo) is { } alimento ? Preencher(T.ReservaCalculadaComo, ("linha", linha), ("alimento", alimento)) : linha;
     }
 

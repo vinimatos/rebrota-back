@@ -114,6 +114,26 @@ public sealed class AjusteLotacaoTestes
     }
 
     [Fact]
+    public void Reservas_APalmaNoCampoEntraJunto_ComQuantoEDoCampo()
+    {
+        var ms = new Dictionary<string, decimal> { ["palma"] = 11 };
+        // O estoque já soma o que resta no campo (20 t estimadas, 5 t cortadas): 15.000 kg do campo e 1.000 kg cortados
+        var estoque = new SituacaoEstoque(new ProdutoRacao(TipoSuplemento.Palma, null), 16000, 0, null, null, NivelEstoque.Bom, null, "");
+        var campo = new ReservaNoCampo(1, TipoReserva.Palma, "Palmal", null, null, 20, new(2026, 10, 1), 5000);
+        var palma = Assert.Single(ServicoAjusteLotacao.Reservas([estoque], ms, [campo]));
+        Assert.Equal((16000m, 1760m, 15000m), (palma.KgNatural, palma.KgSeco, palma.NoCampoKg));
+        Assert.Equal(0m, Assert.Single(ServicoAjusteLotacao.Reservas([estoque], ms)).NoCampoKg);
+    }
+
+    [Fact]
+    public void Demanda_SoDosLotesNoPastoComPeso()
+    {
+        var demanda = ServicoAjusteLotacao.Demanda([Bois(), Bois(curral: true), Bois(peso: null)], P);
+        Assert.Equal(ServicoAjusteLotacao.Demanda([Bois()], P), demanda);
+        Assert.True(demanda > 0);
+    }
+
+    [Fact]
     public void DataNoPassado_Avisa_SemFracao()
     {
         var a = ServicoAjusteLotacao.Calcular([Bois()], [Pasto()], [], P, Hoje, Hoje);
