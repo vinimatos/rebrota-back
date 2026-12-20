@@ -59,6 +59,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<RepositorioFaixaNormal>();
         services.AddScoped<RepositorioFazendas>();
         services.AddScoped<RepositorioGado>();
+        services.AddScoped<RepositorioComidaDoLote>();
         services.AddScoped<RepositorioHoraDeMudar>();
         services.AddScoped<RepositorioImportacao>();
         services.AddScoped<RepositorioIngredientes>();
@@ -110,6 +111,7 @@ public static class DependencyInjectionConfig
         services.AddSingleton<ServicoAguaDoLote>();
         services.AddSingleton<ServicoAtencao>();
         services.AddSingleton<ServicoAutonomia>();
+        services.AddSingleton<ServicoComidaDoLote>();
         services.AddSingleton<ServicoAutorizacaoDados>();
         services.AddSingleton<ServicoCadastro>();
         services.AddSingleton<ServicoCalendario>();

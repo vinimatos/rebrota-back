@@ -26,6 +26,16 @@ public sealed class GadoController(IMediator mediator) : RebrotaControllerBase(m
         Responder(new RebanhoQuery(), cancelamento);
 
     /// <summary>
+    /// As perguntas de um toque sobre a comida dos lotes (uma por lote no máximo): "O que o lote come no cocho hoje?", a
+    /// troca para quando a comida de agora acabar e "Já passou?". <c>loteId</c>: só as do lote. Só leitura: nenhuma.
+    /// </summary>
+    [HttpGet("comida-dos-lotes/perguntas")]
+    [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true)]
+    public Task<ActionResult<BaseResult<PerguntasDaComidaDto>>> PerguntasDaComida(Guid fazendaId, [FromQuery] Guid? loteId,
+        CancellationToken cancelamento) =>
+        Responder(new PerguntasDaComidaQuery(loteId), cancelamento);
+
+    /// <summary>
     /// "Cadastrar lote", uma pergunta por vez: manda as respostas que já tem (<c>nome</c>, <c>categoria</c>,
     /// <c>quantidade</c>) e recebe a próxima pergunta, ou a mesma com o erro. <c>para</c>: reabre uma pergunta já respondida.
     /// </summary>

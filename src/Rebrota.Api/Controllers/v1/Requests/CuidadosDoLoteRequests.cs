@@ -34,3 +34,9 @@ public sealed record AnimalRequest(string? Brinco, SexoAnimal? Sexo, string? Rac
 
 /// <summary>O dia dos animais pesados cuja média vira a pesagem do lote.</summary>
 public sealed record MediaDosAnimaisRequest(DateOnly? Dia);
+
+/// <summary>
+/// A resposta de um toque sobre a comida do lote: a <c>resposta</c> da opção escolhida e os números que a pergunta trouxe
+/// (<c>suplementoId</c> da opção, <c>depoisDe</c> e <c>trocaId</c> da pergunta).
+/// </summary>
+public sealed record RespostaDaComidaRequest(string? Resposta, long? SuplementoId, long? DepoisDe, long? TrocaId);

@@ -272,3 +272,19 @@ public sealed class PesagemQueryHandler(ItensDaFazenda itens, RepositorioGado ga
             lote.Categoria.Especie().ExemploPeso(), corrigindo?.Id, hoje), lote.Nome);
     }
 }
+
+/// <summary>
+/// As perguntas de um toque sobre a comida dos lotes, com a mesma conta do estoque da autonomia. Quem só lê não responde:
+/// nenhuma pergunta.
+/// </summary>
+public sealed class PerguntasDaComidaQueryHandler(ContextoDaFazenda contexto, AutonomiaDaFazendaWeb autonomia, ComidaDosLotesWeb comida, Relogio relogio)
+    : IRequestHandler<PerguntasDaComidaQuery, BaseResult<PerguntasDaComidaDto>>
+{
+    public async Task<BaseResult<PerguntasDaComidaDto>> Handle(PerguntasDaComidaQuery request, CancellationToken cancelamento)
+    {
+        if (contexto.SoLeitura) return BaseResult<PerguntasDaComidaDto>.CreateSuccess(new([]));
+        var entradas = await autonomia.EntradasAsync(contexto.Id, relogio.Hoje, cancelamento);
+        var perguntas = await comida.PerguntasAsync(entradas, cancelamento);
+        return BaseResult<PerguntasDaComidaDto>.CreateSuccess(new([.. perguntas.Where(p => request.LoteId is null || p.LoteId == request.LoteId)]));
+    }
+}
