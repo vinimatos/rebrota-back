@@ -1699,6 +1699,8 @@
     "naoAcabaCurta": "Não acaba",
     "maisDeUmAnoCurta": "Mais de 1 ano",
     "faltaLancar": "Falta lançar",
+    "semChuvaTitulo": "Até quando aguenta sem chuva",
+    "semChuvaVer": "Ver a conta da seca",
     "valorEscondido": "R$ ••••••",
     "mostrarValor": "Mostrar o valor das despesas",
     "esconderValor": "Esconder o valor das despesas",
@@ -2267,7 +2269,7 @@
     "represaBaixaTitulo": "Represa baixa: {represa}"
   },
   "comidaDoLote": {
-    "_comentario": "Perguntas de um toque sobre o que o lote come, no lugar do 'Lance o que o lote come' (ServicoComidaDoLote): o que ele come no cocho hoje, a troca combinada para quando a comida de agora acabar e, depois, se a troca já foi feita. E a conta dos dias do suplemento com o lote que vai começar a comer. Marcas: {lote}, {lotes}, {produto}, {comida}, {dias}, {data}.",
+    "_comentario": "Perguntas de um toque sobre o que o lote come, no lugar do 'Lance o que o lote come' (ServicoComidaDoLote): o que ele come no cocho hoje, a troca combinada para quando a comida de agora acabar e, depois, se a troca já foi feita. E a conta dos dias do suplemento com o lote que vai começar a comer. As quatro últimas (rotulo, gravando, erro, erroDetalhe) são só da tela do front. Marcas: {lote}, {lotes}, {produto}, {comida}, {dias}, {data}.",
     "pergunta": "O que o lote {lote} come no cocho hoje?",
     "ajuda": "Um toque e a conta da comida fica certa.",
     "igualUm": "{produto}, o mesmo do lote {lotes}",
@@ -2301,7 +2303,11 @@
     "trocaRecusada": "Certo: o lote {lote} continua com {comida}.",
     "trocaFeita": "Troca lançada: o lote {lote} come {produto} desde hoje.",
     "adiada": "Certo. O app pergunta de novo em alguns dias.",
-    "jaRespondido": "Essa pergunta já foi respondida. Veja o que o lote come na tela dele."
+    "jaRespondido": "Essa pergunta já foi respondida. Veja o que o lote come na tela dele.",
+    "rotulo": "Para a conta da comida",
+    "gravando": "Gravando…",
+    "erro": "Não deu para gravar a resposta.",
+    "erroDetalhe": "Confira o sinal e toque de novo."
   },
   "previsaoPasto": {
     "_comentario": "Cartão Como pode ficar, na tela da área. Só aparece a previsão do modelo que passou no teste no passado. Marcas: {mes}, {sujeito}, {tendencia}.",
