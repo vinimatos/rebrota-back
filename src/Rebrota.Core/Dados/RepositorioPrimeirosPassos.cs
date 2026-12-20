@@ -52,7 +52,7 @@ public sealed class RepositorioPrimeirosPassos(FabricaConexao fabrica)
                       SELECT 1 FROM pesagem p WHERE p.lote_id = l.id AND NOT p.anula
                         AND NOT EXISTS (SELECT 1 FROM pesagem x WHERE x.corrige_id = p.id AND x.anula))) AS TemPeso,
                    ({RepresaDoProdutor.SoSeConta("l.represa_id")} IS NOT NULL OR l.estrutura_agua_id IS NOT NULL) AS TemAgua,
-                   EXISTS (SELECT 1 FROM suplemento s WHERE s.lote_id = l.id AND s.ate IS NULL) AS TemComida,
+                   (l.so_pasto_desde IS NOT NULL OR EXISTS (SELECT 1 FROM suplemento s WHERE s.lote_id = l.id AND s.ate IS NULL)) AS TemComida,
                    l.finalidade = 'leite' AS DeLeite,
                    EXISTS (SELECT 1 FROM leite_producao lp WHERE lp.lote_id = l.id AND lp.cancelado_em IS NULL) AS TemLeite
             FROM lote l WHERE l.fazenda_id = @fazendaId AND l.ativo

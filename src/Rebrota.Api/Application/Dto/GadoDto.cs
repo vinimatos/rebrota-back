@@ -115,3 +115,6 @@ public sealed record MudarLoteDto(string Lote, LoteLocal? Atual, IReadOnlyList<A
 /// <summary>A pesagem: o que vem preenchido (nova: hoje e o lote todo; correção: a pesagem que está sendo corrigida).</summary>
 public sealed record PesagemDto(string Lote, DateOnly Data, string? Peso, int Animais, int Quantidade, string ExemploPeso, long? Corrigindo, DateOnly Hoje,
     CategoriaLote Categoria);
+
+/// <summary>As perguntas de um toque sobre a comida dos lotes, uma por lote no máximo (<see cref="ServicoComidaDoLote"/>).</summary>
+public sealed record PerguntasDaComidaDto(IReadOnlyList<PerguntaDaComida> Perguntas);

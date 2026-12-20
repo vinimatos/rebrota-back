@@ -211,6 +211,10 @@ public sealed class ServicoAutonomia(Frases frases)
             // Os dias são da quantidade de comida, como na lotação: a palma sozinha não é dieta
             g.Dias is > 0 && g.Tipo == TipoSuplemento.Palma ? frases.Lotacao.AvisoPalma : null)!)];
 
+    /// <summary>"Com o lote Garrotes também, cerca de 22 dias" (o cartão do Início). Nulo sem troca combinada para essa comida.</summary>
+    public string? TrocaCurta(AutonomiaDaFazenda a, FonteDaFazenda f) =>
+        a.TrocaDe(f) is { } troca ? Datas.Maiuscula(new ServicoComidaDoLote(frases).FraseCurta(troca, f.Nome)) : null;
+
     /// <summary>"Guardada, sem lote comendo: Silagem (30.000 kg, cerca de 45 dias)." Nulo sem comida guardada.</summary>
     public string? GuardadaCurta(AutonomiaDaFazenda a) =>
         a.Guardadas is { Count: > 0 } guardadas
@@ -294,6 +298,9 @@ public sealed class ServicoAutonomia(Frases frases)
                 ? new(TipoFonte.Comida, Textos.LadoSoPasto, Textos.DestaqueSoPasto, Preencher(Textos.DetalheSoPasto, ("nome", sal.Nome.ToLowerInvariant())),
                     Textos.NotaSoPasto, SituacaoDaResposta.Pendente)
             : Lado(TipoFonte.Comida, a.ComidaNaTela, primeira, hoje);
+        // O lote que combinou passar para este suplemento: os dias com ele comendo também
+        if (a.ComidaNaTela is { } naTela && a.TrocaDe(naTela) is { } troca)
+            comida = comida with { Troca = new ServicoComidaDoLote(frases).Frase(troca, hoje, naTela.Nome) };
         return [comida, Lado(TipoFonte.Agua, a.Agua, primeira, hoje)];
     }
 

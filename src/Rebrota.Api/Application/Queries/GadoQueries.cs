@@ -22,3 +22,9 @@ public sealed record MudarLoteQuery(Guid LoteId) : IRequest<BaseResult<MudarLote
 
 /// <summary>A pesagem nova ou a correção de uma pesagem (<c>Corrigir</c>).</summary>
 public sealed record PesagemQuery(Guid LoteId, long? Corrigir) : IRequest<BaseResult<PesagemDto>>;
+
+/// <summary>
+/// As perguntas de um toque sobre a comida dos lotes ("O que o lote come no cocho hoje?", a troca para quando a comida
+/// de agora acabar e "Já passou?"). <paramref name="LoteId"/>: só as do lote. Só leitura: nenhuma.
+/// </summary>
+public sealed record PerguntasDaComidaQuery(Guid? LoteId) : IRequest<BaseResult<PerguntasDaComidaDto>>;

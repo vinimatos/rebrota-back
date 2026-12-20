@@ -121,6 +121,7 @@ public sealed partial class ServicoPainelGerencial
         // O que já acabou pela conta diz o que fazer: contar o que tem ou lançar a compra
         var detalhe = ServicoAutonomia.JaAcabou(comida, hoje) ? Preencher(Textos.AutonomiaAcabou, ("nome", comida.Nome))
             : comida.Tipo == TipoFonte.Complemento ? Preencher(Textos.AutonomiaSuplemento, ("nome", comida.Nome)) : Textos.AutonomiaDetalhe;
+        if (conta is not null && autonomia.TrocaCurta(conta, comida) is { } troca) detalhe = $"{detalhe}. {troca}";
         if (conta is not null && autonomia.GuardadaCurta(conta) is { } guardada) detalhe = $"{detalhe}. {guardada}";
         var valor = comida.NaoAcaba ? Textos.NaoAcabaCurta
             : comida.De is not { } de ? Textos.MaisDeUmAnoCurta

@@ -34,6 +34,16 @@ public sealed class CuidadosDoLoteController(IMediator mediator) : RebrotaContro
             i.Quantidade, i.KgSaco, i.TemUreia))],
             corpo.Desde, corpo.Envio, corpo.Trocar, corpo.Corrigir), cancelamento);
 
+    /// <summary>
+    /// A resposta de um toque sobre a comida do lote ("O que o lote come no cocho hoje?", a troca combinada e "Já
+    /// passou?"): as perguntas vêm de <c>GET comida-dos-lotes/perguntas</c>.
+    /// </summary>
+    [HttpPost("comida/resposta")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, Trilha = "respondeu o que um lote come")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> RespostaDaComida(Guid fazendaId, Guid loteId, [FromBody] RespostaDaComidaRequest corpo,
+        CancellationToken cancelamento) =>
+        Responder(new RespostaDaComidaCommand(loteId, corpo.Resposta, corpo.SuplementoId, corpo.DepoisDe, corpo.TrocaId), cancelamento);
+
     /// <summary>A nota do corpo: as notas para escolher.</summary>
     [HttpGet("escore")]
     [AcessoFazenda(UsoDaFazenda.Ler, DadosDoProdutor = true)]

@@ -13,6 +13,13 @@ public sealed record FraseComFonteDto(string Frase, string Fonte);
 /// <summary>As frases do cartão da autonomia: até quando a comida e a água dão, e qual acaba primeiro.</summary>
 public sealed record AutonomiaDoCartaoDto(string Comida, string Agua, string? Primeiro);
 
+/// <summary>
+/// "Até quando aguenta sem chuva" no Início: os mesmos dois quadros da tela da seca (comida e água, com os dias, as datas
+/// e a nota de cada um, <see cref="ServicoAutonomia.Resposta"/>), uma linha curta embaixo (a troca combinada e a comida
+/// guardada; nula: nada a dizer) e o link da tela da seca.
+/// </summary>
+public sealed record SemChuvaNoInicioDto(IReadOnlyList<LadoDaResposta> Lados, string? Rodape, string Link);
+
 /// <summary>O alerta do CAR na fazenda, com o endereço do relatório e o texto do botão.</summary>
 public sealed record AlertaCarDto(string Titulo, string Texto, string Link, string Ver);
 
@@ -49,7 +56,8 @@ public sealed record RepresaDto(SituacaoRepresa Represa, string Selo);
 
 /// <summary>
 /// O Início da fazenda (a tela inicial do produtor): o alto (visão geral), o painel por grupo, o que merece atenção,
-/// os pastos, a água, a chuva, o clima, a autonomia, o rebanho e o mercado. Campo nulo: a pessoa não vê (sem gado ou
+/// os pastos, a água, a chuva, o clima, a autonomia, o rebanho e o mercado. <see cref="SemChuva"/>: a comida e a água
+/// sem chuva, no lugar do número "Comida para o gado" (nulo: sem gado ou sem conta). Campo nulo: a pessoa não vê (sem gado ou
 /// sem dinheiro) ou não há dado; o texto do que falta já vem nas frases.
 /// </summary>
 public sealed record InicioDto(
@@ -83,4 +91,5 @@ public sealed record InicioDto(
     decimal? LeiteDia,
     GadoQueDa? Ganhos,
     PrecoDoBoi? PrecoMercado,
-    string? CenarioMercado);
+    string? CenarioMercado,
+    SemChuvaNoInicioDto? SemChuva = null);

@@ -54,11 +54,14 @@ public sealed record LoteNaConta(LoteBebendo Lote, Guid? RepresaId, long? Estrut
 /// <param name="DemandaKgSecoDia">Quanto o rebanho no pasto come por dia, pesado seco (a demanda da lotação): para os dias da
 /// comida guardada que nenhum lote come ainda. Zero: sem lote com peso.</param>
 /// <param name="MateriaSeca">A matéria seca (% do peso natural) por código do catálogo dos alimentos, como na lotação.</param>
+/// <param name="SoPasto">Os lotes que o produtor disse que estão só no pasto: não entram no "falta lançar".</param>
+/// <param name="Trocas">As trocas de comida combinadas (<see cref="ServicoComidaDoLote"/>): os dias do suplemento com o lote que vai começar.</param>
 public sealed record EntradasAutonomia(Guid FazendaId, DateOnly Hoje,
     IReadOnlyList<CompraRacao> Compras, IReadOnlyList<ContagemRacao> Contagens, IReadOnlyList<ConsumoRacao> Consumos, IReadOnlyList<SaidaRacao> Saidas,
     IReadOnlyList<RepresaParaConta> Represas, IReadOnlyList<Estrutura> Estruturas, IReadOnlyList<LoteNaConta> Lotes,
     IReadOnlyList<ReservaNoCampo>? Reservas = null, IReadOnlyDictionary<long, double>? EntradaLitrosDia = null,
-    decimal DemandaKgSecoDia = 0, IReadOnlyDictionary<string, decimal>? MateriaSeca = null);
+    decimal DemandaKgSecoDia = 0, IReadOnlyDictionary<string, decimal>? MateriaSeca = null, IReadOnlySet<Guid>? SoPasto = null,
+    IReadOnlyList<TrocaDeComida>? Trocas = null);
 
 public static class ContaDaAutonomia
 {
@@ -72,7 +75,7 @@ public static class ContaDaAutonomia
         var (represas, fontes, reservaDe) = AguaComReserva.Agua(regra, e, agua);
         // O lote que come algo lançado (comida de volume ou suplemento, como o proteinado no pasto) já disse o que come
         var comComida = e.Consumos.Where(c => c.Ate is null && c.Desde <= e.Hoje).Select(c => c.LoteId).ToHashSet();
-        var semComida = e.Lotes.Where(l => !comComida.Contains(l.Lote.Id)).Select(l => l.Lote.Nome).ToList();
+        var semComida = e.Lotes.Where(l => !comComida.Contains(l.Lote.Id) && e.SoPasto?.Contains(l.Lote.Id) != true).Select(l => l.Lote.Nome).ToList();
         var represasAtivas = e.Represas.Select(r => r.Id).ToHashSet();
         var fontesAtivas = fontes.Select(f => f.Estrutura.Id).ToHashSet();
         var semAgua = e.Lotes.Where(l => !l.Fontes.Any(f => (f.Represa is { } r && represasAtivas.Contains(r)) || (f.Estrutura is { } s && fontesAtivas.Contains(s))))
@@ -83,7 +86,12 @@ public static class ContaDaAutonomia
         var conta = regra.Calcular(e.FazendaId, situacaoEstoque, represas, fontes, semComida, semAgua, Fator,
             (lotes, dia) => agua.ConsumoM3Dia(lotes, dia) * 1000, e.Hoje, reservaDe, FaltaEstoque(regra, e, situacaoEstoque));
         var noCampo = (e.Reservas ?? []).GroupBy(r => r.Produto.Chave).ToDictionary(g => g.Key, g => g.Sum(r => r.RestaKg));
-        conta = conta with { Guardadas = Guardadas(e, situacaoEstoque, noCampo) };
+        var lotes = e.Lotes.GroupBy(l => l.Lote.Id).ToDictionary(g => g.Key, g => (g.First().Lote.Nome, g.First().Lote.Quantidade));
+        conta = conta with
+        {
+            Guardadas = Guardadas(e, situacaoEstoque, noCampo),
+            Trocas = ServicoComidaDoLote.Projecoes(situacaoEstoque, e.Consumos, e.Trocas ?? [], lotes, e.Hoje, Fator),
+        };
         // A palma e a capineira que ainda estão no campo entram na conta junto com o estoque: a linha diz quanto é do campo
         if (noCampo.Count == 0) return conta;
         FonteDaFazenda Anotar(FonteDaFazenda f) =>
