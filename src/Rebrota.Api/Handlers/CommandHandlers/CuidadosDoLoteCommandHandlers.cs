@@ -221,3 +221,87 @@ public sealed class AnimaisDoLoteCommandHandlers(ItensDaFazenda itens, Repositor
             "Pesagem do lote registrada.");
     }
 }
+
+/// <summary>
+/// A resposta de um toque sobre a comida do lote. "O mesmo do lote X" copia o registro em uso do outro lote desta fazenda
+/// (tipo, nome, quanto cada animal come, preço e ureia) e começa hoje; a troca guarda a mesma cópia para quando a comida
+/// de agora acabar; "Sim, desde hoje" faz a troca combinada. A pergunta que já foi respondida (em outro celular, ou pelo
+/// "O que ele come") responde "já respondido", sem gravar de novo.
+/// </summary>
+public sealed class RespostaDaComidaCommandHandler(ItensDaFazenda itens, RepositorioGado gado, RepositorioComidaDoLote comidaDoLote,
+    AutonomiaDaFazendaWeb autonomia, ComidaDosLotesWeb comida, Frases frases, Relogio relogio)
+    : IRequestHandler<RespostaDaComidaCommand, BaseResult<AvisoDto>>
+{
+    public async Task<BaseResult<AvisoDto>> Handle(RespostaDaComidaCommand request, CancellationToken cancelamento)
+    {
+        if (await itens.LoteAsync(request.LoteId, cancelamento) is not { } lote) return BaseResult<AvisoDto>.NaoEncontrado("Lote não encontrado.");
+        var t = frases.ComidaDoLote;
+        var hoje = relogio.Hoje;
+        BaseResult<AvisoDto> Pronto(string texto) => BaseResult<AvisoDto>.CreateSuccess(new(t.Registrado, texto), t.Registrado);
+        var jaRespondido = BaseResult<AvisoDto>.CreateSuccess(new(t.JaRespondido, JaRegistrado: true), t.JaRespondido);
+
+        switch (request.Resposta)
+        {
+            case ServicoComidaDoLote.Respostas.Igual:
+            {
+                if (await DoOutroLoteAsync(lote, request.SuplementoId, cancelamento) is not { } igual) return Escolha();
+                // Já come alguma coisa (respondeu em outro lugar): a pergunta "O que come?" não vale mais
+                if ((await gado.SuplementosAsync(lote.Id, cancelamento)).Any(s => s.EmUso)) return jaRespondido;
+                if (!await gado.ComecarSuplementosAsync(lote.Id, [Copia(igual)], hoje, null, null, cancelamento)) return jaRespondido;
+                return Pronto(Frases.Preencher(t.IgualRegistrado, ("lote", lote.Nome), ("produto", igual.NomeNaTela)));
+            }
+            case ServicoComidaDoLote.Respostas.SoPasto:
+                return await comidaDoLote.MarcarSoPastoAsync(lote.Id, hoje, cancelamento)
+                    ? Pronto(Frases.Preencher(t.SoPastoRegistrado, ("lote", lote.Nome)))
+                    : jaRespondido;
+            case ServicoComidaDoLote.Respostas.Trocar:
+            case ServicoComidaDoLote.Respostas.NaoTrocar:
+            {
+                if (request.DepoisDe is not { } depoisDe) return Escolha();
+                var agora = (await gado.SuplementosAsync(lote.Id, cancelamento)).FirstOrDefault(s => s.Id == depoisDe && s.EmUso);
+                if (agora is null) return jaRespondido;
+                if (request.Resposta == ServicoComidaDoLote.Respostas.NaoTrocar)
+                    return await comidaDoLote.CombinarTrocaAsync(lote.Id, depoisDe, null, hoje, cancelamento)
+                        ? Pronto(Frases.Preencher(t.TrocaRecusada, ("lote", lote.Nome), ("comida", agora.NomeNaTela)))
+                        : jaRespondido;
+                if (await DoOutroLoteAsync(lote, request.SuplementoId, cancelamento) is not { } novo) return Escolha();
+                var entradas = await autonomia.EntradasAsync(lote.FazendaId, hoje, cancelamento);
+                var aPartir = ServicoComidaDoLote.PrimeiraPergunta(agora, comida.Estoque(entradas), hoje);
+                return await comidaDoLote.CombinarTrocaAsync(lote.Id, depoisDe, novo, aPartir, cancelamento)
+                    ? Pronto(Frases.Preencher(t.TrocaCombinada, ("lote", lote.Nome), ("produto", novo.NomeNaTela)))
+                    : jaRespondido;
+            }
+            case ServicoComidaDoLote.Respostas.Acabou:
+            {
+                if (request.TrocaId is not { } trocaId) return Escolha();
+                var troca = (await comidaDoLote.TrocasAsync(lote.FazendaId, cancelamento)).FirstOrDefault(x => x.Id == trocaId && x.LoteId == lote.Id);
+                return troca is not null && await comidaDoLote.FazerTrocaAsync(lote.Id, trocaId, hoje, cancelamento)
+                    ? Pronto(Frases.Preencher(t.TrocaFeita, ("lote", lote.Nome), ("produto", troca.NomeNaTela)))
+                    : jaRespondido;
+            }
+            case ServicoComidaDoLote.Respostas.AindaNao:
+                if (request.TrocaId is not { } adiar) return Escolha();
+                return await comidaDoLote.AdiarAsync(lote.Id, adiar, hoje.AddDays(ServicoComidaDoLote.DiasParaPerguntarDeNovo), cancelamento)
+                    ? Pronto(t.Adiada)
+                    : jaRespondido;
+            default:
+                return Escolha();
+        }
+    }
+
+    private static BaseResult<AvisoDto> Escolha() => Erros.Campo<AvisoDto>("resposta", "Escolha uma das respostas.");
+
+    /// <summary>O que o outro lote come hoje no cocho (desta fazenda, em uso e não do próprio lote).</summary>
+    private async Task<Suplemento?> DoOutroLoteAsync(Lote lote, long? suplementoId, CancellationToken cancelamento)
+    {
+        if (suplementoId is not { } id) return null;
+        var outros = (await gado.ListarDaFazendaAsync(lote.FazendaId, cancelamento)).Where(l => l.Id != lote.Id).Select(l => l.Id).ToList();
+        if (outros.Count == 0) return null;
+        var hoje = relogio.Hoje;
+        return (await gado.SuplementosDosLotesAsync(outros, cancelamento)).Values.SelectMany(s => s)
+            .FirstOrDefault(s => s.Id == id && s.EmUso && s.Desde <= hoje && ServicoComidaDoLote.EhSuplementoDeCocho(new ProdutoRacao(s.Tipo, s.Nome)));
+    }
+
+    /// <summary>A mesma comida, com a mesma quantidade por animal (sem o protocolo nem o saco do outro lote).</summary>
+    private static NovoSuplemento Copia(Suplemento s) => new(s.Tipo, s.Nome, s.KgDiaPorAnimal, s.PrecoKg, TemUreia: s.TemUreia);
+}

@@ -12,7 +12,8 @@ namespace Rebrota.Api.Application.Servicos;
 /// </summary>
 public sealed class AutonomiaDaFazendaWeb(RepositorioEstoque estoque, EstoqueDaFazenda estoqueDaFazenda, RepositorioVendaEComida campo, RepositorioAreas areas,
     RepositorioAgua agua, RepositorioGado gado, RepositorioManutencao manutencao, ServicoGanho ganho, ServicoEstoque regraEstoque, ServicoRepresa regraAgua,
-    ServicoAutonomia regra, RepositorioCurrais currais, EngordasDaFazenda engordas, LotacaoDaFazendaWeb lotacao)
+    ServicoAutonomia regra, RepositorioCurrais currais, EngordasDaFazenda engordas, LotacaoDaFazendaWeb lotacao,
+    RepositorioComidaDoLote comidaDoLote)
 {
     public async Task<EntradasAutonomia> EntradasAsync(Guid fazendaId, DateOnly hoje, CancellationToken cancelamento)
     {
@@ -43,7 +44,10 @@ public sealed class AutonomiaDaFazendaWeb(RepositorioEstoque estoque, EstoqueDaF
                 GanhoKgDia = ganho.GanhoParaProjetar(pesagens.GetValueOrDefault(l.Lote.Id) ?? [], hoje)?.GanhoPorDia
             }, l.RepresaId, l.EstruturaId, reservasDeAgua.GetValueOrDefault(l.Lote.Id).Represa,
                 reservasDeAgua.GetValueOrDefault(l.Lote.Id).Estrutura, Outras(l.Lote)))], reservas,
-            DemandaKgSecoDia: demanda, MateriaSeca: materiaSeca);
+            DemandaKgSecoDia: demanda, MateriaSeca: materiaSeca,
+            // O lote "só pasto" não pede comida; a troca combinada entra na conta dos dias do suplemento
+            SoPasto: await comidaDoLote.SoPastoAsync(fazendaId, cancelamento),
+            Trocas: await comidaDoLote.TrocasAsync(fazendaId, cancelamento));
     }
 
     public AutonomiaDaFazenda Calcular(EntradasAutonomia entradas) => regra.Montar(entradas, regraEstoque, regraAgua);

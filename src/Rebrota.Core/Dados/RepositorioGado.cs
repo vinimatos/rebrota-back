@@ -249,6 +249,8 @@ public sealed class RepositorioGado(FabricaConexao fabrica)
                 "UPDATE suplemento SET ate = @desde WHERE id = @id AND lote_id = @loteId AND ate IS NULL AND desde <= @desde",
                 new { id, loteId, desde }, transacao) != 1)
             return false;
+        // O lote passou a comer no cocho: o "só pasto" que o produtor respondeu deixa de valer
+        await conexao.ExecuteAsync("UPDATE lote SET so_pasto_desde = NULL WHERE id = @loteId AND so_pasto_desde IS NOT NULL", new { loteId }, transacao);
         foreach (var item in itens)
             await conexao.ExecuteAsync("""
                 INSERT INTO suplemento (lote_id, tipo, nome, kg_dia_por_animal, preco_kg, desde, protocolo_id, envio, kg_dia_lote, kg_saco, tem_ureia)

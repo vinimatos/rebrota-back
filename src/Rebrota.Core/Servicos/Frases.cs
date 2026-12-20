@@ -52,6 +52,7 @@ public sealed class Frases
     public FrasesCalor Calor { get; init; } = new();
     public FrasesVerminose Verminose { get; init; } = new();
     public FrasesUreiaNaChuva UreiaNaChuva { get; init; } = new();
+    public FrasesComidaDoLote ComidaDoLote { get; init; } = new();
     public FrasesPrevisaoPasto PrevisaoPasto { get; init; } = new();
     public FrasesRelatorioSeca RelatorioSeca { get; init; } = new();
     public FrasesRelatorioGastos RelatorioGastos { get; init; } = new();
@@ -4720,4 +4721,43 @@ public sealed class FrasesVendaPorAnimal
     public string Simulacao { get; init; } = "";
     public string SimulacaoSemGanho { get; init; } = "";
     public string BrincosNaQuantidade { get; init; } = "";
+}
+
+/// <summary>As perguntas de um toque sobre o que o lote come e a conta com a troca combinada (<see cref="ServicoComidaDoLote"/>).</summary>
+public sealed class FrasesComidaDoLote
+{
+    public string Pergunta { get; init; } = "";
+    public string Ajuda { get; init; } = "";
+    public string IgualUm { get; init; } = "";
+    public string IgualVarios { get; init; } = "";
+    public string Outra { get; init; } = "";
+    public string SoPasto { get; init; } = "";
+    public string TrocaPergunta { get; init; } = "";
+    public string TrocaAjuda { get; init; } = "";
+    public string TrocaSimUm { get; init; } = "";
+    public string TrocaSimVarios { get; init; } = "";
+    public string TrocaNao { get; init; } = "";
+    public string AcabouPergunta { get; init; } = "";
+    public string AcabouAjudaConta { get; init; } = "";
+    public string AcabouAjudaDias { get; init; } = "";
+    public string AcabouSim { get; init; } = "";
+    public string AcabouAindaNao { get; init; } = "";
+    public string SoComUm { get; init; } = "";
+    public string SoComVarios { get; init; } = "";
+    public string ComTrocaUm { get; init; } = "";
+    public string ComTrocaVarios { get; init; } = "";
+    public string ComTrocaUmCurta { get; init; } = "";
+    public string ComTrocaVariosCurta { get; init; } = "";
+    public string DepoisUm { get; init; } = "";
+    public string DepoisVarios { get; init; } = "";
+    public string DepoisUmCurta { get; init; } = "";
+    public string DepoisVariosCurta { get; init; } = "";
+    public string Registrado { get; init; } = "";
+    public string IgualRegistrado { get; init; } = "";
+    public string SoPastoRegistrado { get; init; } = "";
+    public string TrocaCombinada { get; init; } = "";
+    public string TrocaRecusada { get; init; } = "";
+    public string TrocaFeita { get; init; } = "";
+    public string Adiada { get; init; } = "";
+    public string JaRespondido { get; init; } = "";
 }

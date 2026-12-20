@@ -17,7 +17,8 @@ namespace Rebrota.Api.Handlers.QueryHandlers;
 /// longas, a chance de faltar pelos invernos desde 2018, o balanço por fonte, "se uma fonte secar" e as últimas contas.
 /// </summary>
 public sealed class AutonomiaQueryHandler(ContextoDaFazenda contexto, AutonomiaDaFazendaWeb autonomia, ServicoAutonomia regra,
-    RepositorioAutonomia memoria, RepositorioChuva chuva, ServicoChanceDeFaltar chance, ServicoSecaLonga secaLonga, Frases frases, Relogio relogio)
+    RepositorioAutonomia memoria, RepositorioChuva chuva, ServicoChanceDeFaltar chance, ServicoSecaLonga secaLonga, Frases frases, Relogio relogio,
+    ComidaDosLotesWeb comidaDosLotes)
     : IRequestHandler<AutonomiaQuery, BaseResult<AutonomiaDto>>
 {
     public static string Rotulo(TipoFonte tipo) => tipo switch
@@ -34,6 +35,14 @@ public sealed class AutonomiaQueryHandler(ContextoDaFazenda contexto, AutonomiaD
         var t = frases.Autonomia;
         var entradas = await autonomia.EntradasAsync(id, hoje, cancelamento);
         var conta = autonomia.Calcular(entradas);
+        // O lote sem comida lançada ganha a pergunta de um toque ("O que o lote come no cocho hoje?"): a linha genérica
+        // "Lance o que o lote come" sai do que falta lançar, para não pedir a mesma coisa duas vezes
+        if (!contexto.SoLeitura)
+        {
+            var semComida = (await comidaDosLotes.PerguntasAsync(entradas, cancelamento)).Where(p => p.Tipo == TipoPerguntaComida.OQueCome)
+                .Select(p => Frases.Preencher(t.FaltaComida, ("lote", p.Lote))).ToHashSet();
+            if (semComida.Count > 0) conta = conta with { Falta = [.. conta.Falta.Where(f => !semComida.Contains(f))] };
+        }
         var seSecar = autonomia.SeSecar(entradas);
         var (comida, agua, primeiro) = regra.FrasesDoCartao(conta, hoje);
         var ultimas = await memoria.UltimasAsync(id, 10, cancelamento);

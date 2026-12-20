@@ -35,8 +35,16 @@ public sealed record FonteDaFazenda(TipoFonte Tipo, string Nome, OrigemDado Orig
 /// </param>
 public sealed record AutonomiaDaFazenda(FonteDaFazenda? Comida, FonteDaFazenda? Agua, IReadOnlyList<FonteDaFazenda> Fontes,
     IReadOnlyList<FonteDaFazenda> ComplementosAntes, IReadOnlyList<string> Falta, FonteDaFazenda? Suplemento = null,
-    FonteDaFazenda? NoPastoCom = null, IReadOnlyList<ComidaGuardada>? Guardadas = null)
+    FonteDaFazenda? NoPastoCom = null, IReadOnlyList<ComidaGuardada>? Guardadas = null, IReadOnlyList<ProjecaoDaTroca>? Trocas = null)
 {
+    /// <summary>
+    /// Os dias do suplemento com o lote que combinou passar para ele, pelo nome da linha: a do suplemento ou a da comida
+    /// que o lote deixa (nulo: nenhum).
+    /// </summary>
+    public ProjecaoDaTroca? TrocaDe(FonteDaFazenda? fonte) =>
+        fonte is null ? null : Trocas?.FirstOrDefault(t => string.Equals(t.Produto, fonte.Nome, StringComparison.OrdinalIgnoreCase))
+            ?? Trocas?.FirstOrDefault(t => t.Deixam(fonte.Nome));
+
     /// <summary>O que a tela mostra no lado da comida: a comida de volume ou, sem ela, o suplemento.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public FonteDaFazenda? ComidaNaTela => Comida ?? Suplemento;
@@ -64,4 +72,6 @@ public enum SituacaoDaResposta { Pendente, Urgente, Atencao, Folga }
 /// Um lado da resposta da autonomia, curto para bater o olho no celular: o rótulo ("Água"), o destaque ("11 a 60 dias"
 /// ou "Falta lançar"), o detalhe (as datas ou o que lançar) e, quando é o que acaba antes, a nota com o nome da fonte.
 /// </summary>
-public sealed record LadoDaResposta(TipoFonte Tipo, string Rotulo, string Destaque, string? Detalhe, string? Nota, SituacaoDaResposta Situacao);
+/// <param name="Troca">Com um lote que combinou passar para o suplemento: os dias com ele comendo também (<see cref="ProjecaoDaTroca"/>).</param>
+public sealed record LadoDaResposta(TipoFonte Tipo, string Rotulo, string Destaque, string? Detalhe, string? Nota, SituacaoDaResposta Situacao,
+    string? Troca = null);

@@ -41,3 +41,12 @@ public sealed record CadastrarAnimalCommand(Guid LoteId, string? Brinco, SexoAni
 
 /// <summary>A média dos animais pesados no dia vira a pesagem do lote.</summary>
 public sealed record MediaDosAnimaisCommand(Guid LoteId, DateOnly Dia) : IRequest<BaseResult<AvisoDto>>;
+
+/// <summary>
+/// A resposta de um toque sobre a comida do lote (<see cref="Rebrota.Core.Servicos.ServicoComidaDoLote.Respostas"/>):
+/// <c>igual</c> (come o mesmo <c>SuplementoId</c> de outro lote, desde hoje), <c>soPasto</c>, <c>trocar</c> (quando a
+/// comida <c>DepoisDe</c> acabar, passa para o <c>SuplementoId</c> de outro lote), <c>naoTrocar</c>, <c>acabou</c> (a troca
+/// <c>TrocaId</c> foi feita hoje) ou <c>aindaNao</c> (perguntar de novo em alguns dias).
+/// </summary>
+public sealed record RespostaDaComidaCommand(Guid LoteId, string? Resposta, long? SuplementoId, long? DepoisDe, long? TrocaId)
+    : IRequest<BaseResult<AvisoDto>>;
