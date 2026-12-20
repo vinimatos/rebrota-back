@@ -2050,7 +2050,7 @@
     "mudancasTitulo": "Mudanças de pasto"
   },
   "autonomia": {
-    "_comentario": "Autonomia da fazenda: até quando a comida guardada e a água dão sem chuva. Sempre faixa; o pasto fica fora da conta. Marcas: {faixa}, {de}, {ate}, {dataDe}, {dataAte}, {dias}, {data}, {nome}, {quanto}, {litros}, {lote}, {n}. A resposta curta da tela (lado, destaque, detalhe) é para bater o olho no celular; as frases inteiras (comida, agua, primeiro) seguem no Início.",
+    "_comentario": "Autonomia da fazenda: até quando a comida guardada e a água dão sem chuva. Sempre faixa; o pasto fica fora da conta. Marcas: {faixa}, {de}, {ate}, {dataDe}, {dataAte}, {dias}, {data}, {nome}, {quanto}, {litros}, {lote}, {n}. A resposta curta da tela (lado, destaque, detalhe) é para bater o olho no celular; as frases inteiras (comida, agua, primeiro) seguem no Início. O quadro do Pasto do Início (ladoPasto e as frases depois dele) não vem desta conta: vem da conta da lotação, o capim medido dos pastos para o rebanho.",
     "titulo": "Até quando a fazenda aguenta sem chuva",
     "simularAjuda": "Teste vender gado, comprar comida ou chamar carro-pipa antes de decidir.",
     "semRebanho": "Cadastre o rebanho para saber até quando a comida e a água dão sem chuva, e para simular uma seca.",
@@ -2142,6 +2142,13 @@
     "destaqueUmDia": "{dias} dias",
     "detalheUmDia": "Até {data}",
     "acabaPrimeiro": "{nome} acaba primeiro",
+    "ladoPasto": "Pasto",
+    "destaqueFaltaMedir": "Falta medir",
+    "detalheFaltaMedir": "A altura do capim nos pastos",
+    "detalheFaltaPeso": "O peso dos lotes",
+    "notaSemMedidaUm": "1 pasto sem medida ficou fora da conta",
+    "notaSemMedidaVarios": "{n} pastos sem medida ficaram fora da conta",
+    "notaMedidaVelha": "Capim medido em {data}: meça de novo",
     "faltaResumo": "Falta lançar {n} coisas para a conta",
     "faltaResumoUma": "Falta lançar 1 coisa para a conta",
     "eSeTitulo": "E se a seca apertar?"
@@ -5305,6 +5312,8 @@
     "pendencias": "Alertas",
     "pendenciasNoModulo": "{n} alertas",
     "pendenciaNoModulo": "1 alerta",
+    "alertaUrgente": "1 alerta urgente",
+    "alertasComUrgente": "{n} alertas, algum urgente",
     "configure": "Configure sua fazenda",
     "configureFeitos": "{feitos} de {total} etapas",
     "continuar": "Continuar",

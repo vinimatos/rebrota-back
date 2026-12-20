@@ -65,13 +65,17 @@ public sealed record AutonomiaDaFazenda(FonteDaFazenda? Comida, FonteDaFazenda? 
 public sealed record ComidaGuardada(string Nome, decimal Kg, int? Dias, decimal NoCampoKg = 0, bool SemPeso = false,
     TipoSuplemento Tipo = TipoSuplemento.Silagem);
 
-/// <summary>Como está um lado da resposta (comida ou água), para a cor e o ícone do cartão: cor nunca é o único sinal.</summary>
+/// <summary>Como está um lado da resposta (comida, pasto ou água), para a cor e o ícone do cartão: cor nunca é o único sinal.</summary>
 public enum SituacaoDaResposta { Pendente, Urgente, Atencao, Folga }
+
+/// <summary>De que é um quadro da resposta: a comida (de volume ou o suplemento), o capim dos pastos (só no Início) ou a água.</summary>
+public enum ParteDaResposta { Comida, Pasto, Agua }
 
 /// <summary>
 /// Um lado da resposta da autonomia, curto para bater o olho no celular: o rótulo ("Água"), o destaque ("11 a 60 dias"
 /// ou "Falta lançar"), o detalhe (as datas ou o que lançar) e, quando é o que acaba antes, a nota com o nome da fonte.
 /// </summary>
 /// <param name="Troca">Com um lote que combinou passar para o suplemento: os dias com ele comendo também (<see cref="ProjecaoDaTroca"/>).</param>
-public sealed record LadoDaResposta(TipoFonte Tipo, string Rotulo, string Destaque, string? Detalhe, string? Nota, SituacaoDaResposta Situacao,
-    string? Troca = null);
+/// <param name="Link">A tela que o quadro abre (no Início, cada quadro abre a sua; nulo: o quadro não é link).</param>
+public sealed record LadoDaResposta(ParteDaResposta Tipo, string Rotulo, string Destaque, string? Detalhe, string? Nota, SituacaoDaResposta Situacao,
+    string? Troca = null, string? Link = null);

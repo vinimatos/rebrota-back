@@ -91,6 +91,7 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
         (string Comida, string Agua, string? Primeiro)? frasesAutonomia = null;
         FonteDaFazenda? comidaDaConta = null;
         AutonomiaDaFazenda? contaDaAutonomia = null;
+        AjusteDeLotacao? contaDaLotacao = null;
         IReadOnlyList<ContaNaTela>? contasDoGado = null;
         string? chanceDeFaltar = null;
         TesteDeSeca? secaDeUmAno = null;
@@ -156,6 +157,7 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
                 var invernos = ServicoInverno.AnoAAno(chuvaDesde2018, hoje);
                 var alvoDaSeca = ServicoComidaParaASeca.Alvo(invernos, hoje);
                 var ajuste = alvoDaSeca is null ? null : (await lotacaoDaFazenda.CarregarAsync(id, hoje, alvoDaSeca.Data, cancelamento)).Conta;
+                contaDaLotacao = ajuste;
                 var chuvaPegou = ServicoInverno.NaEpoca(hoje)
                     && invernos.FirstOrDefault(a => a.Ano == ServicoInverno.AnoDoInverno(hoje))?.Estado == EstadoInverno.Pegou;
                 cartaoSeca = comidaParaASeca.Montar(id, hoje, alvoDaSeca, ajuste, ajuste is null ? null : telaLotacao.Resposta(ajuste, dizerQuem: true),
@@ -252,15 +254,25 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
         var visao = regraPainel.Visao(entradasPainel);
 
         string LinkPainel(DestinoPainel destino) => LinkDoPainel(id, destino, soLeitura);
-        // A comida e a água sem chuva, como na tela da seca: só onde o número "Comida para o gado" leva à tela da seca
-        // (sem animais, ele convida a cadastrar lote e fica como está)
+        // A comida, o capim e a água sem chuva: os quadros da tela da seca e o do Pasto (a conta da lotação: os dias do capim
+        // não dependem da data-alvo, então sem ela a conta sai sem alvo). Só onde o número "Comida para o gado" leva à tela da
+        // seca (sem animais, ele convida a cadastrar lote e fica como está). Cada quadro abre a sua tela
         SemChuvaNoInicioDto? semChuva = null;
         if (contaDaAutonomia is { } contaSeca && visao.Numeros.Any(n => n is { Numero: NumeroPainel.Autonomia, Destino: DestinoPainel.Autonomia }))
         {
+            var lotacaoAgora = contaDaLotacao ?? (await lotacaoDaFazenda.CarregarAsync(id, hoje, null, cancelamento)).Conta;
             var rodape = new[] { contaSeca.ComidaNaTela is { } naTela ? regraAutonomia.TrocaCurta(contaSeca, naTela) : null, regraAutonomia.GuardadaCurta(contaSeca) }
                 .OfType<string>().Select(x => x.TrimEnd('.')).ToList();
-            semChuva = new(regraAutonomia.Resposta(contaSeca, hoje), rodape.Count == 0 ? null : string.Join(". ", rodape) + ".",
-                LinkPainel(DestinoPainel.Autonomia));
+            var lados = regraAutonomia.RespostaComPasto(contaSeca, lotacaoAgora, hoje).Select(l => l with
+            {
+                Link = l.Tipo switch
+                {
+                    ParteDaResposta.Pasto => $"/fazenda/{id}/lotacao",
+                    ParteDaResposta.Agua => LinkPainel(DestinoPainel.Agua),
+                    _ => LinkPainel(DestinoPainel.Autonomia),
+                },
+            }).ToList();
+            semChuva = new(lados, rodape.Count == 0 ? null : string.Join(". ", rodape) + ".", LinkPainel(DestinoPainel.Autonomia));
         }
         string LinkPonto(PontoDeAtencao ponto) => LinkDoPonto(id, ponto, comDinheiro);
         PontoDeAtencaoDto Ponto(PontoDeAtencao p) => new(p, LinkPonto(p));

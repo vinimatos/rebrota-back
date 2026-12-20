@@ -1705,6 +1705,13 @@ public sealed class FrasesAutonomia
     public string DestaqueUmDia { get; init; } = "";
     public string DetalheUmDia { get; init; } = "";
     public string AcabaPrimeiro { get; init; } = "";
+    public string LadoPasto { get; init; } = "";
+    public string DestaqueFaltaMedir { get; init; } = "";
+    public string DetalheFaltaMedir { get; init; } = "";
+    public string DetalheFaltaPeso { get; init; } = "";
+    public string NotaSemMedidaUm { get; init; } = "";
+    public string NotaSemMedidaVarios { get; init; } = "";
+    public string NotaMedidaVelha { get; init; } = "";
     public string FaltaResumo { get; init; } = "";
     public string FaltaResumoUma { get; init; } = "";
     public string ESeTitulo { get; init; } = "";

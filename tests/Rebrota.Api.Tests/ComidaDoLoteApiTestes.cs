@@ -67,10 +67,15 @@ public sealed class ComidaDoLoteApiTestes(ApiDeTeste api)
         var comida = resposta.EnumerateArray().First(l => l.GetProperty("tipo").GetString() == "Comida");
         Assert.StartsWith("Quando acabar, o lote Garrotes passa para proteico", comida.GetProperty("troca").GetString());
 
-        // O Início traz os mesmos dois quadros (comida e água), com a troca na linha de baixo
+        // O Início traz os mesmos quadros da comida e da água, com o do Pasto entre eles (sem capim medido: "Falta medir"), a
+        // troca na linha de baixo e cada quadro abrindo a sua tela
         var semChuva = (await CorpoAsync(await cliente.GetAsync($"{fazenda}/inicio"))).GetProperty("data").GetProperty("semChuva");
-        Assert.Equal(["Comida", "Agua"], semChuva.GetProperty("lados").EnumerateArray().Select(l => l.GetProperty("tipo").GetString()));
-        Assert.Equal(comida.GetProperty("destaque").GetString(), semChuva.GetProperty("lados")[0].GetProperty("destaque").GetString());
+        var lados = semChuva.GetProperty("lados").EnumerateArray().ToList();
+        Assert.Equal(["Comida", "Pasto", "Agua"], lados.Select(l => l.GetProperty("tipo").GetString()));
+        Assert.Equal(comida.GetProperty("destaque").GetString(), lados[0].GetProperty("destaque").GetString());
+        Assert.Equal("Falta medir", lados[1].GetProperty("destaque").GetString());
+        Assert.Equal([$"/fazenda/{c.Fazenda}/autonomia", $"/fazenda/{c.Fazenda}/lotacao", $"/fazenda/{c.Fazenda}/agua"],
+            lados.Select(l => l.GetProperty("link").GetString()));
         Assert.StartsWith("Depois o lote Garrotes passa para proteico", semChuva.GetProperty("rodape").GetString());
         Assert.Equal($"/fazenda/{c.Fazenda}/autonomia", semChuva.GetProperty("link").GetString());
 

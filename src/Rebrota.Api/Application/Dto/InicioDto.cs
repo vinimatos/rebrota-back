@@ -14,9 +14,10 @@ public sealed record FraseComFonteDto(string Frase, string Fonte);
 public sealed record AutonomiaDoCartaoDto(string Comida, string Agua, string? Primeiro);
 
 /// <summary>
-/// "Até quando aguenta sem chuva" no Início: os mesmos dois quadros da tela da seca (comida e água, com os dias, as datas
-/// e a nota de cada um, <see cref="ServicoAutonomia.Resposta"/>), uma linha curta embaixo (a troca combinada e a comida
-/// guardada; nula: nada a dizer) e o link da tela da seca.
+/// "Até quando aguenta sem chuva" no Início: os quadros da tela da seca (comida e água, com os dias, as datas e a nota de
+/// cada um) e, entre eles, o do Pasto pela conta da lotação (<see cref="ServicoAutonomia.RespostaComPasto"/>), cada um com
+/// o link da sua tela; uma linha curta embaixo (a troca combinada e a comida guardada; nula: nada a dizer) e o link da tela
+/// da seca.
 /// </summary>
 public sealed record SemChuvaNoInicioDto(IReadOnlyList<LadoDaResposta> Lados, string? Rodape, string Link);
 

@@ -75,10 +75,10 @@ public sealed class AutonomiaTestes
         var a = Calcular([Estoque(TipoSuplemento.Feno, 6000, 100)], fontes: [new(cisterna, [lote])], fator: dias => 1 + dias / 600.0);
         var resposta = Regra.Resposta(a, Hoje);
         var (comida, agua) = (resposta[0], resposta[1]);
-        Assert.Equal((TipoFonte.Comida, "Comida guardada", "54 a 60 dias"), (comida.Tipo, comida.Rotulo, comida.Destaque));
+        Assert.Equal((ParteDaResposta.Comida, "Comida guardada", "54 a 60 dias"), (comida.Tipo, comida.Rotulo, comida.Destaque));
         Assert.Equal("12 jan a 18 jan 2027", comida.Detalhe);
         Assert.Equal(SituacaoDaResposta.Folga, comida.Situacao);
-        Assert.Equal(TipoFonte.Agua, agua.Tipo);
+        Assert.Equal(ParteDaResposta.Agua, agua.Tipo);
         // O que acaba antes leva a nota com o nome; o outro, não
         var primeiro = resposta.Single(l => l.Nota is not null);
         Assert.EndsWith("acaba primeiro", primeiro.Nota);
@@ -119,7 +119,7 @@ public sealed class AutonomiaTestes
         Assert.Contains("não substitui o capim", frase);
         // O lado da comida na resposta: "Suplemento", os dias e a nota do pasto (sem "Falta lançar")
         var lado = Regra.Resposta(a, Hoje)[0];
-        Assert.Equal((TipoFonte.Comida, "Suplemento", "41 dias", "Até 30 dez", SituacaoDaResposta.Folga),
+        Assert.Equal((ParteDaResposta.Comida, "Suplemento", "41 dias", "Até 30 dez", SituacaoDaResposta.Folga),
             (lado.Tipo, lado.Rotulo, lado.Destaque, lado.Detalhe, lado.Situacao));
         Assert.Equal("Proteico-energético acaba primeiro", lado.Nota);
         // Com uma água que acaba antes, a nota do suplemento lembra o pasto
@@ -353,5 +353,64 @@ public sealed class AutonomiaTestes
         var velho = Regra.Montar(entradas with { Estruturas = [caixa with { NivelEm = Hoje.AddDays(-40), CapacidadeLitros = 6000 }] },
             new ServicoEstoque(Frases.Padrao), Agua);
         Assert.Contains("confira", Assert.Single(Regra.Pontos(velho, Hoje)).MaisCerteza);
+    }
+
+    // Para o quadro do Pasto: 10 bois de 400 kg comem 100 kg de comida seca por dia; 10 tarefas com 1.000 kg de capim seco
+    // por tarefa e 50% de uso dão 5.000 kg, 50 dias (37 a 62, com a margem da conta)
+    private static LoteParaAjuste Bois(decimal? peso = 400, bool curral = false) => new(Guid.NewGuid(), "Bois", CategoriaLote.Boi, 10, peso, curral);
+    private static PastoParaAjuste Capim(decimal? kg = 1000, DateOnly? medidoEm = null, string nome = "Manga") =>
+        new(Guid.NewGuid(), nome, TipoArea.Pasto, 10, kg, kg is null ? null : medidoEm ?? Hoje);
+    private static AjusteDeLotacao Lotacao(IReadOnlyList<LoteParaAjuste>? lotes = null, params PastoParaAjuste[] pastos) =>
+        ServicoAjusteLotacao.Calcular(lotes ?? [Bois()], pastos.Length == 0 ? [Capim()] : pastos, [], AjusteLotacaoTestes.P, Hoje, null);
+
+    [Fact]
+    public void QuadroDoPasto_OsDiasDoCapimPelaContaDaLotacao_EmFaixa_ComoOsOutros()
+    {
+        var pasto = Regra.LadoDoPasto(Lotacao(), Hoje)!;
+        Assert.Equal((ParteDaResposta.Pasto, "Pasto", "37 a 62 dias", "26 dez a 20 jan 2027", (string?)null, SituacaoDaResposta.Folga),
+            (pasto.Tipo, pasto.Rotulo, pasto.Destaque, pasto.Detalhe, pasto.Nota, pasto.Situacao));
+        // Pouco capim (10 dias pelo meio): urgente, como a comida e a água
+        Assert.Equal(("7 a 12 dias", SituacaoDaResposta.Urgente), (Regra.LadoDoPasto(Lotacao(null, Capim(200)), Hoje)!.Destaque,
+            Regra.LadoDoPasto(Lotacao(null, Capim(200)), Hoje)!.Situacao));
+
+        // O que deixa a conta fraca vai na nota: pasto sem medida que ficou de fora, ou a medida velha
+        Assert.Equal("1 pasto sem medida ficou fora da conta", Regra.LadoDoPasto(Lotacao(null, Capim(), Capim(null, nome: "Baixa")), Hoje)!.Nota);
+        Assert.Equal("2 pastos sem medida ficaram fora da conta",
+            Regra.LadoDoPasto(Lotacao(null, Capim(), Capim(null, nome: "Baixa"), Capim(null, nome: "Alta")), Hoje)!.Nota);
+        Assert.Equal("Capim medido em 10 out: meça de novo", Regra.LadoDoPasto(Lotacao(null, Capim(medidoEm: Hoje.AddDays(-40))), Hoje)!.Nota);
+        Assert.Null(Regra.LadoDoPasto(Lotacao(null, Capim(medidoEm: Hoje.AddDays(-ServicoAutonomia.DiasMedidaRecente))), Hoje)!.Nota);
+
+        // Sem medida nenhuma: "Falta medir" a altura do capim; sem o peso dos lotes: "Falta lançar" o peso (nunca zero dias)
+        var semMedida = Regra.LadoDoPasto(Lotacao(null, Capim(null)), Hoje)!;
+        Assert.Equal(("Falta medir", "A altura do capim nos pastos", SituacaoDaResposta.Pendente), (semMedida.Destaque, semMedida.Detalhe, semMedida.Situacao));
+        var semPeso = Regra.LadoDoPasto(Lotacao([Bois(peso: null)]), Hoje)!;
+        Assert.Equal(("Falta lançar", "O peso dos lotes", SituacaoDaResposta.Pendente), (semPeso.Destaque, semPeso.Detalhe, semPeso.Situacao));
+        // Todo o gado no curral, ou sem a conta: nada a dizer do pasto
+        Assert.Null(Regra.LadoDoPasto(Lotacao([Bois(curral: true)]), Hoje));
+        Assert.Null(Regra.LadoDoPasto(null, Hoje));
+    }
+
+    [Fact]
+    public void RespostaDoInicio_OPastoEntreAComidaEAAgua_EAcabaPrimeiroSoQuandoOCapimNaoAcabaAntes()
+    {
+        var lote = new LoteBebendo(Guid.NewGuid(), "Garrotes", 2, null);
+        var caixa = new Estrutura(1, TipoEstrutura.CaixaDagua, "Caixa", null, null, null, null, 200000, 100, Hoje);
+        // Suplemento para 41 dias e água de sobra: sem o pasto, o suplemento "acaba primeiro"
+        var a = Calcular([Estoque(TipoSuplemento.ProteicoEnergetico, 1207, 29.4m)], fontes: [new(caixa, [lote])]);
+        Assert.Equal("Proteico-energético acaba primeiro", Regra.Resposta(a, Hoje)[0].Nota);
+        // Com o capim acabando antes (37 a 62 dias), ninguém diz "acaba primeiro": o suplemento volta a lembrar o pasto
+        var tres = Regra.RespostaComPasto(a, Lotacao(), Hoje);
+        Assert.Equal([ParteDaResposta.Comida, ParteDaResposta.Pasto, ParteDaResposta.Agua], tres.Select(l => l.Tipo));
+        Assert.Equal("Proteico-energético, com o gado no pasto", tres[0].Nota);
+        Assert.DoesNotContain(tres, l => l.Nota?.EndsWith("acaba primeiro", StringComparison.Ordinal) == true);
+        // Com capim de sobra, o suplemento segue acabando primeiro
+        Assert.Equal("Proteico-energético acaba primeiro", Regra.RespostaComPasto(a, Lotacao(null, Capim(10000)), Hoje)[0].Nota);
+        // Sem a conta da lotação: a mesma resposta da tela da seca, com dois quadros
+        Assert.Equal(Regra.Resposta(a, Hoje), Regra.RespostaComPasto(a, null, Hoje));
+
+        // Gado só no pasto com sal mineral: com o quadro do Pasto ao lado, a comida não repete "Meça o capim"
+        var soPasto = Regra.RespostaComPasto(Calcular([Estoque(TipoSuplemento.SalMineral, 500, 3.8m)]), Lotacao(null, Capim(null)), Hoje);
+        Assert.Equal(("Só pasto", (string?)null), (soPasto[0].Destaque, soPasto[0].Nota));
+        Assert.Equal("Falta medir", soPasto[1].Destaque);
     }
 }

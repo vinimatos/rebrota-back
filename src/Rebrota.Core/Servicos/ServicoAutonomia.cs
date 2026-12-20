@@ -290,31 +290,86 @@ public sealed class ServicoAutonomia(Frases frases)
     /// comida mostra o suplemento ("Suplemento", com o gado no pasto). As frases inteiras do cartão
     /// (<see cref="FrasesDoCartao"/>) continuam no Início.
     /// </summary>
-    public IReadOnlyList<LadoDaResposta> Resposta(AutonomiaDaFazenda a, DateOnly hoje)
+    /// <param name="outroAcabaEm">
+    /// Quando outro quadro ao lado (o do Pasto, no Início) acaba antes dos dois: nenhum dos dois diz "acaba primeiro".
+    /// </param>
+    public IReadOnlyList<LadoDaResposta> Resposta(AutonomiaDaFazenda a, DateOnly hoje, DateOnly? outroAcabaEm = null)
     {
         var primeira = new[] { a.ComidaNaTela, a.Agua }.Where(f => f?.De is not null && !f.NaoAcaba).MinBy(f => f!.De);
+        if (primeira?.De is { } de && outroAcabaEm is { } outro && outro < de) primeira = null;
         var comida = a.ComidaNaTela is null && a.DiasGuardada is { } dias ? LadoGuardada(a, dias)
-            : a.ComidaNaTela is null && a.NoPastoCom is { } sal
-                ? new(TipoFonte.Comida, Textos.LadoSoPasto, Textos.DestaqueSoPasto, Preencher(Textos.DetalheSoPasto, ("nome", sal.Nome.ToLowerInvariant())),
+            : SoPasto(a) is { } sal
+                ? new(ParteDaResposta.Comida, Textos.LadoSoPasto, Textos.DestaqueSoPasto, Preencher(Textos.DetalheSoPasto, ("nome", sal.Nome.ToLowerInvariant())),
                     Textos.NotaSoPasto, SituacaoDaResposta.Pendente)
-            : Lado(TipoFonte.Comida, a.ComidaNaTela, primeira, hoje);
+            : Lado(ParteDaResposta.Comida, a.ComidaNaTela, primeira, hoje);
         // O lote que combinou passar para este suplemento: os dias com ele comendo também
         if (a.ComidaNaTela is { } naTela && a.TrocaDe(naTela) is { } troca)
             comida = comida with { Troca = new ServicoComidaDoLote(frases).Frase(troca, hoje, naTela.Nome) };
-        return [comida, Lado(TipoFonte.Agua, a.Agua, primeira, hoje)];
+        return [comida, Lado(ParteDaResposta.Agua, a.Agua, primeira, hoje)];
+    }
+
+    /// <summary>O gado só no pasto (com sal mineral ou ureia, sem comida nem suplemento, sem comida guardada): o sal que ele come.</summary>
+    private static FonteDaFazenda? SoPasto(AutonomiaDaFazenda a) => a.ComidaNaTela is null && a.DiasGuardada is null ? a.NoPastoCom : null;
+
+    /// <summary>Medida do capim mais velha que isso: o quadro do Pasto pede para medir de novo (o capim muda na seca).</summary>
+    public const int DiasMedidaRecente = 30;
+
+    /// <summary>
+    /// A resposta do Início, com o quadro do Pasto entre a comida e a água (<see cref="LadoDoPasto"/>). O "acaba primeiro"
+    /// só fica na comida ou na água quando o capim não acaba antes; com o quadro do Pasto, o gado só no pasto não repete
+    /// "Meça o capim" no lado da comida. Sem o quadro do Pasto, a mesma resposta da tela da seca.
+    /// </summary>
+    public IReadOnlyList<LadoDaResposta> RespostaComPasto(AutonomiaDaFazenda a, AjusteDeLotacao? lotacao, DateOnly hoje)
+    {
+        if (LadoDoPasto(lotacao, hoje) is not { } pasto) return Resposta(a, hoje);
+        var lados = Resposta(a, hoje, lotacao?.AcabaOPasto?.De);
+        var comida = SoPasto(a) is null ? lados[0] : lados[0] with { Nota = null };
+        return [comida, pasto, lados[1]];
+    }
+
+    /// <summary>
+    /// O quadro do Pasto: até quando o capim dos pastos dá para o rebanho, sem chuva, pela conta da lotação (o capim medido,
+    /// ou pelo satélite com os cortes da fazenda, vezes as tarefas e o fator de uso, dividido pelo que o rebanho no pasto
+    /// come por dia), em faixa como os outros quadros. Sem capim medido, "Falta medir"; sem o peso dos lotes, "Falta lançar"
+    /// o peso. A nota diz o que deixa a conta fraca: pasto sem medida que ficou de fora, ou a medida velha. Nulo sem a conta
+    /// ou sem gado no pasto (todo no curral).
+    /// </summary>
+    public LadoDaResposta? LadoDoPasto(AjusteDeLotacao? a, DateOnly hoje)
+    {
+        if (a is null) return null;
+        var faltaPeso = new LadoDaResposta(ParteDaResposta.Pasto, Textos.LadoPasto, Textos.DestaqueFalta, Textos.DetalheFaltaPeso, null,
+            SituacaoDaResposta.Pendente);
+        if (a.Cabecas == 0) return a.LotesSemPeso.Count > 0 ? faltaPeso : null;
+        if (a.PastosMedidos.Count == 0)
+            return new(ParteDaResposta.Pasto, Textos.LadoPasto, Textos.DestaqueFaltaMedir, Textos.DetalheFaltaMedir, null, SituacaoDaResposta.Pendente);
+        if (a.DiasDePasto is not { } dias || a.AcabaOPasto is not { } datas) return faltaPeso;
+        var semMedida = a.PastosSemMedida.Count;
+        var maisVelha = a.PastosMedidos.Select(p => p.MedidoEm).OfType<DateOnly>().DefaultIfEmpty(hoje).Min();
+        var nota = semMedida == 1 ? Textos.NotaSemMedidaUm
+            : semMedida > 1 ? Preencher(Textos.NotaSemMedidaVarios, ("n", semMedida))
+            : hoje.DayNumber - maisVelha.DayNumber > DiasMedidaRecente ? Preencher(Textos.NotaMedidaVelha, ("data", Datas.Curta(maisVelha, hoje)))
+            : null;
+        var (dDe, dAte) = ((int)dias.De, (int)dias.Ate);
+        var situacao = dDe < DiasUrgente ? SituacaoDaResposta.Urgente : dDe < DiasAtencao ? SituacaoDaResposta.Atencao : SituacaoDaResposta.Folga;
+        return dDe == dAte
+            ? new(ParteDaResposta.Pasto, Textos.LadoPasto, Preencher(Textos.DestaqueUmDia, ("dias", dAte)),
+                Preencher(Textos.DetalheUmDia, ("data", Datas.Curta(datas.Ate, hoje))), nota, situacao)
+            : new(ParteDaResposta.Pasto, Textos.LadoPasto, Preencher(Textos.DestaqueDias, ("de", dDe), ("ate", dAte)),
+                Preencher(Textos.DetalheDias, ("dataDe", Datas.Curta(datas.De, datas.De.Year == datas.Ate.Year ? datas.Ate : hoje)),
+                    ("dataAte", Datas.Curta(datas.Ate, hoje))), nota, situacao);
     }
 
     /// <summary>Sem comida sendo comida, o lado da comida mostra a guardada: os dias se o rebanho no pasto comer só ela.</summary>
     private LadoDaResposta LadoGuardada(AutonomiaDaFazenda a, int dias) =>
-        new(TipoFonte.Comida, Textos.LadoComida, Preencher(Textos.DestaqueGuardada, ("dias", dias)), Textos.DetalheGuardada, Textos.NotaGuardada,
+        new(ParteDaResposta.Comida, Textos.LadoComida, Preencher(Textos.DestaqueGuardada, ("dias", dias)), Textos.DetalheGuardada, Textos.NotaGuardada,
             dias < DiasUrgente ? SituacaoDaResposta.Urgente : dias < DiasAtencao ? SituacaoDaResposta.Atencao : SituacaoDaResposta.Folga);
 
-    private LadoDaResposta Lado(TipoFonte tipo, FonteDaFazenda? f, FonteDaFazenda? primeira, DateOnly hoje)
+    private LadoDaResposta Lado(ParteDaResposta tipo, FonteDaFazenda? f, FonteDaFazenda? primeira, DateOnly hoje)
     {
         var doSuplemento = f?.Tipo == TipoFonte.Complemento;
-        var rotulo = tipo == TipoFonte.Agua ? Textos.LadoAgua : doSuplemento ? Textos.LadoSuplemento : Textos.LadoComida;
+        var rotulo = tipo == ParteDaResposta.Agua ? Textos.LadoAgua : doSuplemento ? Textos.LadoSuplemento : Textos.LadoComida;
         if (f is null)
-            return new(tipo, rotulo, Textos.DestaqueFalta, tipo == TipoFonte.Comida ? Textos.DetalheFaltaComida : Textos.DetalheFaltaAgua, null,
+            return new(tipo, rotulo, Textos.DestaqueFalta, tipo == ParteDaResposta.Comida ? Textos.DetalheFaltaComida : Textos.DetalheFaltaAgua, null,
                 SituacaoDaResposta.Pendente);
         if (f.NaoAcaba) return new(tipo, rotulo, Textos.DestaqueNaoAcaba, Textos.DetalheNaoAcaba, null, SituacaoDaResposta.Folga);
         if (f.De is not { } de) return new(tipo, rotulo, Datas.Maiuscula(Textos.MaisDeUmAno), null, null, SituacaoDaResposta.Folga);
@@ -325,7 +380,7 @@ public sealed class ServicoAutonomia(Frases frases)
             : doSuplemento ? Preencher(Textos.NotaSuplemento, ("nome", f.Nome)) : null;
         var situacao = dDe < DiasUrgente ? SituacaoDaResposta.Urgente : dDe < DiasAtencao ? SituacaoDaResposta.Atencao : SituacaoDaResposta.Folga;
         if (dAte == 0)
-            return new(tipo, rotulo, Textos.DestaqueJaAcabou, Textos.DetalheJaAcabou, tipo == TipoFonte.Comida ? Textos.NotaJaAcabou : nota,
+            return new(tipo, rotulo, Textos.DestaqueJaAcabou, Textos.DetalheJaAcabou, tipo == ParteDaResposta.Comida ? Textos.NotaJaAcabou : nota,
                 SituacaoDaResposta.Urgente);
         return dDe == dAte
             ? new(tipo, rotulo, Preencher(Textos.DestaqueUmDia, ("dias", dAte)), Preencher(Textos.DetalheUmDia, ("data", Datas.Curta(ate, hoje))), nota, situacao)
