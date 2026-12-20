@@ -10,9 +10,20 @@ using Rebrota.Api.Configurations;
 using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Infrastructure.Database;
 using Rebrota.Api.Infrastructure.Http;
+using Rebrota.Api.Infrastructure.Push;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Api.Shared;
 using Rebrota.Core.Dados;
+
+// Um par novo de chaves do aviso com o app fechado (Web Push): mostra e sai, sem subir a API nem abrir o banco.
+// As duas vão para os segredos do servidor (WebPush__ChavePublica e WebPush__ChavePrivada), nunca para o appsettings.
+if (args is ["gerar-chaves-push"])
+{
+    var (publica, privada) = ConfiguracaoWebPush.GerarChaves();
+    Console.WriteLine($"WebPush__ChavePublica={publica}");
+    Console.WriteLine($"WebPush__ChavePrivada={privada}");
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +45,7 @@ builder.Services
     .AddRegrasDoCore(builder.Configuration)
     .AddAplicacao()
     .AddEmail(builder.Configuration)
+    .AddWebPush(builder.Configuration)
     .AddMercado(builder.Configuration)
     .AddRotinas(builder.Configuration)
     .AddConsultaCar()

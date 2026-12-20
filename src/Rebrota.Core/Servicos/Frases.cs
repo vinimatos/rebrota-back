@@ -52,6 +52,7 @@ public sealed class Frases
     public FrasesCalor Calor { get; init; } = new();
     public FrasesVerminose Verminose { get; init; } = new();
     public FrasesUreiaNaChuva UreiaNaChuva { get; init; } = new();
+    public FrasesAvisosDoSino AvisosDoSino { get; init; } = new();
     public FrasesPrevisaoPasto PrevisaoPasto { get; init; } = new();
     public FrasesRelatorioSeca RelatorioSeca { get; init; } = new();
     public FrasesRelatorioGastos RelatorioGastos { get; init; } = new();
@@ -1834,6 +1835,18 @@ public sealed class FrasesUreiaNaChuva
     public string Conferir { get; init; } = "";
     public string ConferirPrevisao { get; init; } = "";
     public string NotificacaoTitulo { get; init; } = "";
+}
+
+/// <summary>Avisos do sino do que pede ação (dose, vacina, pasto seco, represa baixa). Ver <see cref="ServicoAvisosDoSino"/>.</summary>
+public sealed class FrasesAvisosDoSino
+{
+    public string DoseTitulo { get; init; } = "";
+    public string SemVacinaTitulo { get; init; } = "";
+    public string SemVacinaNunca { get; init; } = "";
+    public string SemVacinaDesde { get; init; } = "";
+    public string SemVacinaConferir { get; init; } = "";
+    public string PastoSecoTitulo { get; init; } = "";
+    public string RepresaBaixaTitulo { get; init; } = "";
 }
 
 /// <summary>Cartão "Como pode ficar" da área (previsão do modelo que passou no portão). Ver <see cref="ServicoPrevisaoPasto"/>.</summary>

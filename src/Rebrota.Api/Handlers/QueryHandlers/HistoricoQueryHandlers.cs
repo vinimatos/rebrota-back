@@ -182,6 +182,9 @@ public sealed class NotificacoesQueryHandler(RepositorioNotificacoes notificacoe
         TipoNotificacao.NaoRespondeu or TipoNotificacao.Ureia => "alerta",
         TipoNotificacao.Mercado => "mercado",
         TipoNotificacao.Estoque => "saco",
+        TipoNotificacao.DoseAtrasada or TipoNotificacao.SemVacina => "saude",
+        TipoNotificacao.PastoSeco => "folha",
+        TipoNotificacao.RepresaBaixa => "gota",
         _ => "chuva",
     };
 

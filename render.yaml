@@ -37,6 +37,13 @@ services:
       # acessos e das sessões, faixa normal). Só uma das duas aplicações pode rodá-las: no protótipo, desligadas.
       - key: Rotinas__Ligadas
         value: "true"
+      # Aviso com o app fechado (Web Push, sem Firebase): o par VAPID gerado com
+      # `dotnet run --project src/Rebrota.Api -- gerar-chaves-push`. A privada só aqui, nos segredos; vazias, nada sai
+      # e o app segue só com o sino. Trocar o par faz cada aparelho se inscrever de novo ao abrir o app.
+      - key: WebPush__ChavePublica
+        sync: false
+      - key: WebPush__ChavePrivada
+        sync: false
       # O job do satélite (rebrota-job-satelite, abaixo) atende o "Processar agora" da área técnica
       - key: Processamento__JobLeFila
         value: "true"
