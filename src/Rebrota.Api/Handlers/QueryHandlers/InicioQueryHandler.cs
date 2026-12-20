@@ -252,6 +252,16 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
         var visao = regraPainel.Visao(entradasPainel);
 
         string LinkPainel(DestinoPainel destino) => LinkDoPainel(id, destino, soLeitura);
+        // A comida e a água sem chuva, como na tela da seca: só onde o número "Comida para o gado" leva à tela da seca
+        // (sem animais, ele convida a cadastrar lote e fica como está)
+        SemChuvaNoInicioDto? semChuva = null;
+        if (contaDaAutonomia is { } contaSeca && visao.Numeros.Any(n => n is { Numero: NumeroPainel.Autonomia, Destino: DestinoPainel.Autonomia }))
+        {
+            var rodape = new[] { contaSeca.ComidaNaTela is { } naTela ? regraAutonomia.TrocaCurta(contaSeca, naTela) : null, regraAutonomia.GuardadaCurta(contaSeca) }
+                .OfType<string>().Select(x => x.TrimEnd('.')).ToList();
+            semChuva = new(regraAutonomia.Resposta(contaSeca, hoje), rodape.Count == 0 ? null : string.Join(". ", rodape) + ".",
+                LinkPainel(DestinoPainel.Autonomia));
+        }
         string LinkPonto(PontoDeAtencao ponto) => LinkDoPonto(id, ponto, comDinheiro);
         PontoDeAtencaoDto Ponto(PontoDeAtencao p) => new(p, LinkPonto(p));
 
@@ -290,7 +300,8 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
             leiteDia,
             ganhos,
             precoMercado,
-            cenarioMercado);
+            cenarioMercado,
+            semChuva);
         return BaseResult<InicioDto>.CreateSuccess(dto, "Início da fazenda.");
     }
 
