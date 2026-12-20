@@ -16,6 +16,9 @@ public static class SwaggerConfig
             opcoes.SwaggerDoc("v1", new OpenApiInfo { Title = "Rebrota API", Version = "v1" });
             var xml = Path.Combine(AppContext.BaseDirectory, $"{typeof(SwaggerConfig).Assembly.GetName().Name}.xml");
             if (File.Exists(xml)) opcoes.IncludeXmlComments(xml);
+            // O que a API sempre manda sai obrigatório e não anulável (o front gera "nome: string")
+            opcoes.SupportNonNullableReferenceTypes();
+            opcoes.SchemaFilter<ObrigatoriosNoOpenApi>();
             opcoes.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
                 Type = SecuritySchemeType.Http,

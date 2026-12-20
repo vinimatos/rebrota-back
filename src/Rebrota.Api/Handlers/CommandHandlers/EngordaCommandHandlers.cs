@@ -74,8 +74,9 @@ public sealed class EngordaCommandHandlers(ContextoDaFazenda contexto, Repositor
             var conferencia = ServicoDieta.Conferir(final, pesoValido ? peso!.Value : ServicoDieta.PesoMinimo, 1, numeros,
                 q.Modalidade?.Preso() == false ? ModoConferencia.Seguranca : ModoConferencia.Completa);
             var problemas = conferencia.Impedimentos.Where(p => pesoValido || p.Regra == RegraDieta.Soma).Select(p => p.Texto).ToList();
-            // O protótipo mostrava a lista abaixo dos alimentos; aqui ela vem no campo "dieta"
-            if (problemas.Count > 0) erros.Add("dieta", "A dieta final tem o que impede: " + string.Join(" ", problemas));
+            // O protótipo mostrava a lista abaixo dos alimentos; aqui ela vem no campo "dieta": a primeira linha diz o que é e
+            // cada problema vem na sua linha (a tela lista um por linha; quem só mostra o texto lê a frase inteira)
+            if (problemas.Count > 0) erros.Add("dieta", string.Join('\n', ["A dieta final tem o que impede:", .. problemas]));
         }
         if (erros.Algum) return erros.Falha<AvisoDto>();
 

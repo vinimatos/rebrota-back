@@ -51,7 +51,7 @@ public sealed class ListarPastosQueryHandler(ServicoPainel painel, LeituraDoPast
                 lotes is null ? [] : regraGado.FrasesDaArea(regraGado.Lotacao(lotes[s.AreaId]), s.Tarefas, s.Selo, area.ReservaLegal, s.Tipo),
                 podeVir.TryGetValue(s.AreaId, out var linha) ? new PrevisaoDaAreaDto(linha.Frase, linha.Fonte) : null,
                 ultimos.TryGetValue(s.AreaId, out var r) ? new RetornoDto(r.Id, r.Data, r.Resposta.Banco()) : null,
-                antes.GetValueOrDefault(s.AreaId));
+                antes.GetValueOrDefault(s.AreaId), s.Regua);
         })];
 
         var dto = new PastosDto(hoje,
@@ -75,9 +75,13 @@ public sealed class ListarPastosQueryHandler(ServicoPainel painel, LeituraDoPast
                 if (await areas.ObterAsync(parte.OriginalId, cancelamento) is not { } original) continue;
                 situacao = originais[parte.OriginalId] = (await painel.DaAreaAsync(original, hoje, cancelamento)).Situacao;
             }
-            resultado[parte.ParteId] = new AntesDaDivisaoDto(regraDivisao.Selo, regraDivisao.FraseAguardando(parte, hoje),
-                regraDivisao.FraseAntes(parte), Selo(situacao.Selo));
+            resultado[parte.ParteId] = Antes(regraDivisao, parte, situacao, hoje);
         }
         return resultado;
     }
+
+    /// <summary>O aviso da parte nova e a última situação da área original (<paramref name="original"/>).</summary>
+    public static AntesDaDivisaoDto Antes(ServicoDivisao regraDivisao, ParteAguardando parte, SituacaoArea original, DateOnly hoje) =>
+        new(regraDivisao.Selo, regraDivisao.FraseAguardando(parte, hoje), regraDivisao.FraseAntes(parte), Selo(original.Selo),
+            original.FrasePrincipal, original.Acao, original.DataUltimaFoto);
 }

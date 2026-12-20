@@ -17,7 +17,8 @@ public sealed record CurralDaEngordaDto(Guid Id, string Nome);
 public sealed record EngordaFormDto(CicloConfinamento? Atual, string? Nome, ModalidadeCiclo? Modalidade, CategoriaCotacao? Categoria, Guid? Lote,
     Guid? Curral, string? Cabecas, string? PesoEntrada, DateOnly? DataEntrada, string? Gmd, string Objetivo, string? PesoAlvo, DateOnly? DataSaida,
     string? Praca, string? Consumo, string? Reposicao, string? Diaria, IReadOnlyList<AlimentoDaDietaDto> Alimentos, IReadOnlyList<LoteDaEngordaDto> Lotes,
-    IReadOnlyList<CurralDaEngordaDto> Currais, DateTimeOffset? Versao, Guid? Envio, string Voltar, string? EmNomeDe);
+    IReadOnlyList<CurralDaEngordaDto> Currais, DateTimeOffset? Versao, Guid? Envio, string Voltar, string? EmNomeDe, decimal ParcelaAlimentacaoPct,
+    decimal CmsPctPv);
 
 /// <summary>Um item da entrada do lote (checklist do protocolo), com o nome e se já foi feito.</summary>
 public sealed record ItemDaEntradaDto(ItemEntrada Item, string Nome, bool Feito);

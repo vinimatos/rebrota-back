@@ -25,7 +25,8 @@ public sealed class CercasDaFazenda(ContextoDaFazenda contexto, RepositorioFazen
     public static PastoDaCercaDto Pasto(Area area) => new(area.Id, area.Nome, Formatos.Tarefas(area.TarefasNaTela), area.Tipo, area.ReservaLegal);
 
     public static DivisaoFeitaDto Divisao(DivisaoArea d) =>
-        new(d.Id, d.AreaOriginalId, d.OriginalNome, d.AreaAId, d.NomeA, d.AreaBId, d.NomeB, d.Data, d.Aprovada);
+        new(d.Id, d.AreaOriginalId, d.OriginalNome, d.AreaAId, d.NomeA, d.AreaBId, d.NomeB, d.Data, d.Aprovada,
+            Formatos.Tarefas(d.TarefasA), Formatos.Tarefas(d.TarefasB));
 
     /// <summary>O dia de um momento, no fuso da fazenda.</summary>
     public DateOnly Dia(DateTimeOffset momento) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(momento, relogio.Fuso).DateTime);

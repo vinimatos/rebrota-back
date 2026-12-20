@@ -32,7 +32,8 @@ public static class Engordas
 /// gordo, entra hoje, sai pelo peso), ou a planejada preenchida; a que já começou não muda (409).
 /// </summary>
 public sealed class EngordaFormQueryHandler(ContextoDaFazenda contexto, RepositorioCiclos ciclos, RepositorioIngredientes ingredientes,
-    RepositorioGado gado, RepositorioCurrais currais, Frases frases, Relogio relogio) : IRequestHandler<EngordaFormQuery, BaseResult<EngordaFormDto>>
+    RepositorioGado gado, RepositorioCurrais currais, RepositorioParametros parametros, Frases frases, Relogio relogio)
+    : IRequestHandler<EngordaFormQuery, BaseResult<EngordaFormDto>>
 {
     public async Task<BaseResult<EngordaFormDto>> Handle(EngordaFormQuery request, CancellationToken cancelamento)
     {
@@ -50,15 +51,19 @@ public sealed class EngordaFormQueryHandler(ContextoDaFazenda contexto, Reposito
         var partes = (atual?.Terminacao?.Itens ?? []).ToDictionary(i => i.IngredienteId, i => Engordas.Texto(i.PctMs));
         var naDieta = alimentos.Select(a => new AlimentoDaDietaDto(a, DietaQueryHandler.Campo(a.Ingrediente.Id), partes.GetValueOrDefault(a.Ingrediente.Id)))
             .ToList();
+        // Os números das ajudas das contas: a parte da diária que é comida e o consumo do gado preso
+        var numeros = await parametros.ParametrosAsync(id, cancelamento);
 
         if (atual is not { } ciclo)
             return BaseResult<EngordaFormDto>.CreateSuccess(new(null, null, ModalidadeCiclo.Terminacao, CategoriaCotacao.BoiGordo, null, null, null, null,
-                relogio.Hoje, null, "peso", null, null, null, null, null, null, naDieta, lotes, listaCurrais, null, Guid.NewGuid(), inicio, contexto.EmNomeDe));
+                relogio.Hoje, null, "peso", null, null, null, null, null, null, naDieta, lotes, listaCurrais, null, Guid.NewGuid(), inicio, contexto.EmNomeDe,
+                numeros.ParcelaAlimentacaoPct, numeros.CmsPctPv));
         var d = ciclo.Dados;
         return BaseResult<EngordaFormDto>.CreateSuccess(new(ciclo, d.Nome, d.Modalidade, d.CategoriaVenda, d.LoteId, d.CurralId,
             d.Cabecas.ToString(Numeros.PtBr), Engordas.Texto(d.PesoEntradaKg), d.DataEntrada, Engordas.Texto(d.GmdKg), d.PesoAlvoKg is null ? "data" : "peso",
             Engordas.Texto(d.PesoAlvoKg), d.DataSaida, d.Praca, Engordas.Texto(d.ConsumoPctPv), Engordas.Texto(d.ReposicaoReais), Engordas.Texto(d.DiariaReais),
-            naDieta, lotes, listaCurrais, ciclo.Versao, null, $"{inicio}/plano/{ciclo.Id}", contexto.EmNomeDe));
+            naDieta, lotes, listaCurrais, ciclo.Versao, null, $"{inicio}/plano/{ciclo.Id}", contexto.EmNomeDe, numeros.ParcelaAlimentacaoPct,
+            numeros.CmsPctPv));
     }
 }
 

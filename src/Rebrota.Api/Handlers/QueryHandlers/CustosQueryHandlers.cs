@@ -137,7 +137,7 @@ public sealed class DespesasQueryHandler(ContextoDaFazenda contexto, Repositorio
             categoria?.Banco(), lote, mes is { } m ? TextoMes(m) : null, q.Excluidas, categoria is not null || lote is not null || mes is not null || q.Excluidas,
             filtradas.Where(d => !d.Rastro.Excluido).Sum(d => d.Despesa.Valor), filtradas.Count, pagina, totalPaginas,
             [.. filtradas.Skip((pagina - 1) * PorPagina).Take(PorPagina).Select(d => Despesa(id, d))],
-            HistoricoDeAlteracoes.Montar(lista30, true, relogio.Fuso, hoje)));
+            HistoricoDeAlteracoes.Montar(lista30, true, relogio.Fuso, hoje), hoje));
     }
 }
 

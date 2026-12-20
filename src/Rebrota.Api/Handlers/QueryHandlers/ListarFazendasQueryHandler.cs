@@ -19,7 +19,7 @@ public sealed class ListarFazendasQueryHandler(RepositorioFazendas fazendas, IUs
         IReadOnlyList<FazendaResumoDto> dto = [.. lista.Select(f =>
         {
             var acesso = RegrasDeAcesso.Na(f, quem);
-            return new FazendaResumoDto(f.Id, f.Nome, f.Municipio, f.Uf, acesso.Dono, acesso.Papel?.Banco());
+            return new FazendaResumoDto(f.Id, f.Nome, f.Municipio, f.Uf, acesso.Dono, acesso.Papel?.Banco(), f.TarefasNaTela, f.AConferir);
         })];
         return BaseResult<IReadOnlyList<FazendaResumoDto>>.CreateSuccess(dto, "Fazendas.");
     }

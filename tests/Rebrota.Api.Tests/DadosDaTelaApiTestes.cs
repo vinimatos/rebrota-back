@@ -119,6 +119,55 @@ public sealed class DadosDaTelaApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task OpenApi_ObrigatorioEOQueSempreVem()
+    {
+        var resposta = await api.ClienteDeFora().GetAsync("/swagger/v1/swagger.json");
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var esquemas = (await CorpoAsync(resposta)).GetProperty("components").GetProperty("schemas");
+        string[] Obrigatorios(string nome) =>
+            esquemas.GetProperty(nome).TryGetProperty("required", out var r) ? [.. r.EnumerateArray().Select(x => x.GetString()!)] : [];
+
+        // A resposta: o não anulável é obrigatório; o anulável (decimal?, string?) não
+        var fazenda = Obrigatorios("FazendaResumoDto");
+        Assert.Contains("nome", fazenda);
+        Assert.Contains("aConferir", fazenda);
+        Assert.DoesNotContain("tarefas", fazenda);
+        Assert.DoesNotContain("donoNome", Obrigatorios("AcessoDto"));
+        Assert.Contains("hoje", Obrigatorios("DespesasDto"));
+        // O pedido: o parâmetro com valor padrão pode ficar de fora
+        var item = Obrigatorios("ItemRacaoRequest");
+        Assert.Contains("marcado", item);
+        Assert.DoesNotContain("peloLote", item);
+    }
+
+    [FatoComApi]
+    public async Task Telas_TrazemODonoEOHojeDaFazenda()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var (_, login) = await api.PessoaAsync(Perfil.Admin, suporte: true);
+        var suporte = await api.EntrarAsync(login);
+        var dono = await api.EntrarAsync(c.LoginDono);
+        var a = $"/api/v1/fazendas/{c.Fazenda}";
+
+        // Quem vê pela fazenda de outro sabe de quem ela é: a faixa "Vendo como" e a equipe
+        Assert.Equal("Pessoa de teste", (await DadosAsync(suporte, a)).GetProperty("acesso").GetProperty("donoNome").GetString());
+        Assert.Equal("Pessoa de teste", (await DadosAsync(suporte, $"{a}/equipe")).GetProperty("donoNome").GetString());
+
+        // Minhas fazendas: as tarefas e se tem conferência, sem buscar cada fazenda
+        var minha = (await DadosAsync(dono, "/api/v1/fazendas")).EnumerateArray().Single(f => f.GetProperty("id").GetGuid() == c.Fazenda);
+        Assert.Equal(JsonValueKind.False, minha.GetProperty("aConferir").ValueKind);
+        Assert.True(minha.TryGetProperty("tarefas", out _));
+
+        // O "hoje" vem da API: "hoje"/"ontem" nas datas sem depender do relógio do aparelho
+        foreach (var rota in new[] { $"{a}/custos/despesas", $"{a}/historico/atividades", $"{a}/dividir" })
+            Assert.Equal(c.Hoje, (await DadosAsync(dono, rota)).GetProperty("hoje").Deserialize<DateOnly>());
+        Assert.Equal(c.Hoje, (await DadosAsync(suporte, "/api/v1/suporte")).GetProperty("hoje").Deserialize<DateOnly>());
+
+        // O que mudou: a explicação do verde vem pronta
+        Assert.False(string.IsNullOrWhiteSpace((await DadosAsync(dono, $"{a}/pastos/mudou")).GetProperty("explicaVerde").GetString()));
+    }
+
+    [FatoComApi]
     public async Task Aberturas_TrazemONomeDoAgenteSozinho()
     {
         var c = await Cenario.MontarAsync(api);

@@ -129,7 +129,7 @@ public sealed class FichaDaMelhoriaQueryHandlers(ContextoDaFazenda contexto, Rep
             ServicoMelhorias.Medidas(pecas, CamadaPeca.Plano, t), ServicoMelhorias.Medidas(pecas, CamadaPeca.Hoje, t),
             [.. MaterialDaObra.Calcular(pecas, t).Select(i => new MaterialDaObraDto(i, i.Quantidade.ToString("0.##", Numeros.PtBr)))], itens, paraOrcamento, gastos,
             [.. fotos.Select(f => new FotoDaObraDto(f.Id, f.Legenda, f.CriadaEm, $"/api/v1/fazendas/{id}/melhorias/{obra.Id}/fotos/{f.Id}"))], mapa,
-            $"/fazenda/{id}/melhorias", edita && veDinheiro ? $"/fazenda/{id}/custos/despesas/nova?obra={obra.Id}" : null));
+            $"/fazenda/{id}/melhorias", edita && veDinheiro ? $"/fazenda/{id}/custos/despesas/nova?obra={obra.Id}" : null, ServicoMelhorias.MaximoFotos));
     }
 
     public async Task<BaseResult<ArquivoDto>> Handle(FotoDaMelhoriaQuery q, CancellationToken cancelamento) =>

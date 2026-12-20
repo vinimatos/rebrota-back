@@ -40,8 +40,7 @@ public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
         AntesDaDivisaoDto? antes = null;
         if ((await divisao.PartesAguardandoAsync(contexto.Id, cancelamento)).FirstOrDefault(p => p.ParteId == id) is { } parte
             && await areas.ObterAsync(parte.OriginalId, cancelamento) is { } original)
-            antes = new(regraDivisao.Selo, regraDivisao.FraseAguardando(parte, hoje), regraDivisao.FraseAntes(parte),
-                ListarPastosQueryHandler.Selo((await painel.DaAreaAsync(original, hoje, cancelamento)).Situacao.Selo));
+            antes = ListarPastosQueryHandler.Antes(regraDivisao, parte, (await painel.DaAreaAsync(original, hoje, cancelamento)).Situacao, hoje);
         var podeVir = (await painel.OQuePodeVirAsync(contexto.Id, [area], hoje, cancelamento)).TryGetValue(id, out var linha)
             ? new PrevisaoDaAreaDto(linha.Frase, linha.Fonte) : null;
 
@@ -67,7 +66,7 @@ public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
         var lista = await retornos.ListarDaAreaAsync(id, 20, cancelamento);
         return BaseResult<AreaDetalheDto>.CreateSuccess(new(
             id, area.Numero, situacao.Nome, area.Tipo.Banco(), situacao.Tarefas, area.ReservaLegal, hoje, ListarPastosQueryHandler.Selo(situacao.Selo),
-            situacao.FrasePrincipal, [.. situacao.Frases], atencao.OQueSignifica(situacao),
+            situacao.FrasePrincipal, [.. situacao.Frases], atencao.OQueSignifica(situacao), situacao.Acao,
             situacao.DataUltimaFoto is { } foto ? regra.FraseFoto(foto, hoje) : null, situacao.DataUltimaFoto, situacao.Regua, podeVir, comoPodeFicar,
             antes, contexto.VeGado, contexto.SoLeitura, contexto.EmNomeDe, frasesDoGado, horaDeMudar, cartaoCapim, vedacao,
             Graficos(dados, hoje), mapa,

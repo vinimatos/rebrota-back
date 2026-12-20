@@ -13,7 +13,7 @@ namespace Rebrota.Api.Handlers.QueryHandlers;
 
 /// <summary>"Separar pastos", a escolha (porta do <c>OnGet</c> de <c>Fazenda/Dividir</c> sem área).</summary>
 public sealed class DividirQueryHandler(ContextoDaFazenda contexto, CercasDaFazenda cercas, RepositorioAreas areas, RepositorioDivisao divisao,
-    ServicoDivisao regra) : IRequestHandler<DividirQuery, BaseResult<DividirDto>>
+    ServicoDivisao regra, Relogio relogio) : IRequestHandler<DividirQuery, BaseResult<DividirDto>>
 {
     public async Task<BaseResult<DividirDto>> Handle(DividirQuery request, CancellationToken cancelamento)
     {
@@ -29,7 +29,7 @@ public sealed class DividirQueryHandler(ContextoDaFazenda contexto, CercasDaFaze
             [.. feitas.Select(CercasDaFazenda.Divisao)],
             [.. comecadas.Select(c => new CercaComecadaDto(c.AreaId, c.AreaNome, cercas.Dia(c.AtualizadoEm), c.UsuarioNome))],
             mapa, regra.Configuracao.TarefasMinimas, regra.Configuracao.AprovacaoAutomatica,
-            divisiveis.Count == 1 && feitas.Count == 0 ? divisiveis[0].Id : null, contexto.EmNomeDe), "Separar pastos.");
+            divisiveis.Count == 1 && feitas.Count == 0 ? divisiveis[0].Id : null, contexto.EmNomeDe, relogio.Hoje), "Separar pastos.");
     }
 }
 

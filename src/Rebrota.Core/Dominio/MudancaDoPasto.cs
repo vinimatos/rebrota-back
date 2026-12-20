@@ -12,7 +12,11 @@ public enum Mudanca { BemMaisVerde, MaisVerde, Parecido, MaisSeco, BemMaisSeco, 
 public enum GrupoDaMudanca { MaisSecos, MaisVerdes, Parecidos, SemFoto }
 
 /// <summary>Um grupo da lista com os pastos dele, já na ordem de atenção.</summary>
-public sealed record GrupoDeMudanca(GrupoDaMudanca Grupo, IReadOnlyList<MudancaDaArea> Pastos);
+public sealed record GrupoDeMudanca(GrupoDaMudanca Grupo, IReadOnlyList<MudancaDaArea> Pastos)
+{
+    /// <summary>O título do grupo na lista (<see cref="ServicoMudancaDoPasto.Titulo"/>), pronto para a tela.</summary>
+    public string Titulo { get; init; } = "";
+}
 
 /// <summary>O gado no pasto entre as duas fotos (de <c>lote_local</c>).</summary>
 public enum GadoNoPeriodo { Descansando, ComGado, Entrou, Saiu, EntrouESaiu }
@@ -43,6 +47,11 @@ public sealed record MudancaDaArea(Guid AreaId, string Nome, TipoArea Tipo, Muda
     public GadoNoPeriodo? Gado { get; init; }
     public string? FraseGado { get; init; }
     public string? FraseEpoca { get; init; }
+    /// <summary>A seta e o nome do selo da mudança (a cor nunca é o único sinal).</summary>
+    public string Seta => Mudanca.Seta();
+    public string NomeDaMudanca => Mudanca.Nome();
+    /// <summary>O resultado numa frase, para o cartão (<see cref="ServicoMudancaDoPasto.Resultado"/>).</summary>
+    public string Resultado { get; init; } = "";
 }
 
 /// <summary>Tudo da tela "O que mudou": as duas datas, a chuva entre elas, o resumo e uma linha por área.</summary>

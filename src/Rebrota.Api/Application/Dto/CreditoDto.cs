@@ -69,4 +69,4 @@ public sealed record RelatorioCarParaResponderDto(long Id, string Codigo, Relato
 /// <see cref="PedidoEm"/>: o dia do pedido, no horário oficial ("pediu em 8 de dezembro").
 /// </summary>
 public sealed record PedidoDeDadosParaResponderDto(long Id, string Quem, string Celular, IReadOnlyList<FazendaParaResponderDto> Fazendas, Guid? FazendaId,
-    bool PelaFazenda, IReadOnlyList<ParteDosDadosDto> Partes, int DiasDeValidade, DateOnly PedidoEm);
+    bool PelaFazenda, IReadOnlyList<ParteDosDadosDto> Partes, int DiasDeValidade, DateOnly PedidoEm, DateOnly Hoje);

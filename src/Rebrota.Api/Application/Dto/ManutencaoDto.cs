@@ -19,9 +19,10 @@ public sealed record OcorrenciaDto(long Id, TipoOcorrencia Tipo, string TipoNome
 /// <summary>
 /// Como a estrutura está: o cadastro, o que é em palavras ("34 cochos de 0,85 m"), os problemas em aberto, a próxima
 /// revisão e se passou, se está em ordem, quantos do grupo estão com problema e quantos estão em uso, e a ficha.
+/// <see cref="TipoNome"/>: o nome do tipo ("Cerca", "Poço", "Caixa d'água").
 /// </summary>
 public sealed record SituacaoDaEstruturaDto(Estrutura Estrutura, string OQueE, string? Medida, IReadOnlyList<OcorrenciaDto> ProblemasAbertos,
-    DateOnly? ProximaRevisao, bool RevisaoVencida, bool EmOrdem, int Afetados, int EmUso, OcorrenciaDto? Ultima, string Link);
+    DateOnly? ProximaRevisao, bool RevisaoVencida, bool EmOrdem, int Afetados, int EmUso, OcorrenciaDto? Ultima, string Link, string TipoNome);
 
 /// <summary>
 /// Manutenção da fazenda: as estruturas (primeiro as que pedem atenção), o total de cada tipo, os pastos com cocho que

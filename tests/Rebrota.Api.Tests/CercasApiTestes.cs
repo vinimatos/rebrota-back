@@ -52,7 +52,11 @@ public sealed class CercasApiTestes(ApiDeTeste api)
         var divisao = gravou.GetProperty("data").GetProperty("id").GetString();
 
         var escolha = (await CorpoAsync(await cliente.GetAsync($"{raiz}/dividir"))).GetProperty("data");
-        Assert.Contains(escolha.GetProperty("feitas").EnumerateArray(), f => f.GetProperty("id").GetString() == divisao);
+        var feita = escolha.GetProperty("feitas").EnumerateArray().Single(f => f.GetProperty("id").GetString() == divisao);
+        // O tamanho de cada parte vem escrito, e o "hoje" da fazenda para dizer "hoje"/"ontem" na data
+        Assert.EndsWith("tarefas", feita.GetProperty("tamanhoA").GetString(), StringComparison.Ordinal);
+        Assert.EndsWith("tarefas", feita.GetProperty("tamanhoB").GetString(), StringComparison.Ordinal);
+        Assert.Equal(c.Hoje, escolha.GetProperty("hoje").Deserialize<DateOnly>());
         // O tipo de cada área (a caatinga tem outro ícone) e se é reserva legal
         var caatinga = escolha.GetProperty("divisiveis").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == c.Caatinga);
         Assert.Equal("Caatinga", caatinga.GetProperty("tipo").GetString());

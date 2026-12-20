@@ -40,5 +40,6 @@ public static class ManutencaoNaTela
 
     public static SituacaoDaEstruturaDto Situacao(Guid fazendaId, SituacaoEstrutura s, ServicoManutencao regras, bool veDinheiro) => new(s.Estrutura,
         OQueE(regras, s.Estrutura), regras.Medida(s.Estrutura), [.. s.ProblemasAbertos.Select(o => Ocorrencia(fazendaId, o, veDinheiro))], s.ProximaRevisao,
-        s.RevisaoVencida, s.EmOrdem, s.Afetados, s.EmUso, s.Ultima is { } u ? Ocorrencia(fazendaId, u, veDinheiro) : null, Link(fazendaId, s.Estrutura.Id));
+        s.RevisaoVencida, s.EmOrdem, s.Afetados, s.EmUso, s.Ultima is { } u ? Ocorrencia(fazendaId, u, veDinheiro) : null, Link(fazendaId, s.Estrutura.Id),
+        s.Estrutura.Tipo.Nome());
 }

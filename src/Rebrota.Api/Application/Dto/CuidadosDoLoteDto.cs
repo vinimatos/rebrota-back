@@ -28,7 +28,7 @@ public sealed record ItemDaRacaoDto(TipoSuplemento Tipo, string? Nome, string Kg
     string? KgSaco, bool? TemUreia);
 
 /// <summary>Um protocolo de adaptação da fazenda, para escolher em cada item (opcional).</summary>
-public sealed record ProtocoloNaEscolhaDto(long Id, string Nome);
+public sealed record ProtocoloNaEscolhaDto(long Id, string Nome, FaseProtocolo Fase, string FaseNome);
 
 /// <summary>
 /// "O que ele come": os tipos (um por tipo, na ordem de sempre; ao corrigir, só o do registro), desde quando (hoje, ou o

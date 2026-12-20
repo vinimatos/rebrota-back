@@ -75,4 +75,18 @@ public sealed record NoCochoDto(string PorCabeca, string? NoLote, string? Custo)
 /// no cocho e o link da dieta-exemplo do documento (nulo: falta algum dos alimentos dela na fazenda).
 /// </summary>
 public sealed record DietaDto(IReadOnlyList<AlimentoDaDietaDto> Alimentos, string? Peso, string? Cabecas, ModoConferencia Modo,
-    ConferenciaDieta? Resultado, NoCochoDto? NoCocho, string? LinkExemplo, bool SoLeitura, string? EmNomeDe);
+    ConferenciaDieta? Resultado, NoCochoDto? NoCocho, string? LinkExemplo, bool SoLeitura, string? EmNomeDe, LimitesDaDietaDto Limites);
+
+/// <summary>
+/// As faixas da dieta nos números do confinamento da fazenda (<c>ParametrosDieta</c> do protótipo), para a "Composição"
+/// e o "Quanto vai por dia": consumo em % do peso, proteína, energia, fibra, gordura, volumoso, palma, ureia, caroço e
+/// alimentos não usuais (em % da MS, salvo a ureia por trato, em g/kg do peso vivo).
+/// </summary>
+public sealed record LimitesDaDietaDto(decimal CmsPctPv, decimal PbMinPct, decimal PbMaxPct, decimal NdtMinPct, decimal NdtMaxPct, decimal FdnMinPct,
+    decimal EeAvisoPct, decimal EeMaxPct, decimal VolumosoMinPct, decimal VolumosoMaxPct, decimal PalmaMaxPct, decimal FibrosoMinPctComPalma,
+    decimal UreiaMaxPct, decimal UreiaGKgPvTratoMax, decimal TratosPorDia, decimal UreiaMaxParcelaPbPct, decimal CarocoMaxPct, decimal NaoUsualMaxPct)
+{
+    public static LimitesDaDietaDto De(ParametrosConfinamento p) => new(p.CmsPctPv, p.PbMinPct, p.PbMaxPct, p.NdtMinPct, p.NdtMaxPct, p.FdnMinPct,
+        p.EeAvisoPct, p.EeMaxPct, p.VolumosoMinPct, p.VolumosoMaxPct, p.PalmaMaxPct, p.FibrosoMinPctComPalma, p.UreiaMaxPct, p.UreiaGKgPvTratoMax,
+        p.TratosPorDia, p.UreiaMaxParcelaPbPct, p.CarocoMaxPct, p.NaoUsualMaxPct);
+}

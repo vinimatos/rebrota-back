@@ -232,7 +232,7 @@ public sealed class DietaQueryHandler(ContextoDaFazenda contexto, RepositorioIng
                 noCocho = new(porCabeca, noLote, custo);
             }
             return new([.. alimentos.Select(a => new AlimentoDaDietaDto(a, Campo(a.Ingrediente.Id), Parte(a.Ingrediente.Id)))], request.Peso, request.Cabecas,
-                modo, resultado, noCocho, exemplo, contexto.SoLeitura, contexto.EmNomeDe);
+                modo, resultado, noCocho, exemplo, contexto.SoLeitura, contexto.EmNomeDe, LimitesDaDietaDto.De(limites));
         }
 
         // Sem o peso, é a primeira vez: só o formulário

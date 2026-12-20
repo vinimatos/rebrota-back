@@ -3,8 +3,11 @@ using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Application.Dto;
 
-/// <summary>Um ponto marcado que ainda não virou consulta: "Marcado 3 de dezembro, às 10:42 · precisão de 8 m" e a situação.</summary>
-public sealed record PontoNaListaDto(Guid Id, string Quando, SituacaoLocal Situacao, string NomeSituacao, string? Nota, string Link);
+/// <summary>
+/// Um ponto marcado que ainda não virou consulta: "Marcado 3 de dezembro, às 10:42 · precisão de 8 m", a situação e as
+/// coordenadas prontas ("-11,23456, -40,56789").
+/// </summary>
+public sealed record PontoNaListaDto(Guid Id, string Quando, SituacaoLocal Situacao, string NomeSituacao, string? Nota, string Link, string Coordenadas);
 
 /// <summary>Uma resposta de produtor (últimos 7 dias): "Aceitou o relatório do CAR de Camamu" e "(75) 99999-1234 · ontem, às 10:42".</summary>
 public sealed record RespostaNaListaDto(string Texto, string De, bool Aceito, string Link);
@@ -39,8 +42,11 @@ public sealed record CarParaEscolherDto(string Codigo, string Linha, string? Sit
 public sealed record PontoDaConsultaDto(Guid Id, string Quando, SituacaoLocal Situacao, string NomeSituacao, string? Nota, double Lat, double Lon,
     string Coordenadas, string LinkMapa, string? Motivo, IReadOnlyList<CarParaEscolherDto> Escolher, string? Nenhum, string? Consulta, bool PodeAgir);
 
-/// <summary>Um ponto marcado no local que virou (ou reaproveitou) esta consulta: "3 de dezembro, às 10:42 · dentro do imóvel · precisão de 8 m".</summary>
-public sealed record LocalDaVisitaDto(string Linha, string? ChegouDepois, string? Nota);
+/// <summary>
+/// Um ponto marcado no local que virou (ou reaproveitou) esta consulta: "3 de dezembro, às 10:42 · dentro do imóvel ·
+/// precisão de 8 m" e as coordenadas prontas.
+/// </summary>
+public sealed record LocalDaVisitaDto(string Linha, string? ChegouDepois, string? Nota, string Coordenadas);
 
 /// <summary>Uma anotação da visita (não se altera nem se apaga): quando, o texto e a foto pelo link da API.</summary>
 public sealed record NotaDaVisitaDto(long Id, string Quando, string? Texto, string? Foto);

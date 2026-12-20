@@ -48,7 +48,7 @@ public sealed record DespesaNaListaDto(Despesa Despesa, string Nome, string Tipo
 /// </summary>
 public sealed record DespesasDto(bool SoLeitura, IReadOnlyList<TipoDeGastoDto> Categorias, IReadOnlyList<LoteDaDespesaDto> Lotes, IReadOnlyList<string> Meses,
     string? Categoria, string? Lote, string? Mes, bool Excluidas, bool ComFiltro, decimal Soma, int Total, int Pagina, int TotalPaginas,
-    IReadOnlyList<DespesaNaListaDto> Despesas, IReadOnlyList<AlteracaoDto> Alteracoes);
+    IReadOnlyList<DespesaNaListaDto> Despesas, IReadOnlyList<AlteracaoDto> Alteracoes, DateOnly Hoje);
 
 /// <summary>Uma engorda para ligar a despesa: o nome e a situação em texto.</summary>
 public sealed record EngordaNaEscolhaDto(Guid Id, string Nome, StatusCiclo Status, string Situacao, Guid? LoteId);

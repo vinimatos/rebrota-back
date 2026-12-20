@@ -39,7 +39,7 @@ public sealed class RacaoQueryHandler(ItensDaFazenda itens, CuidadosDoLote cuida
                 [.. racao.Estoque.Where(s => s.Produto.Tipo == t).OrderBy(s => s.Produto.NomeNaTela, StringComparer.CurrentCultureIgnoreCase)
                     .Select(s => new ProdutoDoEstoqueNaRacaoDto(s.Produto.Nome?.Trim(), s.Produto.NomeNaTela, s.PrecoKg, Numeros.Kg(s.SaldoKg), s.KgSaco))],
                 [.. racao.JaEmUso.Where(p => p.Tipo == t).Select(p => p.NomeNaTela)]))],
-            [.. racao.Protocolos.Select(p => new ProtocoloNaEscolhaDto(p.Id, p.Nome))], frases.Gado.Referencia.Nota, lote.Quantidade, lote.Categoria,
+            [.. racao.Protocolos.Select(p => new ProtocoloNaEscolhaDto(p.Id, p.Nome, p.Fase, p.Fase.Nome()))], frases.Gado.Referencia.Nota, lote.Quantidade, lote.Categoria,
             insumos, ureia), lote.Nome);
     }
 }

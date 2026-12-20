@@ -73,6 +73,7 @@ public sealed record AreaDetalheDto(
     string FrasePrincipal,
     IReadOnlyList<string> Frases,
     string? OQueSignifica,
+    string? Acao,
     string? FraseFoto,
     DateOnly? DataUltimaFoto,
     ReguaDosAnos? Regua,

@@ -170,7 +170,7 @@ public sealed class RelatorioCarParaResponderQueryHandler(RepositorioEnvioCar en
 /// enquanto ele espera a resposta.
 /// </summary>
 public sealed class PedidoDeDadosParaResponderQueryHandler(RepositorioAutorizacaoDados autorizacoes, RepositorioEnvioCar envios, RepositorioFazendas fazendas,
-    ServicoAutorizacaoDados regra, Frases frases, IUsuarioAtual usuario) : IRequestHandler<PedidoDeDadosParaResponderQuery, BaseResult<PedidoDeDadosParaResponderDto>>
+    ServicoAutorizacaoDados regra, Frases frases, IUsuarioAtual usuario, Relogio relogio) : IRequestHandler<PedidoDeDadosParaResponderQuery, BaseResult<PedidoDeDadosParaResponderDto>>
 {
     public async Task<BaseResult<PedidoDeDadosParaResponderDto>> Handle(PedidoDeDadosParaResponderQuery request, CancellationToken cancelamento)
     {
@@ -180,7 +180,7 @@ public sealed class PedidoDeDadosParaResponderQueryHandler(RepositorioAutorizaca
         return BaseResult<PedidoDeDadosParaResponderDto>.CreateSuccess(new(pedido.Id, Frases.Preencher(regra.Textos.Quem, ("nome", pedido.ProfissionalNome)),
             RegrasUsuario.FormatarLogin(pedido.ProfissionalLogin), [.. dele.Select(f => CreditoNaTela.Fazenda(f, frases.CarNaFazenda))],
             CreditoNaTela.Sugerida(pedido.FazendaId, dele), pedido.FazendaId is not null, CreditoNaTela.Partes(regra, ServicoAutorizacaoDados.PartesPadrao),
-            ServicoAutorizacaoDados.DiasDeValidade, HorarioOficial.Dia(pedido.PedidoEm)));
+            ServicoAutorizacaoDados.DiasDeValidade, HorarioOficial.Dia(pedido.PedidoEm), relogio.Hoje));
     }
 
     /// <summary>As fazendas do produtor (só as em que é dono), com o reconhecimento pelo CAR quando o pedido saiu de uma consulta; pela fazenda, só ela.</summary>

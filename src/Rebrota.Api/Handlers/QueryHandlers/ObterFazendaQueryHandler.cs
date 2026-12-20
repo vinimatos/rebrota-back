@@ -22,5 +22,6 @@ public sealed class ObterFazendaQueryHandler(ContextoDaFazenda contexto) : IRequ
         SoLeitura: !acesso.Grava,
         acesso.SemDinheiro,
         acesso.VeDadosDoProdutor,
-        EmNomeDe: acesso.EmNomeDoDono ? fazenda.DonoNome ?? "o produtor" : null);
+        EmNomeDe: acesso.EmNomeDoDono ? fazenda.DonoNome ?? "o produtor" : null,
+        DonoNome: fazenda.DonoNome);
 }
