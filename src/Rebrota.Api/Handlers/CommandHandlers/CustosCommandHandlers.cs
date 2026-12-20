@@ -81,9 +81,9 @@ public sealed class CustoFixoCommandHandlers(ContextoDaFazenda contexto, Reposit
 /// <summary>
 /// As despesas (porta dos POST de <c>Custos/Despesa</c>): lançar (por diária, os dias vezes a diária dão o valor),
 /// corrigir no lugar e excluir. Antes de lançar confere se o gasto já não está nas contas: o custo lançado na
-/// manutenção ou na saúde com o mesmo valor (campo <c>outroGasto</c>: "É outro gasto" grava assim mesmo) e, na compra
-/// da estrutura, a despesa já lançada com o mesmo valor (campo <c>escolhaCompra</c>, com o número dela em
-/// <c>parecida</c>: "ligar" a ela ou lançar "nova").
+/// manutenção ou na saúde com o mesmo valor (campo <c>outroGasto</c>, com o endereço dele em <c>outroGasto.link</c>:
+/// "É outro gasto" grava assim mesmo) e, na compra da estrutura, a despesa já lançada com o mesmo valor (campo
+/// <c>escolhaCompra</c>, com o número dela em <c>parecida</c>: "ligar" a ela ou lançar "nova").
 /// </summary>
 public sealed class DespesaCommandHandlers(ContextoDaFazenda contexto, RepositorioDespesas despesas, RepositorioAlteracoes alteracoes, RepositorioCiclos ciclos,
     RepositorioManutencao manutencao, RepositorioMelhorias melhorias, RelatoriosDaFazenda relatorios, IUsuarioAtual usuario, Frases frases, Relogio relogio) :
@@ -158,7 +158,8 @@ public sealed class DespesaCommandHandlers(ContextoDaFazenda contexto, Repositor
         {
             var texto = Frases.Preencher(T.JaNasContas, ("gasto", jaNasContas.Gasto.NaFrase), ("valor", Numeros.Reais(jaNasContas.Gasto.Valor)),
                 ("dia", Formatos.Data(jaNasContas.Gasto.Data, hoje)), ("onde", jaNasContas.Origem == OrigemDoGasto.Manutencao ? T.NaManutencao : T.NaSaude));
-            return new Erros().Add("outroGasto", texto).Falha<AvisoDto>(texto);
+            // "Ver onde foi lançado": o endereço do lançamento parecido vem à parte, no campo "outroGasto.link"
+            return new Erros().Add("outroGasto", texto).Add("outroGasto.link", jaNasContas.Link).Falha<AvisoDto>(texto);
         }
 
         var descricao = pagamento?.Descricao ?? q.Descricao;

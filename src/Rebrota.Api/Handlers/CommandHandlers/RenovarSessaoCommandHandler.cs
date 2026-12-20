@@ -30,7 +30,7 @@ public sealed class RenovarSessaoCommandHandler(RepositorioSessoesApi sessoes, R
         if (renovacao is not { Desfecho: DesfechoRenovacao.Renovada, UsuarioId: { } id }) return Recusa();
 
         var usuario = await usuarios.ObterAsync(id, cancellationToken);
-        return usuario is null ? Recusa() : BaseResult<SessaoDto>.CreateSuccess(conta.Montar(usuario, nova), "Sessão renovada.");
+        return usuario is null ? Recusa() : BaseResult<SessaoDto>.CreateSuccess(await conta.MontarAsync(usuario, nova, cancellationToken), "Sessão renovada.");
     }
 
     private static BaseResult<SessaoDto> Recusa() => BaseResult<SessaoDto>.CreateFailure(Mensagem, TipoErro.NaoAutenticado);

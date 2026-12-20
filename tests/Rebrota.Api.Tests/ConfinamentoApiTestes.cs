@@ -240,6 +240,10 @@ public sealed class ConfinamentoApiTestes(ApiDeTeste api)
         var correcao = new { data = c.Hoje, cocho = 2, fezes = 3, doentes = "0", bebedouro = true, versao = lancado.GetProperty("versao").GetDateTimeOffset() };
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync($"{rota}/tratos", correcao)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await cliente.PostAsJsonAsync($"{rota}/tratos", correcao)).StatusCode);
+        // Outro lançamento novo no mesmo dia (o que estava guardado no celular): recusa do campo "data", não 409
+        var outroNoDia = await cliente.PostAsJsonAsync($"{rota}/tratos", trato with { envio = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.BadRequest, outroNoDia.StatusCode);
+        Assert.True((await CorpoAsync(outroNoDia)).GetProperty("campos").TryGetProperty("data", out _));
 
         Assert.Equal(HttpStatusCode.NotFound, (await doVaqueiro.GetAsync(rota)).StatusCode);
         var plano = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");

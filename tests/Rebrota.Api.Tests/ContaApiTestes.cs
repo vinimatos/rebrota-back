@@ -200,6 +200,7 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         Assert.True((await CorpoAsync(await cliente.GetAsync("/api/v1/auth/eu"))).GetProperty("data").GetProperty("notificacoes").GetBoolean());
 
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/api/v1/conta/termo")).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await CorpoAsync(await cliente.GetAsync("/api/v1/auth/eu"))).GetProperty("data").GetProperty("termoPendente").ValueKind);
     }
 
     [FatoComApi]
@@ -210,6 +211,8 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         var cliente = comTermo.CreateClient();
         var entrar = await CorpoAsync(await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha }));
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", entrar.GetProperty("data").GetProperty("sessao").GetProperty("tokenAcesso").GetString());
+        // O login já diz a versão que falta aceitar (o front não pergunta à parte)
+        Assert.Equal("2026-12", entrar.GetProperty("data").GetProperty("sessao").GetProperty("usuario").GetProperty("termoPendente").GetString());
 
         var travado = await cliente.GetAsync("/api/v1/conta");
         Assert.Equal(HttpStatusCode.Forbidden, travado.StatusCode);
@@ -225,6 +228,7 @@ public sealed class ContaApiTestes(ApiDeTeste api)
 
         Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/v1/conta")).StatusCode);
         Assert.True((await CorpoAsync(await cliente.GetAsync("/api/v1/conta/termo"))).GetProperty("data").GetProperty("aceito").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, (await CorpoAsync(await cliente.GetAsync("/api/v1/auth/eu"))).GetProperty("data").GetProperty("termoPendente").ValueKind);
     }
 
     [FatoComApi]

@@ -168,6 +168,33 @@ public sealed class DadosDaTelaApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task OndeFica_DizAFazendaParaQuemAbririaATela()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var (_, estranho) = await api.PessoaAsync();
+        var (_, admin) = await api.PessoaAsync(Perfil.Admin);
+        var dono = await api.EntrarAsync(c.LoginDono);
+        var deFora = await api.EntrarAsync(estranho);
+        var administrador = await api.EntrarAsync(admin);
+        string[] doDono = [$"/api/v1/areas/{c.Pasto}/fazenda", $"/api/v1/areas/{c.Represa}/fazenda", $"/api/v1/lotes/{c.Lote}/fazenda", $"/api/v1/animais/{c.Animal}/fazenda"];
+
+        foreach (var rota in doDono)
+        {
+            Assert.Equal(c.Fazenda, (await DadosAsync(dono, rota)).GetProperty("fazendaId").GetGuid());
+            // Quem não é da fazenda não sabe nem que o item existe
+            Assert.Equal(HttpStatusCode.NotFound, (await deFora.GetAsync(rota)).StatusCode);
+        }
+        Assert.False((await DadosAsync(dono, doDono[0])).GetProperty("represa").GetBoolean());
+        Assert.True((await DadosAsync(dono, doDono[1])).GetProperty("represa").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, (await dono.GetAsync($"/api/v1/areas/{Guid.NewGuid()}/fazenda")).StatusCode);
+
+        // O administrador comum: a represa (tela Água) sim; o pasto (só quem é da fazenda), o lote e o animal (dados do produtor), não
+        Assert.True((await DadosAsync(administrador, doDono[1])).GetProperty("represa").GetBoolean());
+        foreach (var rota in new[] { doDono[0], doDono[2], doDono[3] })
+            Assert.Equal(HttpStatusCode.NotFound, (await administrador.GetAsync(rota)).StatusCode);
+    }
+
+    [FatoComApi]
     public async Task Aberturas_TrazemONomeDoAgenteSozinho()
     {
         var c = await Cenario.MontarAsync(api);

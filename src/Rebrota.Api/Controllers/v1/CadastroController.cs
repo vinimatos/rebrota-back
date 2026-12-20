@@ -19,6 +19,16 @@ namespace Rebrota.Api.Controllers.v1;
 public sealed class CadastroController(IMediator mediator) : RebrotaControllerBase(mediator)
 {
     /// <summary>
+    /// As criações para marcar em "Criar meu acesso" (código e nome), na ordem do protótipo. Sem login: quem chega ainda
+    /// não tem conta.
+    /// </summary>
+    [HttpGet("criacoes")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitConfig.PoliticaPublica)]
+    public Task<ActionResult<BaseResult<IReadOnlyList<CriacaoParaMarcarDto>>>> Criacoes(CancellationToken cancelamento) =>
+        Responder(new CriacoesDoCadastroQuery(), cancelamento);
+
+    /// <summary>
     /// Criar meu acesso, só com convite: o código, nome, e-mail, senha e o que cria. A conta nasce aprovada e a resposta
     /// é o aviso de "Acesso criado" com o login. 400 com <c>campos.convite</c>: código que não existe, já usado, vencido ou
     /// revogado (<c>campos.login</c> se o convite é para outro e-mail); 409 quando o mesmo aparelho tentou códigos ou
