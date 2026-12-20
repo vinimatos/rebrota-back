@@ -14,7 +14,8 @@ public sealed class EquipeQueryHandlers(ContextoDaFazenda contexto, RepositorioE
     IRequestHandler<DadosDaFazendaQuery, BaseResult<string>>
 {
     public async Task<BaseResult<EquipeDto>> Handle(EquipeQuery request, CancellationToken cancelamento) =>
-        BaseResult<EquipeDto>.CreateSuccess(new EquipeDto(await equipe.ListarAsync(contexto.Id, cancelamento), contexto.EmNomeDe), "Equipe.");
+        BaseResult<EquipeDto>.CreateSuccess(new EquipeDto(await equipe.ListarAsync(contexto.Id, cancelamento), contexto.EmNomeDe,
+            contexto.Fazenda.DonoNome), "Equipe.");
 
     public async Task<BaseResult<string>> Handle(DadosDaFazendaQuery request, CancellationToken cancelamento) =>
         BaseResult<string>.CreateSuccess(await privacidade.ExportarAsync(contexto.Id, cancelamento), "Dados da fazenda.");

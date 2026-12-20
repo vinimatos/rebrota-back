@@ -153,7 +153,7 @@ public sealed class AtividadesQueryHandler(ContextoDaFazenda contexto, Historico
             [.. Enum.GetValues<CategoriaAtividade>().Select(x => new OpcaoDoFiltroDto(x.Banco(), textos.Nome(x)))], tipos, periodo, categoria?.Banco(),
             tipo?.Banco(), periodo != Tudo || categoria is not null || tipo is not null,
             periodo switch { Tudo => "", "30d" => "nos últimos 30 dias", "3m" => "nos últimos 3 meses", "12m" => "nos últimos 12 meses", _ => $"em {periodo}" },
-            filtradas.Count, pagina, totalPaginas, todas.Count > 0, [.. filtradas.Skip((pagina - 1) * PorPagina).Take(PorPagina).Select(Dto)], ganhos));
+            filtradas.Count, pagina, totalPaginas, todas.Count > 0, [.. filtradas.Skip((pagina - 1) * PorPagina).Take(PorPagina).Select(Dto)], ganhos, hoje));
     }
 }
 
@@ -182,6 +182,9 @@ public sealed class NotificacoesQueryHandler(RepositorioNotificacoes notificacoe
         TipoNotificacao.NaoRespondeu or TipoNotificacao.Ureia => "alerta",
         TipoNotificacao.Mercado => "mercado",
         TipoNotificacao.Estoque => "saco",
+        TipoNotificacao.DoseAtrasada or TipoNotificacao.SemVacina => "saude",
+        TipoNotificacao.PastoSeco => "folha",
+        TipoNotificacao.RepresaBaixa => "gota",
         _ => "chuva",
     };
 

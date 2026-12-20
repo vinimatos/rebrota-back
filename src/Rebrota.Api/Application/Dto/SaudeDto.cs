@@ -26,8 +26,11 @@ public sealed record TipoSaudeDto(TipoSaude Tipo, string Nome, string RotuloProd
 /// Lançar na saúde: os lotes, os tipos, o que vem preenchido (o lote de onde veio ou o único, o tipo e o produto), hoje,
 /// para onde voltar e a descrição da fila sem sinal.
 /// </summary>
-public sealed record RegistroSaudeDto(DateOnly Hoje, IReadOnlyList<LoteNaEscolhaDto> Lotes, IReadOnlyList<TipoSaudeDto> Tipos, Guid? Lote, TipoSaude? Tipo,
+public sealed record RegistroSaudeDto(DateOnly Hoje, IReadOnlyList<LoteDaSaudeDto> Lotes, IReadOnlyList<TipoSaudeDto> Tipos, Guid? Lote, TipoSaude? Tipo,
     string? Produto, string Voltar, string DescricaoSemSinal);
+
+/// <summary>Um lote na escolha do lançamento da saúde, com a quantidade ao lado do nome ("Garrotes · 30").</summary>
+public sealed record LoteDaSaudeDto(Guid Id, string Nome, int Quantidade);
 
 /// <summary>Guardar um remédio: hoje, para onde voltar e a descrição da fila sem sinal.</summary>
 public sealed record RemedioFormDto(DateOnly Hoje, string Voltar, string DescricaoSemSinal);

@@ -10,9 +10,20 @@ using Rebrota.Api.Configurations;
 using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Infrastructure.Database;
 using Rebrota.Api.Infrastructure.Http;
+using Rebrota.Api.Infrastructure.Push;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Api.Shared;
 using Rebrota.Core.Dados;
+
+// Um par novo de chaves do aviso com o app fechado (Web Push): mostra e sai, sem subir a API nem abrir o banco.
+// As duas vão para os segredos do servidor (WebPush__ChavePublica e WebPush__ChavePrivada), nunca para o appsettings.
+if (args is ["gerar-chaves-push"])
+{
+    var (publica, privada) = ConfiguracaoWebPush.GerarChaves();
+    Console.WriteLine($"WebPush__ChavePublica={publica}");
+    Console.WriteLine($"WebPush__ChavePrivada={privada}");
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +45,7 @@ builder.Services
     .AddRegrasDoCore(builder.Configuration)
     .AddAplicacao()
     .AddEmail(builder.Configuration)
+    .AddWebPush(builder.Configuration)
     .AddMercado(builder.Configuration)
     .AddRotinas(builder.Configuration)
     .AddConsultaCar()
@@ -75,8 +87,10 @@ var origens = (builder.Configuration["Cors:Origens"] ?? "")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 if (builder.Environment.IsDevelopment())
     origens = [.. origens, "http://localhost:5173", "https://localhost:5173"];
-// Com credenciais: o cookie de renovação do front web (CookieRenovacao) vai e volta só para essas origens
-builder.Services.AddCors(opcoes => opcoes.AddDefaultPolicy(p => p.WithOrigins(origens).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+// Com credenciais: o cookie de renovação do front web (CookieRenovacao) vai e volta só para essas origens. O nome do
+// arquivo baixado (Content-Disposition) fica visível para o front, que está em outra origem
+builder.Services.AddCors(opcoes => opcoes.AddDefaultPolicy(p => p.WithOrigins(origens).AllowAnyHeader().AllowAnyMethod().AllowCredentials()
+    .WithExposedHeaders("Content-Disposition")));
 
 // Atrás do proxy da hospedagem, que recebe o HTTPS e repassa HTTP
 builder.Services.Configure<ForwardedHeadersOptions>(opcoes =>

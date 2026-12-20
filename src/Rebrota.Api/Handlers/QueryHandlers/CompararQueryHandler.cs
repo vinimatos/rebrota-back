@@ -33,7 +33,7 @@ public sealed class CompararQueryHandler(ContextoDaFazenda contexto, ItensDaFaze
         CompararDto Resposta(string? semConta, IReadOnlyList<CicloConfinamento> planos, CicloConfinamento? plano, ComparacaoDto? comparacao,
             IReadOnlyList<string> cenarios, string? aviso) =>
             new(resumo.Nome, semConta, [.. planos.Select(p => new PlanoNaEscolhaDto(p.Id, p.Nome))], plano?.Id, comparacao, regraCenarios.Titulo,
-                regraCenarios.Intro, cenarios, aviso);
+                regraCenarios.Intro, cenarios, aviso, contexto.SoLeitura, contexto.EmNomeDe);
 
         if (ServicoCotacao.CategoriaParaVenda(lote.Categoria) is not { } categoria)
             return BaseResult<CompararDto>.CreateSuccess(Resposta(t.CompararSoBovino, [], null, null, [], null), t.CompararLoteTitulo);

@@ -47,6 +47,16 @@ public sealed class CadastroApiTestes(ApiDeTeste api)
             ? m.GetString() : null;
 
     [FatoComApi]
+    public async Task Criacoes_AbremSemLogin_NaOrdemDoPrototipo()
+    {
+        var resposta = await api.ClienteDeFora().GetAsync("/api/v1/cadastro/criacoes");
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var criacoes = (await CorpoAsync(resposta)).GetProperty("data").EnumerateArray()
+            .Select(c => $"{c.GetProperty("codigo").GetString()}: {c.GetProperty("nome").GetString()}");
+        Assert.Equal("corte: Gado de corte | leite: Gado de leite | ovinos: Ovelhas | caprinos: Cabras", string.Join(" | ", criacoes));
+    }
+
+    [FatoComApi]
     public async Task PedirAcesso_ComConvite_NasceAprovado_Entra_EOConviteNaoServeDeNovo()
     {
         var anonimo = api.ClienteDeFora();

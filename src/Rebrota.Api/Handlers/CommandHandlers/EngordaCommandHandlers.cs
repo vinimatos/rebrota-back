@@ -74,8 +74,9 @@ public sealed class EngordaCommandHandlers(ContextoDaFazenda contexto, Repositor
             var conferencia = ServicoDieta.Conferir(final, pesoValido ? peso!.Value : ServicoDieta.PesoMinimo, 1, numeros,
                 q.Modalidade?.Preso() == false ? ModoConferencia.Seguranca : ModoConferencia.Completa);
             var problemas = conferencia.Impedimentos.Where(p => pesoValido || p.Regra == RegraDieta.Soma).Select(p => p.Texto).ToList();
-            // O protótipo mostrava a lista abaixo dos alimentos; aqui ela vem no campo "dieta"
-            if (problemas.Count > 0) erros.Add("dieta", "A dieta final tem o que impede: " + string.Join(" ", problemas));
+            // O protótipo mostrava a lista abaixo dos alimentos; aqui ela vem no campo "dieta": a primeira linha diz o que é e
+            // cada problema vem na sua linha (a tela lista um por linha; quem só mostra o texto lê a frase inteira)
+            if (problemas.Count > 0) erros.Add("dieta", string.Join('\n', ["A dieta final tem o que impede:", .. problemas]));
         }
         if (erros.Algum) return erros.Falha<AvisoDto>();
 
@@ -221,8 +222,8 @@ public sealed class ComecarEngordaCommandHandler(ContextoDaFazenda contexto, Rep
 /// <summary>
 /// O trato do dia (porta de <c>OnPost</c> de <c>Confinamento/Hoje</c>): grava a leitura do cocho e das fezes, os doentes,
 /// o bebedouro, a sobra e quanto foi de cada alimento (o que o app falou ou o que foi digitado; longe demais do plano
-/// não grava). Um trato por dia: lança com <c>envio</c> e corrige com a <c>versao</c> (409 se outra pessoa corrigiu). Sem
-/// dinheiro: o vaqueiro também lança.
+/// não grava). Um trato por dia: lança com <c>envio</c> (outro lançamento no mesmo dia: erro no campo <c>data</c>) e
+/// corrige com a <c>versao</c> (409 se outra pessoa corrigiu). Sem dinheiro: o vaqueiro também lança.
 /// </summary>
 public sealed class TratoCommandHandler(ContextoDaFazenda contexto, RepositorioCiclos ciclos, RepositorioGado gado, ContasDoCiclo contas, Frases frases,
     IUsuarioAtual usuario, Relogio relogio) : IRequestHandler<TratoCommand, BaseResult<AvisoDto>>
@@ -274,7 +275,8 @@ public sealed class TratoCommandHandler(ContextoDaFazenda contexto, RepositorioC
         {
             case ResultadoTrato.NaoAndamento: return BaseResult<AvisoDto>.CreateFailure(t.TratoNaoAndamento, TipoErro.Conflito);
             case ResultadoTrato.Repetido: return BaseResult<AvisoDto>.CreateSuccess(new(t.TratoRepetido, ciclo.Nome, JaRegistrado: true, Link: link), t.TratoRepetido);
-            case ResultadoTrato.JaTemNoDia: return BaseResult<AvisoDto>.CreateFailure(t.TratoJaTemNoDia, TipoErro.Conflito);
+            // Recusa do campo "data": o lançamento que estava guardado no celular volta para corrigir com o dia marcado
+            case ResultadoTrato.JaTemNoDia: return Erros.Campo<AvisoDto>("data", t.TratoJaTemNoDia);
             case ResultadoTrato.AlteradoPorOutro: return BaseResult<AvisoDto>.CreateFailure(t.TratoAlteradoPorOutro, TipoErro.Conflito);
         }
         var corrigido = resultado == ResultadoTrato.Corrigido;

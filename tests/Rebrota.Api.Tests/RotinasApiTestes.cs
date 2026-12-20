@@ -16,7 +16,8 @@ namespace Rebrota.Api.Tests;
 /// As rotinas em segundo plano (em <c>Jobs/</c>), rodadas uma vez à mão: nos testes elas não ligam sozinhas
 /// (<c>Rotinas:Ligadas</c> fica desligada). A limpeza apaga o histórico de acessos e as sessões da API vencidas há mais de
 /// 6 meses; a previsão grava a do dia e a sazonal; a faixa normal e as notificações passam por todas as fazendas sem falhar;
-/// a foto nova que o job do satélite grava vira aviso para o dono e a equipe já na rodada da faixa normal.
+/// a foto nova que o job do satélite grava vira aviso para o dono e a equipe já na rodada da faixa normal; a dose atrasada e o
+/// lote sem vacina vão para o sino uma vez só.
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class RotinasApiTestes(ApiDeTeste api)
@@ -138,6 +139,33 @@ public sealed class RotinasApiTestes(ApiDeTeste api)
         // A rodada de hora em hora não repete o aviso
         await ActivatorUtilities.CreateInstance<GeradorDeNotificacoes>(api.Services, new LogDeTeste<GeradorDeNotificacoes>()).GerarAsync(CancellationToken.None);
         Assert.Single(await FotosNovasAsync(loginGerente));
+    }
+
+    [FatoComApi]
+    public async Task Dose_atrasada_e_lote_sem_vacina_vao_para_o_sino_uma_vez_so()
+    {
+        var (dono, login) = await api.PessoaAsync();
+        var (fazenda, pasto, _) = await api.FazendaAsync(dono);
+        var hoje = api.Services.GetRequiredService<Relogio>().Hoje;
+        var gado = new RepositorioGado(api.Fabrica);
+        await gado.CriarAsync(fazenda, "Garrotes", CategoriaLote.Garrote, 20, 280, pasto, hoje.AddDays(-90));
+        var vacas = await gado.CriarAsync(fazenda, "Vacas", CategoriaLote.Vaca, 10, 400, pasto, hoje.AddDays(-90));
+        var saude = new RepositorioSaude(api.Fabrica);
+        // Vacas vacinadas, com a segunda dose marcada para dez dias atrás e não dada; os garrotes nunca tiveram vacina lançada
+        await saude.RegistrarAsync(fazenda, vacas, TipoSaude.Vacina, hoje.AddDays(-40), "Aftosa", "5 ml", 10, null, null, hoje.AddDays(-10), dono);
+        async Task<List<JsonElement>> DoSinoAsync() =>
+            [.. (await (await (await api.EntrarAsync(login)).GetAsync("/api/v1/notificacoes")).Content.ReadFromJsonAsync<JsonElement>(ApiDeTeste.Json))
+                .GetProperty("data").GetProperty("novas").EnumerateArray().Where(n => n.GetProperty("fazendaId").GetGuid() == fazenda)];
+
+        for (var rodada = 0; rodada < 2; rodada++)
+            await ActivatorUtilities.CreateInstance<GeradorDeNotificacoes>(api.Services, new LogDeTeste<GeradorDeNotificacoes>()).GerarAsync(CancellationToken.None);
+
+        var avisos = (await DoSinoAsync()).Select(n => (Tipo: n.GetProperty("tipo").GetString(), Titulo: n.GetProperty("titulo").GetString(),
+            Icone: n.GetProperty("icone").GetString())).OrderBy(n => n.Titulo, StringComparer.Ordinal).ToList();
+        Assert.Equal([("DoseAtrasada", "Dose atrasada no lote Vacas", "saude"), ("SemVacina", "Lote Garrotes sem vacina lançada", "saude")], avisos);
+        await using var conexao = await api.Fabrica.AbrirAsync();
+        Assert.Equal(2, await conexao.ExecuteScalarAsync<int>(
+            "SELECT count(*) FROM notificacao WHERE fazenda_id = @fazenda AND tipo IN ('dose_atrasada', 'sem_vacina')", new { fazenda }));
     }
 
     /// <summary>Guarda os avisos e erros do log, com a exceção junto, para o teste ver se a rodada falhou.</summary>

@@ -45,7 +45,7 @@ public sealed record AtividadeDto(EventoFazenda Evento, string? Tipo, string? Ti
 /// </summary>
 public sealed record AtividadesDto(IReadOnlyList<OpcaoDoFiltroDto> Periodos, IReadOnlyList<OpcaoDoFiltroDto> Categorias, IReadOnlyList<OpcaoDoFiltroDto> Tipos,
     string Periodo, string? Categoria, string? Tipo, bool ComFiltro, string TextoDoPeriodo, int Total, int Pagina, int TotalPaginas, bool TemAlguma,
-    IReadOnlyList<AtividadeDto> Atividades, IReadOnlyList<GanhoNaLinha> Ganhos);
+    IReadOnlyList<AtividadeDto> Atividades, IReadOnlyList<GanhoNaLinha> Ganhos, DateOnly Hoje);
 
 /// <summary>Uma notificação: de qual fazenda, o tipo, o dia, o título, o texto, se já foi vista e o ícone.</summary>
 public sealed record NotificacaoDto(long Id, Guid FazendaId, string Fazenda, TipoNotificacao Tipo, DateOnly Data, string Titulo, string Texto, bool Lida,

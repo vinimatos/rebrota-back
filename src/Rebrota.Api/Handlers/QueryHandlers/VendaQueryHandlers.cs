@@ -86,7 +86,7 @@ public sealed class VendasQueryHandler(ContextoDaFazenda contexto, ItensDaFazend
         var kg = configuracao.KgPorArroba;
         var linhas = lista.Select(v => new VendaNaListaDto(v.Id, v.LoteId, v.LoteNome, v.Data, v.Animais, v.PorArroba(kg), v.PorCabeca, v.Valor, v.Comprador,
             v.EncerrouLote)).ToList();
-        if (lista.Count == 0) return BaseResult<VendasDto>.CreateSuccess(new([], [], NotaDaMargem, null, hoje));
+        if (lista.Count == 0) return BaseResult<VendasDto>.CreateSuccess(new([], [], NotaDaMargem, null, hoje, contexto.Fazenda.Nome, contexto.SoLeitura, contexto.EmNomeDe));
 
         var compras = await estoque.ComprasEEntradasAsync(id, cancelamento);
         var gastos = await despesas.ValendoAsync(id, cancelamento);
@@ -112,6 +112,7 @@ public sealed class VendasQueryHandler(ContextoDaFazenda contexto, ItensDaFazend
                 gastos.Where(d => d.LoteId == lote.Id), eventos.Where(e => e.LoteId == lote.Id), parteFixa, fim);
             margens.Add(new(lote.Id, lote.Nome, m.Margem, m.Receita, m.Racao, m.Despesas, m.Saude, m.Fixos, m.FaltaPrecoDaRacao));
         }
-        return BaseResult<VendasDto>.CreateSuccess(new(margens, linhas, NotaDaMargem, margens.Any(m => m.FaltaPrecoDaRacao) ? NotaSemPreco : null, hoje));
+        return BaseResult<VendasDto>.CreateSuccess(new(margens, linhas, NotaDaMargem, margens.Any(m => m.FaltaPrecoDaRacao) ? NotaSemPreco : null, hoje,
+            contexto.Fazenda.Nome, contexto.SoLeitura, contexto.EmNomeDe));
     }
 }

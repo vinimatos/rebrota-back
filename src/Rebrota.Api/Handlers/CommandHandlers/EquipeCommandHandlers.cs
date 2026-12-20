@@ -51,7 +51,7 @@ public sealed class EquipeCommandHandlers(ContextoDaFazenda contexto, Repositori
         }
         var aviso = new AvisoDto("Pessoa na equipe.", senha is null
             ? "Ela já tinha acesso ao Rebrota: agora vê esta fazenda."
-            : "Passe a ela o celular ou e-mail e a senha temporária. Ela troca a senha no primeiro acesso.", Destaque: "Pessoa na equipe",
+            : "Passe a ela o celular ou e-mail e a senha temporária abaixo. Ela troca a senha no primeiro acesso.", Destaque: "Pessoa na equipe",
             Id: membroId.Value.ToString());
         return BaseResult<MembroNovoDto>.CreateSuccess(new MembroNovoDto(aviso, senha), aviso.Titulo);
     }

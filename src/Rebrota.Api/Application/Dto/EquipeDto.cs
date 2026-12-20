@@ -2,8 +2,8 @@ using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Application.Dto;
 
-/// <summary>A equipe da fazenda (só o dono e o suporte veem).</summary>
-public sealed record EquipeDto(IReadOnlyList<MembroDaEquipe> Membros, string? EmNomeDe);
+/// <summary>A equipe da fazenda (só o dono e o suporte veem). <see cref="DonoNome"/>: a primeira linha ("Fulano · dono").</summary>
+public sealed record EquipeDto(IReadOnlyList<MembroDaEquipe> Membros, string? EmNomeDe, string? DonoNome);
 
 /// <summary>
 /// Pessoa posta na equipe. <see cref="SenhaTemporaria"/>: só quando o acesso foi criado agora (mostrada uma vez; a

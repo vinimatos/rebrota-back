@@ -29,7 +29,8 @@ public sealed class FazendasDaAdminQueryHandler(RepositorioFazendas fazendas, Re
             [.. t.Recusas.Select(r => new RecusaDaCercaDto(r.Key.Replace('_', ' '), r.Value))]);
         return BaseResult<FazendasDaAdminDto>.CreateSuccess(new FazendasDaAdminDto(
             [.. lista.Select(f => new FazendaNaAdminDto(f.Id, f.Nome, f.Municipio, f.Uf, f.UsuarioId, f.DonoNome, f.TemDesenho,
-                f.TemDesenho ? Formatos.TarefasEHectares(f.Tarefas, f.AreaHa) : null, f.AConferir, AdminLinks.Fazenda(f.Id)))],
+                f.TemDesenho ? Formatos.TarefasEHectares(f.Tarefas, f.AreaHa) : null, f.AConferir, AdminLinks.Fazenda(f.Id),
+                f.TemDesenho ? f.Tarefas : null, f.TemDesenho ? f.AreaHa : null))],
             [.. donos.Select(u => new PessoaParaEscolherDto(u.Id, u.Nome, RegrasUsuario.FormatarLogin(u.Login)))],
             [.. divisoes.Select(d => new DivisaoAguardandoDto(d.Id, d.FazendaId, d.FazendaNome, d.OriginalNome, d.NomeA, d.NomeB, d.Data, d.UsuarioNome,
                 AdminLinks.Fazenda(d.FazendaId)))],
@@ -57,10 +58,10 @@ public sealed class AcessosDaAdminQueryHandler(RepositorioUsuarios usuarios, Rep
         var acessos = await usuarios.ListarAsync(cancellationToken);
         var pedidos = await usuarios.PedidosDeAcessoAsync(cancellationToken);
         return BaseResult<AcessosDaAdminDto>.CreateSuccess(new AcessosDaAdminDto(
-            [.. pedidos.Select(p => new PedidoDeAcessoDto(p.Id, p.Nome, RegrasUsuario.FormatarLogin(p.Login), p.Acesso, Formatos.Quando(p.CriadoEm, fuso, hoje),
-                p.AcessoDecididoEm is { } d ? Formatos.Quando(d, fuso, hoje) : null, [.. p.Criacoes.Select(c => c.Nome())]))],
+            [.. pedidos.Select(p => new PedidoDeAcessoDto(p.Id, p.Nome, RegrasUsuario.FormatarLogin(p.Login), p.Acesso, Formatos.Instante(p.CriadoEm, fuso),
+                p.AcessoDecididoEm is { } d ? Formatos.Instante(d, fuso) : null, [.. p.Criacoes.Select(c => c.Nome())]))],
             [.. acessos.Select(u => new AcessoNaAdminDto(u.Id, u.Nome, RegrasUsuario.FormatarLogin(u.Login), u.Perfil, u.Perfil.Nome(), u.Ativo, u.TrocarSenha,
-                u.UltimoAcesso is { } ultimo ? Formatos.Quando(ultimo, fuso, hoje) : null,
+                u.UltimoAcesso is { } ultimo ? Formatos.Instante(ultimo, fuso) : null,
                 [.. vinculos[u.Id].Select(v => new FazendaDoAcessoDto(v.FazendaId, v.Fazenda, v.Papel, AdminLinks.Fazenda(v.FazendaId)))], u.Id == atual.Id))],
             [.. Enum.GetValues<Perfil>().Select(p => new PerfilParaEscolherDto(p, p.Nome()))]));
     }
@@ -132,22 +133,29 @@ public sealed class FazendaDaAdminQueryHandler(RepositorioFazendas fazendas, Rep
             f.TemDesenho ? Formatos.TarefasEHectares(f.Tarefas, f.AreaHa) : null, Tarefas.ParaCampo(f.TarefasInformadas), f.TemDesenho, f.CarCodigo, f.AConferir,
             mapa,
             [.. lista.Select(a => new AreaNaAdminDto(a.Id, a.Nome, a.NomeOriginal, a.Tipo, a.Ativa, a.ReservaLegal, Formatos.Tarefas(a.Tarefas),
-                Tarefas.ParaCampo(a.TarefasInformadas), a.LeituraLiberada))],
+                Tarefas.ParaCampo(a.TarefasInformadas), a.LeituraLiberada, Tarefas.ParaCampo(Tarefas.NaTela(a.Tarefas, null))))],
             [.. invadidas.Select(v => new VizinhaInvadidaDto(v.Nome, Formatos.Tarefas(v.Tarefas)))],
             reserva is { } r ? new ReservaLegalNaAdminDto(r.Percentual, r.AtingeMinimo, configuracaoGado.PercentualReservaLegal) : null,
             [.. divisoes.Select(d => new DivisaoNaAdminDto(d.Id, d.OriginalNome, d.NomeA, Formatos.Tarefas(d.TarefasA), d.NomeB, Formatos.Tarefas(d.TarefasB), d.Data,
-                d.UsuarioNome, d.Aprovada, d.AprovadaEm is { } em ? Formatos.Quando(em, fuso, hoje) : null, d.AprovadaPorNome, d.AprovacaoAutomatica,
+                d.UsuarioNome, d.Aprovada, d.AprovadaEm is { } em ? Formatos.Instante(em, fuso) : null, d.AprovadaPorNome, d.AprovacaoAutomatica,
                 d.ProcessamentoId, d.Desfeita, d.DesfeitaData))],
             new ZonasNaAdminDto([.. zonas.Zonas.Select(z => new ZonaNaAdminDto(z.Zona, z.Area.Nome))], [.. zonas.AguardandoAprovacao.Select(a => a.Nome)],
                 [.. zonas.NomesRepetidos.Select(a => a.Nome)], f.AConferir ? null : $"/api/v1/admin/fazendas/{id}/zonas.kml"),
             resumoChuva.Dias > 0 ? new ChuvaGravadaNaAdminDto(resumoChuva.Dias, resumoChuva.Primeiro, resumoChuva.Ultimo) : null, conferencia, fontes,
             configuracao["Previsao:Contato"] is { Length: > 0 },
-            [.. (await modelos.AvaliacoesAsync(id, cancellationToken)).Select(a => new AvaliacaoNaAdminDto(a.AreaNome, a.Avaliacao,
-                Rebrota.Core.Servicos.PortaoDoModelo.Avaliar(a.Avaliacao.Linha).Aprovado, Formatos.Quando(a.GravadoEm, fuso, hoje)))],
+            [.. (await modelos.AvaliacoesAsync(id, cancellationToken)).Select(a =>
+            {
+                var portao = Rebrota.Core.Servicos.PortaoDoModelo.Avaliar(a.Avaliacao.Linha);
+                return new AvaliacaoNaAdminDto(a.AreaNome, a.Avaliacao, portao.Aprovado, Formatos.Quando(a.GravadoEm, fuso, hoje), portao.Motivo);
+            })],
             [.. todos.Where(u => u.Ativo || u.Id == f.UsuarioId).Select(u => new PessoaParaEscolherDto(u.Id, u.Nome, RegrasUsuario.FormatarLogin(u.Login)))],
             [.. membros.Select(m => new MembroNaAdminDto(m.Id, m.UsuarioId, m.Nome, RegrasUsuario.FormatarLogin(m.Login), m.Papel))],
             [.. todos.Where(u => u.Ativo && u.Perfil == Perfil.Produtor && u.Id != f.UsuarioId && membros.All(m => m.UsuarioId != u.Id))
-                .Select(u => new PessoaParaEscolherDto(u.Id, u.Nome, RegrasUsuario.FormatarLogin(u.Login)))]));
+                .Select(u => new PessoaParaEscolherDto(u.Id, u.Nome, RegrasUsuario.FormatarLogin(u.Login)))],
+            f.TemDesenho ? Formatos.Tarefas(f.Tarefas) : null, Tarefas.ParaCampo(Tarefas.NaTela(f.Tarefas, null)),
+            previsao is not null && Rebrota.Core.Servicos.ServicoPrevisaoDoTempo.NaoBatem(previsao, hoje) is { } mm
+                ? new NaoBatemNaAdminDto((int)mm.Perto, (int)mm.Outra) : null,
+            RegrasDaPrevisaoDto.Atuais));
     }
 
     public async Task<BaseResult<ArquivoDto>> Handle(ZonasKmlQuery request, CancellationToken cancellationToken)
@@ -222,7 +230,7 @@ public sealed class AlimentosDaAdminQueryHandler(RepositorioIngredientes ingredi
         var catalogo = await ingredientes.CatalogoAsync(cancellationToken);
         return BaseResult<AlimentosDaAdminDto>.CreateSuccess(new AlimentosDaAdminDto([.. catalogo.Select(c => new AlimentoDoCatalogoDto(c.Codigo, c.Nome, c.Classe,
             c.NaoUsual, P(c.Composicao.MsPct), P(c.Composicao.PbPct), P(c.Composicao.NdtPct), P(c.Composicao.FdnPct), P(c.Composicao.EePct), c.Fonte, c.AValidar,
-            c.AtualizadoEm is { } em ? Formatos.Quando(em, relogio.Fuso, relogio.Hoje) : null, c.AtualizadoPor))]));
+            c.AtualizadoEm is { } em ? Formatos.Instante(em, relogio.Fuso) : null, c.AtualizadoPor))]));
     }
 }
 
@@ -272,7 +280,7 @@ public sealed class AreaDaAdminQueryHandler(RepositorioAreas areas, RepositorioF
                 Formatos.Indice(f.P75), Formatos.Indice(f.Maior), f.AnosUsados, [.. f.Anos().Keys.Order()],
                 f.AnosUsados < Rebrota.Core.Servicos.LeituraDoPastoService.MinimoAnos))],
             [.. pontos.Where(p => p.Valida).Select(p => new PontoTecnicoDto(p.Data, p.Ndvi, p.Ndti))],
-            [.. pontos.Where(p => !p.Valida).Select(p => new PontoTecnicoDto(p.Data, p.Ndvi, null))]));
+            [.. pontos.Where(p => !p.Valida).Select(p => new PontoTecnicoDto(p.Data, p.Ndvi, null))], RegraDoPulsoDto.Atual));
     }
 }
 
@@ -332,7 +340,7 @@ public sealed class ProtocolosDaAdminQueryHandler(RepositorioModelosProtocolo ca
             m.Semanas.Count == 0 ? "Orientação" : "Modelo", m.Nome, m.Fase.Banco(), [.. m.Para.Select(c => c.Banco())], m.ComoDar, m.Cuidados, m.AvisoRegiao,
             m.Fonte, m.FonteLink, m.AValidar, m.Nota, m.Publicado, m.Ordem.ToString(Numeros.PtBr),
             [.. m.Semanas.Select(s => new SemanaNaAdminDto(P(s.PctMin), s.PctMax == s.PctMin ? null : P(s.PctMax)))],
-            m.AtualizadoEm is { } em ? Formatos.Quando(em, relogio.Fuso, relogio.Hoje) : null))],
+            m.AtualizadoEm is { } em ? Formatos.Instante(em, relogio.Fuso) : null))],
             Rebrota.Core.Servicos.ServicoProtocolo.MaximoDeSemanas));
     }
 }
@@ -390,7 +398,8 @@ public sealed class CotacoesDaAdminQueryHandler(RepositorioCotacoes cotacoes, Re
             [.. ultimas.Select(Cotacao)], fontes, configuracao.EstadosAgroDoc,
             [.. curva.Select(c => new VencimentoNaAdminDto(Rebrota.Core.Servicos.LeitorB3.Contrato(c.Vencimento), c.Vencimento, c.Pregao, Numeros.Reais(c.Ajuste)))],
             [.. pracas.Select(p => new PracaDaCotacaoDto($"{p.Uf}|{p.PracaChave}", p.Praca, p.Uf, p.Latitude, p.Longitude))],
-            [.. historico.Itens.Select(Cotacao)], historico.Total, historico.Numero, historico.TotalPaginas, sugestao, Categorias()));
+            [.. historico.Itens.Select(Cotacao)], historico.Total, historico.Numero, historico.TotalPaginas, sugestao, Categorias(),
+            Rebrota.Core.Servicos.ServicoCotacao.DiasSemAtualizarPraca));
     }
 
     public async Task<BaseResult<CotacoesDoDiaDto>> Handle(CotacoesDoDiaQuery request, CancellationToken cancellationToken)
@@ -404,9 +413,9 @@ public sealed class CotacoesDaAdminQueryHandler(RepositorioCotacoes cotacoes, Re
         return BaseResult<CotacoesDoDiaDto>.CreateSuccess(new CotacoesDoDiaDto(categoria, categoria.Nome(), hoje, manual?.Fonte, manual?.Url, Guid.NewGuid(),
             [.. ultimas.Select(c => new LinhaDoDiaDto(c.Praca, c.Uf, c.Preco.ToString(c.Preco % 1 == 0 ? "0" : "0.00", PtBr),
                 c.Data < hoje, // a que já tem o preço de hoje vem desmarcada
-                Numeros.Reais(c.Preco), c.Data)),
-             new LinhaDoDiaDto(null, "BA", null, true, null, null)],
-            Categorias()));
+                Numeros.Reais(c.Preco), c.Data, c.Fonte)),
+             new LinhaDoDiaDto(null, "BA", null, true, null, null, null)],
+            Categorias(), hoje));
     }
 
     /// <summary>As praças públicas da categoria com preço por arroba, a mais nova de cada uma, em ordem de nome.</summary>

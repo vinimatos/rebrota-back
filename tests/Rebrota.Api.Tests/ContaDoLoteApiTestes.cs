@@ -52,6 +52,10 @@ public sealed class ContaDoLoteApiTestes(ApiDeTeste api)
         var vazia = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
         Assert.False(vazia.GetProperty("enviado").GetBoolean());
         Assert.Equal("15", vazia.GetProperty("campos").GetProperty("recria").GetString());
+        // A arroba de hoje vem em número (o exemplo do campo); sem cotação, nula
+        if (vazia.GetProperty("arrobaHoje").ValueKind == JsonValueKind.Number)
+            Assert.Contains(Rebrota.Core.Dominio.Numeros.Reais(vazia.GetProperty("arrobaHoje").GetDecimal()), vazia.GetProperty("ajudaArroba").GetString());
+        else Assert.DoesNotContain("R$", vazia.GetProperty("ajudaArroba").GetString());
 
         var falta = (await CorpoAsync(await cliente.GetAsync($"{rota}?animais=30&preco=abc"))).GetProperty("data");
         Assert.Equal(2, falta.GetProperty("faltam").GetArrayLength());

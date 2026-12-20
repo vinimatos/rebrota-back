@@ -73,6 +73,10 @@ public sealed class ServicoMudancaDoPasto(Frases frases)
         _ => Textos.ResultadoSemFoto,
     };
 
+    /// <summary>A lista em grupos (<see cref="Agrupar"/>), cada um com o título pronto para a tela.</summary>
+    public IReadOnlyList<GrupoDeMudanca> AgruparComTitulos(IReadOnlyList<MudancaDaArea> pastos) =>
+        [.. Agrupar(pastos).Select(g => g with { Titulo = Titulo(g.Grupo) })];
+
     /// <summary>O título do grupo na lista.</summary>
     public string Titulo(GrupoDaMudanca grupo) => grupo switch
     {
@@ -163,8 +167,10 @@ public sealed class ServicoMudancaDoPasto(Frases frases)
         (GadoNoPeriodo? gado, string? fraseGado) = (null, null);
         if (ocupacoes is not null) (gado, fraseGado) = Gado([.. ocupacoes.Where(o => o.AreaId == area.Id)], de, ate, hoje);
         var diferenca = antes is null || depois is null ? (double?)null : Math.Round(depois.Ndvi - antes.Ndvi, 4);
-        return new MudancaDaArea(area.Id, area.Nome, area.Tipo, diferenca is { } d ? Classificar(d) : Mudanca.SemFoto)
+        var mudanca = diferenca is { } d ? Classificar(d) : Mudanca.SemFoto;
+        return new MudancaDaArea(area.Id, area.Nome, area.Tipo, mudanca)
         {
+            Resultado = Resultado(mudanca),
             Diferenca = diferenca,
             VerdeAntes = antes?.Ndvi,
             VerdeDepois = depois?.Ndvi,

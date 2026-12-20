@@ -61,7 +61,14 @@ public sealed class ConsultaPeloLocalCommandHandlers(ConsultaPorLocal local, Rep
             SituacaoLocal.Nenhum => t.AvisoNenhum,
             _ => t.AvisoEsperando,
         };
-        return Resposta(r, titulo, r.Novo && r.Situacao == SituacaoLocal.Esperando ? r.Motivo : null);
+        // A cor de cada desfecho: consultou em verde; mais de um CAR (escolher) e o ponto repetido em azul; o resto em amarelo
+        var tipo = !r.Novo ? TipoDoAviso.Info : r.Situacao switch
+        {
+            SituacaoLocal.Consultado => TipoDoAviso.Sucesso,
+            SituacaoLocal.Escolher => TipoDoAviso.Info,
+            _ => TipoDoAviso.Aviso,
+        };
+        return Resposta(r, titulo, r.Novo && r.Situacao == SituacaoLocal.Esperando ? r.Motivo : null, tipo);
     }
 
     public async Task<BaseResult<AvisoDto>> Handle(BuscarPontoDeNovoCommand request, CancellationToken cancellationToken)
@@ -69,11 +76,12 @@ public sealed class ConsultaPeloLocalCommandHandlers(ConsultaPorLocal local, Rep
         if (await DoUsuarioAsync(request.LocalId, cancellationToken) is not { } ponto) return NaoEncontrado();
         var r = await local.BuscarAsync(ponto, relogio.Agora, cancellationToken);
         var t = regras.Textos;
+        // Escolher ou nenhum: azul (a tela já mostra o que fazer; o front não repete em aviso)
         return r.Situacao switch
         {
-            SituacaoLocal.Consultado => Resposta(r, t.AvisoConsultado, null),
-            SituacaoLocal.Esperando => Resposta(r, t.AvisoEsperando, r.Motivo),
-            _ => Resposta(r, regras.NomeSituacao(r.Situacao), null),
+            SituacaoLocal.Consultado => Resposta(r, t.AvisoConsultado, null, TipoDoAviso.Sucesso),
+            SituacaoLocal.Esperando => Resposta(r, t.AvisoEsperando, r.Motivo, TipoDoAviso.Aviso),
+            _ => Resposta(r, regras.NomeSituacao(r.Situacao), null, TipoDoAviso.Info),
         };
     }
 
@@ -82,10 +90,11 @@ public sealed class ConsultaPeloLocalCommandHandlers(ConsultaPorLocal local, Rep
         if (await DoUsuarioAsync(request.LocalId, cancellationToken) is not { } ponto) return NaoEncontrado();
         var t = regras.Textos;
         if (ponto.Situacao == SituacaoLocal.Consultado)
-            return Resposta(new ResultadoLocal(ponto.Id, ponto.Situacao, ponto.ConsultaId, Novo: false), t.AvisoConsultado, null);
+            return Resposta(new ResultadoLocal(ponto.Id, ponto.Situacao, ponto.ConsultaId, Novo: false), t.AvisoConsultado, null, TipoDoAviso.Info);
         if (await local.EscolherAsync(ponto, request.Codigo, relogio.Agora, cancellationToken) is not { } r)
             return Erros.Campo<AvisoDto>("codigo", t.ErroEscolha);
-        return r.Situacao == SituacaoLocal.Consultado ? Resposta(r, t.AvisoConsultado, null) : Resposta(r, t.AvisoEsperando, r.Motivo);
+        return r.Situacao == SituacaoLocal.Consultado ? Resposta(r, t.AvisoConsultado, null, TipoDoAviso.Sucesso)
+            : Resposta(r, t.AvisoEsperando, r.Motivo, TipoDoAviso.Aviso);
     }
 
     private async Task<ConsultaLocal?> DoUsuarioAsync(Guid id, CancellationToken cancelamento) =>
@@ -93,13 +102,13 @@ public sealed class ConsultaPeloLocalCommandHandlers(ConsultaPorLocal local, Rep
 
     private static BaseResult<AvisoDto> NaoEncontrado() => BaseResult<AvisoDto>.NaoEncontrado("Ponto não encontrado.");
 
-    private BaseResult<AvisoDto> Resposta(ResultadoLocal r, string titulo, string? detalhe)
+    private BaseResult<AvisoDto> Resposta(ResultadoLocal r, string titulo, string? detalhe, string tipo)
     {
         var consultou = r.Situacao == SituacaoLocal.Consultado && r.ConsultaId is not null;
         var link = consultou ? new LinkDoAvisoDto(regras.Textos.AvisoConsultado, $"/consulta/{r.ConsultaId}")
             : new LinkDoAvisoDto(regras.Textos.DetalheTitulo, PontoLink(r.LocalId));
         return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, detalhe, JaRegistrado: !r.Novo,
-            Id: (consultou ? r.ConsultaId!.Value : r.LocalId).ToString(), Link: link), titulo);
+            Id: (consultou ? r.ConsultaId!.Value : r.LocalId).ToString(), Link: link) { Tipo = tipo }, titulo);
     }
 
     private static string PontoLink(Guid id) => $"/consulta/local/{id}";
@@ -131,7 +140,8 @@ public sealed class RelatorioDaConsultaCommandHandlers(RepositorioConsultaCar re
 
         var resultado = await envios.EnviarAsync(request.ConsultaId, usuario.Id, request.Envio ?? Guid.NewGuid(), destinatario, fazenda, cancellationToken);
         var jaEsta = resultado == ResultadoEnvioCar.JaEstaComEle;
-        return Aviso(jaEsta ? Textos.JaEstaComEle : Textos.Enviado, jaEsta, request.ConsultaId);
+        // Já estava com ele: amarelo, como no monólito (não o azul do reenvio)
+        return Aviso(jaEsta ? Textos.JaEstaComEle : Textos.Enviado, jaEsta, request.ConsultaId, jaEsta ? TipoDoAviso.Aviso : null);
     }
 
     public async Task<BaseResult<AvisoDto>> Handle(PedirDadosCommand request, CancellationToken cancellationToken)
@@ -155,7 +165,7 @@ public sealed class RelatorioDaConsultaCommandHandlers(RepositorioConsultaCar re
             return Erros.Campo<AvisoDto>(campo, td.NaoPediu);
         }
         var jaPediu = resultado == ResultadoPedidoDados.JaPediu;
-        return Aviso(jaPediu ? td.JaPediu : td.Pedido, jaPediu, request.ConsultaId);
+        return Aviso(jaPediu ? td.JaPediu : td.Pedido, jaPediu, request.ConsultaId, jaPediu ? TipoDoAviso.Aviso : null);
     }
 
     public async Task<BaseResult<AvisoDto>> Handle(AnotarVisitaCommand request, CancellationToken cancellationToken)
@@ -216,8 +226,11 @@ public sealed class RelatorioDaConsultaCommandHandlers(RepositorioConsultaCar re
 
     private static BaseResult<AvisoDto> NaoEncontrado() => BaseResult<AvisoDto>.NaoEncontrado("Consulta não encontrada.");
 
-    private BaseResult<AvisoDto> Aviso(string titulo, bool jaRegistrado, Guid consultaId) => BaseResult<AvisoDto>.CreateSuccess(
-        new AvisoDto(titulo, JaRegistrado: jaRegistrado, Link: new LinkDoAvisoDto(Textos.Titulo, $"/consulta/{consultaId}")), titulo);
+    private BaseResult<AvisoDto> Aviso(string titulo, bool jaRegistrado, Guid consultaId, string? tipo = null)
+    {
+        var aviso = new AvisoDto(titulo, JaRegistrado: jaRegistrado, Link: new LinkDoAvisoDto(Textos.Titulo, $"/consulta/{consultaId}"));
+        return BaseResult<AvisoDto>.CreateSuccess(tipo is null ? aviso : aviso with { Tipo = tipo }, titulo);
+    }
 }
 
 /// <summary>
@@ -255,7 +268,7 @@ public sealed class AutorizacoesDoAgenteCommandHandlers(RepositorioAutorizacaoDa
             var resultado = await autorizacoes.PedirAsync(usuario.Id, a.ProdutorId, a.FazendaId, a.ConsultaId, request.Envio ?? Guid.NewGuid(),
                 ServicoAutorizacaoDados.PartesPadrao, cancellationToken);
             var jaPediu = resultado == ResultadoPedidoDados.JaPediu;
-            return Aviso(jaPediu ? td.JaPediu : td.Pedido, jaPediu);
+            return Aviso(jaPediu ? td.JaPediu : td.Pedido, jaPediu, jaPediu ? TipoDoAviso.Aviso : null);
         }
         catch (Npgsql.PostgresException erro) when (erro.SqlState == Npgsql.PostgresErrorCodes.CheckViolation)
         {
@@ -266,6 +279,9 @@ public sealed class AutorizacoesDoAgenteCommandHandlers(RepositorioAutorizacaoDa
 
     private static BaseResult<AvisoDto> NaoEncontrado() => BaseResult<AvisoDto>.NaoEncontrado("Autorização não encontrada.");
 
-    private BaseResult<AvisoDto> Aviso(string titulo, bool jaRegistrado) => BaseResult<AvisoDto>.CreateSuccess(
-        new AvisoDto(titulo, JaRegistrado: jaRegistrado, Link: new LinkDoAvisoDto(regra.TextosDoAgente.VerTodos, Lista)), titulo);
+    private BaseResult<AvisoDto> Aviso(string titulo, bool jaRegistrado, string? tipo = null)
+    {
+        var aviso = new AvisoDto(titulo, JaRegistrado: jaRegistrado, Link: new LinkDoAvisoDto(regra.TextosDoAgente.VerTodos, Lista));
+        return BaseResult<AvisoDto>.CreateSuccess(tipo is null ? aviso : aviso with { Tipo = tipo }, titulo);
+    }
 }

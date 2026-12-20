@@ -20,7 +20,7 @@ public sealed record MargemNaListaDto(Guid LoteId, string Lote, decimal Margem, 
 
 /// <summary>Vendas e margem: as margens por lote e os preços recebidos (mais nova primeiro), com as notas da conta.</summary>
 public sealed record VendasDto(IReadOnlyList<MargemNaListaDto> Margens, IReadOnlyList<VendaNaListaDto> Vendas, string NotaDaMargem, string? NotaSemPreco,
-    DateOnly Hoje);
+    DateOnly Hoje, string Fazenda, bool SoLeitura, string? EmNomeDe);
 
 /// <summary>
 /// Vender (a venda combinada com o comprador): o lote, o peso médio da última pesagem do lote e o ganho por dia (para a

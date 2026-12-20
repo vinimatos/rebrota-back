@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Rebrota.Api.Infrastructure.Email;
+using Rebrota.Api.Infrastructure.Push;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
@@ -58,6 +59,8 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>O e-mail dos testes: nada sai de verdade, e o código da segunda etapa fica à mão.</summary>
     public EmailDeTeste Email { get; } = new();
 
+    public PushDeTeste Push { get; } = new();
+
     public async Task InitializeAsync()
     {
         if (Environment.GetEnvironmentVariable(FatoComApiAttribute.Variavel) is not { Length: > 0 } servidor) return;
@@ -82,6 +85,7 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
         {
             s.AddSingleton<IClienteSicar>(Sicar);
             s.AddSingleton<IEnvioDeEmail>(Email);
+            s.AddSingleton<IEnvioDePush>(Push);
         });
     }
 

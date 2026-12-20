@@ -117,8 +117,9 @@ public sealed class AguaDoLoteCommandHandler(ContextoDaFazenda contexto, ItensDa
         var aviso = regra.Aviso(antes, depois, lote.Nome);
         if (aviso.Mudou && !await agua.DefinirAguaDoLoteAsync(contexto.Id, lote.Id, depois.Principal, depois.Reserva, [.. fontes.Skip(1)], cancelamento))
             return BaseResult<AvisoDto>.NaoEncontrado("Lote não encontrado.");
-        return BaseResult<AvisoDto>.CreateSuccess(new(aviso.Titulo, aviso.Mensagem, Link: new(t.VerConta, $"/fazenda/{contexto.Id}/autonomia")),
-            aviso.Titulo);
+        // Já estava assim: azul; mudou: verde
+        return BaseResult<AvisoDto>.CreateSuccess(new(aviso.Titulo, aviso.Mensagem, Link: new(t.VerConta, $"/fazenda/{contexto.Id}/autonomia"))
+            { Tipo = aviso.Mudou ? TipoDoAviso.Sucesso : TipoDoAviso.Info }, aviso.Titulo);
     }
 }
 

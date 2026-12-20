@@ -71,6 +71,8 @@ public sealed class CustosApiTestes(ApiDeTeste api)
         var vacina = new { categoria = "Medicamentos", descricao = "Vacina", valor = "150", data = c.Hoje.AddDays(-5), envio = Guid.NewGuid() };
         var aviso = await CorpoAsync(await cliente.PostAsJsonAsync(rota, vacina));
         Assert.True(aviso.GetProperty("campos").TryGetProperty("outroGasto", out _), aviso.ToString());
+        // "Ver onde foi lançado": o endereço da saúde, à parte da mensagem
+        Assert.Equal($"/fazenda/{c.Fazenda}/saude", aviso.GetProperty("campos").GetProperty("outroGasto.link").GetString());
         Assert.True((await CorpoAsync(await cliente.PostAsJsonAsync(rota, vacina))).GetProperty("campos").TryGetProperty("outroGasto", out _));
         var assimMesmo = await CorpoAsync(await cliente.PostAsJsonAsync(rota,
             new { vacina.categoria, vacina.descricao, vacina.valor, vacina.data, vacina.envio, outroGasto = true }));

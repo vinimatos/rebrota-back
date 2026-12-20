@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Rebrota.Api.Application;
 using Rebrota.Api.Application.Authorization;
@@ -5,6 +6,7 @@ using Rebrota.Api.Application.Servicos;
 using Rebrota.Api.Handlers.CommandHandlers;
 using Rebrota.Api.Infrastructure;
 using Rebrota.Api.Infrastructure.Email;
+using Rebrota.Api.Infrastructure.Push;
 using Rebrota.Api.Infrastructure.Seguranca;
 using Rebrota.Api.Jobs;
 using Rebrota.Core.Dados;
@@ -72,6 +74,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<RepositorioModelosProtocolo>();
         services.AddScoped<RepositorioNotasVisita>();
         services.AddScoped<RepositorioNotificacoes>();
+        services.AddScoped<RepositorioAvisosEmAberto>();
         services.AddScoped<RepositorioParametros>();
         services.AddScoped<RepositorioParametrosPasto>();
         services.AddScoped<RepositorioPrecoFuturo>();
@@ -159,6 +162,7 @@ public static class DependencyInjectionConfig
         services.AddSingleton<ServicoVedacao>();
         services.AddSingleton<ServicoVerminose>();
         services.AddSingleton<ServicoUreiaNaChuva>();
+        services.AddSingleton<ServicoAvisosDoSino>();
         services.AddScoped<ServicoPainel>();
         return services;
     }
@@ -181,6 +185,7 @@ public static class DependencyInjectionConfig
             services.AddScoped(tipo);
         services.AddScoped<ComparacaoDaFazenda>();
         services.AddScoped<UreiaNaChuvaDaFazenda>();
+        services.AddScoped<AvisosDoSino>();
         return services;
     }
 
@@ -199,6 +204,30 @@ public static class DependencyInjectionConfig
             services.AddSingleton<IEnvioDeEmail, EmailDesligado>();
         services.AddSingleton<ModelosDeEmail>();
         services.AddScoped<AvisosPorEmail>();
+        return services;
+    }
+
+    /// <summary>
+    /// O aviso com o app fechado na web (<see cref="ConfiguracaoWebPush"/>). Sem <c>WebPush__ChavePublica</c> e
+    /// <c>WebPush__ChavePrivada</c> (esta só nos segredos do servidor), nada sai e a chave pública vai nula para o front.
+    /// O envio (<see cref="EnvioDePush"/>) só liga com <c>Rotinas:Ligadas</c>.
+    /// </summary>
+    public static IServiceCollection AddWebPush(this IServiceCollection services, IConfiguration configuracao)
+    {
+        services.Configure<ConfiguracaoWebPush>(configuracao.GetSection(ConfiguracaoWebPush.Secao));
+        var push = configuracao.GetSection(ConfiguracaoWebPush.Secao).Get<ConfiguracaoWebPush>() ?? new ConfiguracaoWebPush();
+        if (push.Ligado)
+        {
+            ConfiguracaoWebPush.Validar(push);
+            services.TryAddSingleton(TimeProvider.System);
+            services.AddSingleton<AssinaturaVapid>();
+            services.AddHttpClient<IEnvioDePush, PushPelaWeb>(http => http.DefaultRequestHeaders.UserAgent.ParseAdd("Rebrota/1.0"));
+        }
+        else
+            services.AddSingleton<IEnvioDePush, PushDesligado>();
+        services.AddScoped<RepositorioAparelhos>();
+        if (configuracao.GetValue("Rotinas:Ligadas", false))
+            services.AddHostedService<EnvioDePush>();
         return services;
     }
 

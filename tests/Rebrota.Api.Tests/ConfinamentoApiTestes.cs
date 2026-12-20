@@ -224,6 +224,9 @@ public sealed class ConfinamentoApiTestes(ApiDeTeste api)
         var hoje = (await CorpoAsync(await doVaqueiro.GetAsync($"{rota}/hoje"))).GetProperty("data").GetProperty("trato");
         Assert.Equal(10, hoje.GetProperty("sugestoes").EnumerateObject().Count());
         Assert.NotEmpty(hoje.GetProperty("frasesBase").EnumerateArray());
+        // "Dia 1 da engorda, etapa ...": entrou hoje, na primeira etapa da dieta
+        Assert.Equal(1, hoje.GetProperty("diaDoCiclo").GetInt32());
+        Assert.False(string.IsNullOrEmpty(hoje.GetProperty("etapa").GetString()));
         var envio = hoje.GetProperty("envio").GetGuid();
         var semLeitura = await CorpoAsync(await doVaqueiro.PostAsJsonAsync($"{rota}/tratos", new { data = c.Hoje }));
         Assert.True(semLeitura.GetProperty("campos").TryGetProperty("cocho", out _), semLeitura.ToString());
@@ -237,10 +240,16 @@ public sealed class ConfinamentoApiTestes(ApiDeTeste api)
         var correcao = new { data = c.Hoje, cocho = 2, fezes = 3, doentes = "0", bebedouro = true, versao = lancado.GetProperty("versao").GetDateTimeOffset() };
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync($"{rota}/tratos", correcao)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await cliente.PostAsJsonAsync($"{rota}/tratos", correcao)).StatusCode);
+        // Outro lançamento novo no mesmo dia (o que estava guardado no celular): recusa do campo "data", não 409
+        var outroNoDia = await cliente.PostAsJsonAsync($"{rota}/tratos", trato with { envio = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.BadRequest, outroNoDia.StatusCode);
+        Assert.True((await CorpoAsync(outroNoDia)).GetProperty("campos").TryGetProperty("data", out _));
 
         Assert.Equal(HttpStatusCode.NotFound, (await doVaqueiro.GetAsync(rota)).StatusCode);
         var plano = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data");
         Assert.Equal($"/fazenda/{c.Fazenda}/confinamento/hoje/{c.Engorda}", plano.GetProperty("links").GetProperty("trato").GetString());
         Assert.NotNull(plano.GetProperty("entradaFalta").GetString());
+        // Entrou hoje: ainda não é hora de pesar (e a frase do peso diz quando)
+        Assert.False(plano.GetProperty("horaDePesar").GetBoolean());
     }
 }

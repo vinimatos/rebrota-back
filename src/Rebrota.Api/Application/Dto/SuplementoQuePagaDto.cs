@@ -19,4 +19,4 @@ public sealed record RespostaDoSuplementoDto(string CustoDia, string CustoMesECo
 /// </summary>
 public sealed record SuplementoQuePagaDto(Guid? Lote, string? LoteNome, IReadOnlyDictionary<string, string?> Campos, string? Origem, string AjudaConsumo,
     string AjudaArroba, string? ExemploArroba, bool Enviado, IReadOnlyList<string> Faltam, string? FraseFalta, IReadOnlyDictionary<string, string> Erros,
-    RespostaDoSuplementoDto? Resposta, DateOnly Hoje);
+    RespostaDoSuplementoDto? Resposta, DateOnly Hoje, string Fazenda, bool SoLeitura, string? EmNomeDe);

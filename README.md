@@ -66,6 +66,8 @@ Sem `REBROTA_TESTE_BANCO`, os testes que usam o banco aparecem como pulados. Cad
 | `Email__BrevoChave` | Chave da API da Brevo (e-mails e código de acesso); sem ela, nada sai e a verificação em duas etapas fica desligada |
 | `Email__Remetente` / `__NomeRemetente` | Padrão `nao-responda@rebrota.app` e `Rebrota` (domínio autenticado na Brevo) |
 | `Email__EnderecoDoApp` | Endereço do front (https): o botão dos e-mails e a marca no topo (`/img/marca/icone-192.png`, servida pelo front). Vazio: o e-mail vai sem botão e sem o ícone |
+| `WebPush__ChavePublica` / `WebPush__ChavePrivada` | Par VAPID do aviso com o app fechado (Web Push, sem Firebase), gerado com `dotnet run --project src/Rebrota.Api -- gerar-chaves-push`. A privada só nos segredos do servidor, nunca no appsettings. Sem as duas, nada sai e o app segue só com o sino. Trocar o par desfaz as inscrições: cada aparelho se inscreve de novo ao abrir o app |
+| `WebPush__Contato` | `mailto:` ou `https:` de quem manda, exigido pelos serviços de push; vazio: `Email__EnderecoDoApp` |
 | `Seguranca__DoisFatores` | `false` desliga a verificação em duas etapas (liga sozinha com o e-mail) |
 | `Seguranca__AparelhoConfiavelDias` | Dias sem pedir o código no aparelho lembrado (padrão 10) |
 | `MediatR__LicenseKey` | Licença do MediatR (`docs/adr/0004-licenca-do-mediatr.md`) |

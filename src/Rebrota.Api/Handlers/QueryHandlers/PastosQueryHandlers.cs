@@ -55,7 +55,7 @@ public sealed class MapaDosPastosQueryHandler(ContextoDaFazenda contexto, Reposi
 /// primeiro) e o mapa para comparar as duas fotos (ou pintado pela mudança).
 /// </summary>
 public sealed class MudouQueryHandler(ContextoDaFazenda contexto, RepositorioFazendas fazendas, RepositorioAreas areas,
-    ComparacaoDaFazenda comparacao, Relogio relogio, Frases frases) : IRequestHandler<MudouQuery, BaseResult<MudouDto>>
+    ComparacaoDaFazenda comparacao, ServicoMudancaDoPasto regra, Relogio relogio, Frases frases) : IRequestHandler<MudouQuery, BaseResult<MudouDto>>
 {
     public const string VerComparar = "comparar", VerMudanca = "mudanca";
 
@@ -67,9 +67,9 @@ public sealed class MudouQueryHandler(ContextoDaFazenda contexto, RepositorioFaz
         var dados = await comparacao.MontarAsync(id, request.De, request.Ate, request.Atalho, contexto.VeGado, hoje, cancelamento);
         if (dados.Comparacao is not { } c)
             return BaseResult<MudouDto>.CreateSuccess(new MudouDto(hoje, contexto.VeGado, dados.Areas.Count == 0, dados.Fotos, null, false, [],
-                new Dictionary<Guid, int>(), ver, null, []), "O que mudou.");
+                new Dictionary<Guid, int>(), ver, null, [], regra.ExplicaVerde()), "O que mudou.");
 
-        var grupos = ServicoMudancaDoPasto.Agrupar(c.Pastos);
+        var grupos = regra.AgruparComTitulos(c.Pastos);
         var numeros = dados.Areas.Where(d => d.Area.Numero is not null).ToDictionary(d => d.Area.Id, d => d.Area.Numero!.Value);
         // No mapa, quando duas etiquetas se encostam, fica a do pasto que pede mais atenção (a ordem dos grupos)
         var ordem = grupos.SelectMany(g => g.Pastos).Concat(c.Caatinga).ToList();
@@ -87,7 +87,7 @@ public sealed class MudouQueryHandler(ContextoDaFazenda contexto, RepositorioFaz
         var comparar = ver == VerComparar ? new ComparacaoNoMapa(Curta(c.De), Curta(c.Ate), frases.Mudou.CompararArraste) : null;
         var mapa = MontarPintado(await fazendas.ContornoAsync(id, cancelamento), pintadas, comparar);
         return BaseResult<MudouDto>.CreateSuccess(new MudouDto(hoje, contexto.VeGado, dados.Areas.Count == 0, dados.Fotos, c,
-            ServicoMudancaDoPasto.TemAnoPassado(dados.Fotos, c.Ate), grupos, numeros, ver, mapa, legenda), "O que mudou.");
+            ServicoMudancaDoPasto.TemAnoPassado(dados.Fotos, c.Ate), grupos, numeros, ver, mapa, legenda, regra.ExplicaVerde()), "O que mudou.");
     }
 
     /// <summary>

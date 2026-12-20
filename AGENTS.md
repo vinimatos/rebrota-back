@@ -45,7 +45,8 @@
   no erro de validação. O handler classifica a falha (`TipoErro`) e o filtro troca o status: 400 validação, 401 sem
   sessão, 403 só leitura/proibido, 404 não encontrado ou de outro, 409 conflito. Exceção vira 500 sem detalhe.
 - **Texto do produtor só em `Textos/frases.pt-BR.json`.** A API entrega as frases prontas; o front não inventa texto de
-  regra. Nada de sigla, índice ou número técnico nas rotas do produtor (eles ficam nas rotas da área técnica).
+  regra. O arquivo é a fonte única também das frases que só o front usa: o `rebrota-front` copia ele com
+  `npm run frases` (o teste do front falha se a cópia ficar diferente), então frase de tela nova entra aqui. Nada de sigla, índice ou número técnico nas rotas do produtor (eles ficam nas rotas da área técnica).
   Exceção, por decisão do responsável: "O que mudou" mostra o verde medido nas duas fotos (0 a 1, duas casas) e a
   diferença, sempre com o "O que é este número?" (`mudou.verdeExplica`). Área sempre em tarefas. Datas em ISO no
   JSON (`2026-12-08`); o front escreve por extenso ("8 de dezembro").

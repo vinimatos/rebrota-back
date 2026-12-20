@@ -126,6 +126,10 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         Assert.Equal("https://front.exemplo.org", Assert.Single(doFront.Headers.GetValues("Access-Control-Allow-Origin")));
         Assert.Equal("true", Assert.Single(doFront.Headers.GetValues("Access-Control-Allow-Credentials")));
         Assert.False((await cliente.SendAsync(Licenca("https://outro.exemplo.org"))).Headers.Contains("Access-Control-Allow-Origin"));
+
+        // O nome do arquivo baixado fica visível para o front em outra origem
+        var resposta = await cliente.SendAsync(new HttpRequestMessage(HttpMethod.Get, "/saude") { Headers = { { "Origin", "https://front.exemplo.org" } } });
+        Assert.Contains("Content-Disposition", Assert.Single(resposta.Headers.GetValues("Access-Control-Expose-Headers")));
     }
 
     [FatoComApi]
@@ -196,6 +200,7 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         Assert.True((await CorpoAsync(await cliente.GetAsync("/api/v1/auth/eu"))).GetProperty("data").GetProperty("notificacoes").GetBoolean());
 
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/api/v1/conta/termo")).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await CorpoAsync(await cliente.GetAsync("/api/v1/auth/eu"))).GetProperty("data").GetProperty("termoPendente").ValueKind);
     }
 
     [FatoComApi]
@@ -206,6 +211,8 @@ public sealed class ContaApiTestes(ApiDeTeste api)
         var cliente = comTermo.CreateClient();
         var entrar = await CorpoAsync(await cliente.PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha = ApiDeTeste.Senha }));
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", entrar.GetProperty("data").GetProperty("sessao").GetProperty("tokenAcesso").GetString());
+        // O login já diz a versão que falta aceitar (o front não pergunta à parte)
+        Assert.Equal("2026-12", entrar.GetProperty("data").GetProperty("sessao").GetProperty("usuario").GetProperty("termoPendente").GetString());
 
         var travado = await cliente.GetAsync("/api/v1/conta");
         Assert.Equal(HttpStatusCode.Forbidden, travado.StatusCode);
@@ -221,6 +228,7 @@ public sealed class ContaApiTestes(ApiDeTeste api)
 
         Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/v1/conta")).StatusCode);
         Assert.True((await CorpoAsync(await cliente.GetAsync("/api/v1/conta/termo"))).GetProperty("data").GetProperty("aceito").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, (await CorpoAsync(await cliente.GetAsync("/api/v1/auth/eu"))).GetProperty("data").GetProperty("termoPendente").ValueKind);
     }
 
     [FatoComApi]

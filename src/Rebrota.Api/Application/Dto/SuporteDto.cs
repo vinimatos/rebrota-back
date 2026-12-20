@@ -15,7 +15,7 @@ public sealed record LoginDesconhecidoDto(string Login, int Tentativas, string U
 /// quem errou a senha; desativados por último), os logins desconhecidos e se falta um administrador.
 /// </summary>
 public sealed record PainelDoSuporteDto(Panorama Panorama, string? UltimoProcessamento, IReadOnlyList<AcessoNoSuporteDto> Acessos,
-    IReadOnlyList<LoginDesconhecidoDto> LoginsDesconhecidos, bool SemAdministrador);
+    IReadOnlyList<LoginDesconhecidoDto> LoginsDesconhecidos, bool SemAdministrador, DateOnly Hoje);
 
 /// <summary>Uma entrada no acesso: quando, o login digitado, o resultado, o IP e o aparelho.</summary>
 public sealed record EntradaDoAcessoDto(string Quando, string Login, ResultadoAcesso Resultado, string? Ip, string? Navegador);
@@ -30,7 +30,10 @@ public sealed record FazendaDoAcessoNoSuporteDto(Guid FazendaId, string Nome, st
 public sealed record AcessoDoSuporteDto(Guid Id, string Nome, string Login, Perfil Perfil, string PerfilNome, bool Ativo, bool Suporte, SituacaoAcesso Situacao,
     string SituacaoNome, int FalhasSeguidas, string? BloqueadoAte, bool TrocarSenha, string? UltimoAcesso, string CriadoEm, bool EhVoce,
     IReadOnlyList<EntradaDoAcessoDto> Entradas, IReadOnlyList<FazendaDoAcessoNoSuporteDto> Fazendas, bool PodeEntrarEmEquipe,
-    IReadOnlyList<PessoaParaEscolherDto> ParaEntrar, ConvitesNoAcessoDto? Convites);
+    IReadOnlyList<FazendaParaEscolherDto> ParaEntrar, ConvitesNoAcessoDto? Convites);
+
+/// <summary>Uma fazenda para escolher em "Pôr na equipe de": o nome, o município, a UF e o dono.</summary>
+public sealed record FazendaParaEscolherDto(Guid Id, string Nome, string Municipio, string Uf, string? DonoNome);
 
 /// <summary>
 /// Um convite na lista do suporte: os 4 últimos caracteres do código (o código mesmo só aparece ao gerar), para quem, o

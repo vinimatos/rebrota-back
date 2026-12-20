@@ -32,7 +32,8 @@ public static class Engordas
 /// gordo, entra hoje, sai pelo peso), ou a planejada preenchida; a que já começou não muda (409).
 /// </summary>
 public sealed class EngordaFormQueryHandler(ContextoDaFazenda contexto, RepositorioCiclos ciclos, RepositorioIngredientes ingredientes,
-    RepositorioGado gado, RepositorioCurrais currais, Frases frases, Relogio relogio) : IRequestHandler<EngordaFormQuery, BaseResult<EngordaFormDto>>
+    RepositorioGado gado, RepositorioCurrais currais, RepositorioParametros parametros, Frases frases, Relogio relogio)
+    : IRequestHandler<EngordaFormQuery, BaseResult<EngordaFormDto>>
 {
     public async Task<BaseResult<EngordaFormDto>> Handle(EngordaFormQuery request, CancellationToken cancelamento)
     {
@@ -50,15 +51,19 @@ public sealed class EngordaFormQueryHandler(ContextoDaFazenda contexto, Reposito
         var partes = (atual?.Terminacao?.Itens ?? []).ToDictionary(i => i.IngredienteId, i => Engordas.Texto(i.PctMs));
         var naDieta = alimentos.Select(a => new AlimentoDaDietaDto(a, DietaQueryHandler.Campo(a.Ingrediente.Id), partes.GetValueOrDefault(a.Ingrediente.Id)))
             .ToList();
+        // Os números das ajudas das contas: a parte da diária que é comida e o consumo do gado preso
+        var numeros = await parametros.ParametrosAsync(id, cancelamento);
 
         if (atual is not { } ciclo)
             return BaseResult<EngordaFormDto>.CreateSuccess(new(null, null, ModalidadeCiclo.Terminacao, CategoriaCotacao.BoiGordo, null, null, null, null,
-                relogio.Hoje, null, "peso", null, null, null, null, null, null, naDieta, lotes, listaCurrais, null, Guid.NewGuid(), inicio, contexto.EmNomeDe));
+                relogio.Hoje, null, "peso", null, null, null, null, null, null, naDieta, lotes, listaCurrais, null, Guid.NewGuid(), inicio, contexto.EmNomeDe,
+                numeros.ParcelaAlimentacaoPct, numeros.CmsPctPv));
         var d = ciclo.Dados;
         return BaseResult<EngordaFormDto>.CreateSuccess(new(ciclo, d.Nome, d.Modalidade, d.CategoriaVenda, d.LoteId, d.CurralId,
             d.Cabecas.ToString(Numeros.PtBr), Engordas.Texto(d.PesoEntradaKg), d.DataEntrada, Engordas.Texto(d.GmdKg), d.PesoAlvoKg is null ? "data" : "peso",
             Engordas.Texto(d.PesoAlvoKg), d.DataSaida, d.Praca, Engordas.Texto(d.ConsumoPctPv), Engordas.Texto(d.ReposicaoReais), Engordas.Texto(d.DiariaReais),
-            naDieta, lotes, listaCurrais, ciclo.Versao, null, $"{inicio}/plano/{ciclo.Id}", contexto.EmNomeDe));
+            naDieta, lotes, listaCurrais, ciclo.Versao, null, $"{inicio}/plano/{ciclo.Id}", contexto.EmNomeDe, numeros.ParcelaAlimentacaoPct,
+            numeros.CmsPctPv));
     }
 }
 
@@ -84,6 +89,7 @@ public sealed class PlanoDaEngordaQueryHandler(ContextoDaFazenda contexto, Repos
         var d = atual.Dados;
         IReadOnlyList<string> peso = [], avisosDoGanho = [], frasesResultado = [];
         string? carenciaNaSaida = null;
+        var horaDePesar = false;
         ResultadoEngorda? resultado = null;
         var alertas = AlertasDaEngorda.Nenhum;
 
@@ -94,6 +100,7 @@ public sealed class PlanoDaEngordaQueryHandler(ContextoDaFazenda contexto, Repos
             if (plano.Ganho is { } ganho)
             {
                 peso = ServicoGanhoDoCiclo.Frases(ganho, d, projecao, t, hoje, alertas.Alertas.Any(a => a.Tipo == TipoAlertaEngorda.Ganho));
+                horaDePesar = ganho.HoraDePesar(hoje);
                 avisosDoGanho = ServicoGanhoDoCiclo.Avisos(ganho, plano.Planejada, projecao, numeros, hoje);
                 // A saída cai na carência de algum remédio do lote
                 if (ServicoSaude.CarenciaAberta(eventos, lote, projecao.DataSaida) is { } carencia)
@@ -120,7 +127,7 @@ public sealed class PlanoDaEngordaQueryHandler(ContextoDaFazenda contexto, Repos
             atual.Status == StatusCiclo.Andamento ? $"{f}/hoje/{atual.Id}" : null);
 
         return BaseResult<PlanoDaEngordaDto>.CreateSuccess(new(atual, projecao, plano.Fases, numeros, ServicoProjecao.Resumo(projecao, d.Cabecas, t, hoje),
-            ServicoProjecao.NoCocho(projecao, t), ServicoAdaptacao.Saltos(plano.Fases, d.Modalidade, numeros), peso, avisosDoGanho, carenciaNaSaida,
+            ServicoProjecao.NoCocho(projecao, t), ServicoAdaptacao.Saltos(plano.Fases, d.Modalidade, numeros), peso, horaDePesar, avisosDoGanho, carenciaNaSaida,
             resultado, frasesResultado, alertas, Engordas.Entrada(atual.EntradaFeito), entradaFalta, hoje, Guid.NewGuid(), links, hoje, contexto.SoLeitura,
             contexto.EmNomeDe));
     }
@@ -147,7 +154,7 @@ public sealed class ComecarEngordaQueryHandler(ContextoDaFazenda contexto, Repos
         var peso = lote?.PesoKg ?? d.PesoEntradaKg;
         return BaseResult<ComecarEngordaDto>.CreateSuccess(new(ciclo, lote?.Id, d.CurralId, relogio.Hoje, peso.ToString("#,##0.#", Numeros.PtBr),
             Engordas.Entrada(ciclo.EntradaFeito), [.. lotes.Select(Engordas.Lote)], listaCurrais, $"{Engordas.Inicio(id)}/plano/{ciclo.Id}",
-            contexto.EmNomeDe));
+            contexto.EmNomeDe, relogio.Hoje));
     }
 }
 
@@ -203,7 +210,8 @@ public sealed class TratoDoDiaQueryHandler(ContextoDaFazenda contexto, Repositor
         var ultimos = tratos.OrderByDescending(x => x.Data).Take(10).Select(x => new TratoNaListaDto(x.Data, Formatos.Data(x.Data, hoje),
             $"{x.Fase.Nome()} · cocho: {Nota(t.CochoNotas, x.Leitura.CochoNota)}", $"{aqui}?data={x.Data:yyyy-MM-dd}")).ToList();
 
-        return BaseResult<TratoDoDiaDto>.CreateSuccess(Dto(null, new(dia, cabecas, existente, ServicoTrato.NoCocho(antes, numeros, t), salvo, sugestoes,
+        return BaseResult<TratoDoDiaDto>.CreateSuccess(Dto(null, new(dia, cabecas, antes.Dia, antes.Fase.Nome(), existente, ServicoTrato.NoCocho(antes, numeros, t),
+            salvo, sugestoes,
             (int)numeros.FezesNotaMole, ServicoTrato.Alertas([.. tratos.Where(x => x.Data <= dia).Select(x => x.Leitura)], numeros, t), fiqueDeOlho,
             horaDePesar, alimentos, ultimos, existente?.Leitura.CochoNota, existente?.Leitura.FezesNota,
             existente?.Leitura.Doentes.ToString(Numeros.PtBr) ?? "0", existente?.Leitura.BebedouroLimpo,

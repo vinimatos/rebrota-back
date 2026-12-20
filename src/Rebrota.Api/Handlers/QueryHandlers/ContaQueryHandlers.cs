@@ -31,7 +31,8 @@ public sealed class ContaQueryHandlers(RepositorioUsuarios usuarios, Repositorio
             t.PerguntaCriaDepois, t.CriaRotulo, t.CriaAjuda, ParaMarcar(), [.. u.Criacoes.Select(c => c.Banco())]));
     }
 
-    private static IReadOnlyList<CriacaoParaMarcarDto> ParaMarcar() =>
+    /// <summary>As criações na ordem e com os nomes do protótipo (os mesmos em Minha conta, "O que você cria?" e no cadastro).</summary>
+    internal static IReadOnlyList<CriacaoParaMarcarDto> ParaMarcar() =>
         [.. Enum.GetValues<Criacao>().Select(c => new CriacaoParaMarcarDto(c.Banco(), c.Nome()))];
 
     /// <summary>Sem termo configurado: 404 (não há o que aceitar).</summary>
@@ -41,4 +42,11 @@ public sealed class ContaQueryHandlers(RepositorioUsuarios usuarios, Repositorio
         return BaseResult<TermoDto>.CreateSuccess(new TermoDto(versao, configuracao["Sistema:Termo:Url"]?.Trim() is { Length: > 0 } link ? link : null,
             await privacidade.AceitouAsync(atual.Id, versao, cancellationToken)));
     }
+}
+
+/// <summary>As criações para marcar em "Criar meu acesso": abre sem login, e não lê nada da pessoa.</summary>
+public sealed class CriacoesDoCadastroQueryHandler : IRequestHandler<CriacoesDoCadastroQuery, BaseResult<IReadOnlyList<CriacaoParaMarcarDto>>>
+{
+    public Task<BaseResult<IReadOnlyList<CriacaoParaMarcarDto>>> Handle(CriacoesDoCadastroQuery request, CancellationToken cancellationToken) =>
+        Task.FromResult(BaseResult<IReadOnlyList<CriacaoParaMarcarDto>>.CreateSuccess(ContaQueryHandlers.ParaMarcar()));
 }

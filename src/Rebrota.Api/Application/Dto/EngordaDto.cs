@@ -17,7 +17,8 @@ public sealed record CurralDaEngordaDto(Guid Id, string Nome);
 public sealed record EngordaFormDto(CicloConfinamento? Atual, string? Nome, ModalidadeCiclo? Modalidade, CategoriaCotacao? Categoria, Guid? Lote,
     Guid? Curral, string? Cabecas, string? PesoEntrada, DateOnly? DataEntrada, string? Gmd, string Objetivo, string? PesoAlvo, DateOnly? DataSaida,
     string? Praca, string? Consumo, string? Reposicao, string? Diaria, IReadOnlyList<AlimentoDaDietaDto> Alimentos, IReadOnlyList<LoteDaEngordaDto> Lotes,
-    IReadOnlyList<CurralDaEngordaDto> Currais, DateTimeOffset? Versao, Guid? Envio, string Voltar, string? EmNomeDe);
+    IReadOnlyList<CurralDaEngordaDto> Currais, DateTimeOffset? Versao, Guid? Envio, string Voltar, string? EmNomeDe, decimal ParcelaAlimentacaoPct,
+    decimal CmsPctPv);
 
 /// <summary>Um item da entrada do lote (checklist do protocolo), com o nome e se já foi feito.</summary>
 public sealed record ItemDaEntradaDto(ItemEntrada Item, string Nome, bool Feito);
@@ -29,9 +30,10 @@ public sealed record LinksDoPlanoDto(string Voltar, string? Corrigir, string? Co
 /// O plano de uma engorda: o resumo para o produtor, o que vai no cocho, a conta inteira para o técnico (projeção e
 /// fases), os saltos de concentrado, o peso do lote e a carência (em andamento), como foi (encerrada), os alertas, a
 /// entrada do lote e o formulário do preço da arroba oferecido (<see cref="DataPreco"/> e <see cref="EnvioPreco"/>).
+/// <see cref="HoraDePesar"/>: chegou o dia de pesar o lote (a frase vem em <see cref="Peso"/>).
 /// </summary>
 public sealed record PlanoDaEngordaDto(CicloConfinamento Ciclo, ProjecaoCiclo Projecao, IReadOnlyList<FasePlanejada> Fases, ParametrosConfinamento Numeros,
-    IReadOnlyList<string> Resumo, IReadOnlyList<string> NoCocho, IReadOnlyList<string> Saltos, IReadOnlyList<string> Peso,
+    IReadOnlyList<string> Resumo, IReadOnlyList<string> NoCocho, IReadOnlyList<string> Saltos, IReadOnlyList<string> Peso, bool HoraDePesar,
     IReadOnlyList<string> AvisosDoGanho, string? CarenciaNaSaida, ResultadoEngorda? Resultado, IReadOnlyList<string> FrasesResultado,
     AlertasDaEngorda Alertas, IReadOnlyList<ItemDaEntradaDto> Entrada, string? EntradaFalta, DateOnly DataPreco, Guid EnvioPreco, LinksDoPlanoDto Links,
     DateOnly Hoje, bool SoLeitura, string? EmNomeDe);
@@ -39,7 +41,7 @@ public sealed record PlanoDaEngordaDto(CicloConfinamento Ciclo, ProjecaoCiclo Pr
 /// <summary>Começar a engorda: o lote, o curral, o dia e o peso de entrada sugeridos, o que já foi feito na entrada, os lotes e os currais.</summary>
 public sealed record ComecarEngordaDto(CicloConfinamento Ciclo, Guid? Lote, Guid? Curral, DateOnly Data, string PesoEntrada,
     IReadOnlyList<ItemDaEntradaDto> Entrada, IReadOnlyList<LoteDaEngordaDto> Lotes, IReadOnlyList<CurralDaEngordaDto> Currais, string Voltar,
-    string? EmNomeDe);
+    string? EmNomeDe, DateOnly Hoje);
 
 /// <summary>Um alimento da dieta no trato: o campo (<c>kg</c> do id) e o quilo digitado no trato já lançado (nulo: foi o que o app falou).</summary>
 public sealed record AlimentoDoTratoDto(long Id, string Nome, string? Kg);
@@ -51,9 +53,11 @@ public sealed record TratoNaListaDto(DateOnly Data, string Dia, string Texto, st
 /// O dia do trato de uma engorda em andamento: o dia, as cabeças, o trato já lançado (abre para corrigir, com a
 /// <see cref="Versao"/>) ou o <see cref="Envio"/> para lançar; o trato antes da leitura e as frases de cada leitura
 /// (<c>c{cocho}f{0 normal, 1 mole}</c>, para funcionar sem sinal); os alertas, a água e a comida até a saída, a hora de
-/// pesar e os últimos tratos.
+/// pesar e os últimos tratos. <see cref="DiaDoCiclo"/> e <see cref="Etapa"/>: o dia da engorda (1 = entrada) e o nome da
+/// etapa da dieta sugerida antes da leitura ("Dia 12 da engorda, etapa ...").
 /// </summary>
-public sealed record DiaDoTratoDto(DateOnly Dia, int Cabecas, Trato? Existente, IReadOnlyList<string> FrasesBase, IReadOnlyList<string> FrasesSalvo,
+public sealed record DiaDoTratoDto(DateOnly Dia, int Cabecas, int DiaDoCiclo, string Etapa, Trato? Existente, IReadOnlyList<string> FrasesBase,
+    IReadOnlyList<string> FrasesSalvo,
     IReadOnlyDictionary<string, IReadOnlyList<string>> Sugestoes, int FezesNotaMole, IReadOnlyList<string> Alertas, AlertasDaEngorda FiqueDeOlho,
     string? HoraDePesar, IReadOnlyList<AlimentoDoTratoDto> Alimentos, IReadOnlyList<TratoNaListaDto> Tratos, int? Cocho, int? Fezes, string Doentes,
     bool? Bebedouro, string? Sobra, DateTimeOffset? Versao, Guid? Envio, string DescricaoSemSinal);

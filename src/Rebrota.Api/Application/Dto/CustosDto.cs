@@ -26,7 +26,7 @@ public sealed record CustoNaListaDto(CustoFixo Custo, string Nome, string Quando
 
 /// <summary>Os gastos de todo mês (custos fixos): os tipos e o filtro (tipo; situação "valendo", "parados", "excluidos"), a página (20) e as 30 últimas correções.</summary>
 public sealed record CustosFixosDto(bool SoLeitura, IReadOnlyList<TipoDeGastoDto> Categorias, string? Categoria, string? Situacao, bool ComFiltro, int Total,
-    int Pagina, int TotalPaginas, IReadOnlyList<CustoNaListaDto> Custos, IReadOnlyList<AlteracaoDto> Alteracoes);
+    int Pagina, int TotalPaginas, IReadOnlyList<CustoNaListaDto> Custos, IReadOnlyList<AlteracaoDto> Alteracoes, DateOnly Hoje);
 
 /// <summary>
 /// Um custo fixo: o título, o que vem preenchido (novo: o mês de agora; correção: o custo e a versão), os tipos, se só
@@ -48,7 +48,7 @@ public sealed record DespesaNaListaDto(Despesa Despesa, string Nome, string Tipo
 /// </summary>
 public sealed record DespesasDto(bool SoLeitura, IReadOnlyList<TipoDeGastoDto> Categorias, IReadOnlyList<LoteDaDespesaDto> Lotes, IReadOnlyList<string> Meses,
     string? Categoria, string? Lote, string? Mes, bool Excluidas, bool ComFiltro, decimal Soma, int Total, int Pagina, int TotalPaginas,
-    IReadOnlyList<DespesaNaListaDto> Despesas, IReadOnlyList<AlteracaoDto> Alteracoes);
+    IReadOnlyList<DespesaNaListaDto> Despesas, IReadOnlyList<AlteracaoDto> Alteracoes, DateOnly Hoje);
 
 /// <summary>Uma engorda para ligar a despesa: o nome e a situação em texto.</summary>
 public sealed record EngordaNaEscolhaDto(Guid Id, string Nome, StatusCiclo Status, string Situacao, Guid? LoteId);
@@ -99,4 +99,4 @@ public sealed record MesDoRelatorioFinanceiroDto(string Nome, MesFinanceiro Nume
 /// </summary>
 public sealed record RelatorioFinanceiroDto(IReadOnlyList<int> Anos, int Ano, IReadOnlyList<MesDoRelatorioFinanceiroDto> Meses, decimal Fixos, decimal Despesas,
     decimal Racao, decimal Deslocamento, decimal Km, decimal Total, IReadOnlyList<GastoPorTipo> PorTipo, IReadOnlyList<GastoDoLote> PorLote, string LinkPlanilha,
-    IReadOnlyList<string> Destaques, string LinkPdf);
+    IReadOnlyList<string> Destaques, string LinkPdf, DateOnly Hoje);

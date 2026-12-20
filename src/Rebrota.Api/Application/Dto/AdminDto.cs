@@ -2,9 +2,13 @@ using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Application.Dto;
 
-/// <summary>Uma fazenda na área técnica: o município, o dono, o tamanho (só com o desenho; sem ele, "Falta o KML") e se o produtor a cadastrou e falta conferir.</summary>
+/// <summary>
+/// Uma fazenda na área técnica: o município, o dono, o tamanho (só com o desenho; sem ele, "Falta o KML") e se o produtor a
+/// cadastrou e falta conferir. <see cref="Tarefas"/> e <see cref="AreaHa"/>: o tamanho do desenho em número, para somar
+/// (nulos sem desenho).
+/// </summary>
 public sealed record FazendaNaAdminDto(Guid Id, string Nome, string Municipio, string Uf, Guid DonoId, string? DonoNome, bool TemDesenho, string? Tamanho,
-    bool AConferir, string Link);
+    bool AConferir, string Link, decimal? Tarefas, decimal? AreaHa);
 
 /// <summary>Uma divisão de área que o produtor fez e espera a conferência do desenho.</summary>
 public sealed record DivisaoAguardandoDto(Guid Id, Guid FazendaId, string FazendaNome, string Original, string NomeA, string NomeB, DateOnly Data,
@@ -56,9 +60,13 @@ public sealed record ProcessamentoDto(long Id, OrigemProcessamento Origem, Statu
 /// </summary>
 public sealed record ProcessamentosDto(IReadOnlyList<ProcessamentoDto> Itens, int Total, int Pagina, int TotalPaginas, bool JobLeFila, bool TemPedidoNaFila);
 
-/// <summary>Uma área na fazenda da área técnica: nome (o do produtor e o original do KML), tipo, tamanho, a área da planta como digitada, ativa, reserva legal e se o satélite já lê.</summary>
+/// <summary>
+/// Uma área na fazenda da área técnica: nome (o do produtor e o original do KML), tipo, tamanho, a área da planta como
+/// digitada, ativa, reserva legal e se o satélite já lê. <see cref="TarefasArredondadas"/>: a calculada pelo desenho
+/// arredondada, como no campo ("21"), a que vale com a planta em branco.
+/// </summary>
 public sealed record AreaNaAdminDto(Guid Id, string Nome, string NomeOriginal, TipoArea Tipo, bool Ativa, bool ReservaLegal, string Tarefas, string TarefasInformadas,
-    bool LeituraLiberada);
+    bool LeituraLiberada, string TarefasArredondadas);
 
 /// <summary>Uma fazenda vizinha já cadastrada que o desenho invade (de antes da trava do banco), com quanto.</summary>
 public sealed record VizinhaInvadidaDto(string Nome, string Tarefas);
@@ -85,8 +93,11 @@ public sealed record ChuvaGravadaNaAdminDto(int Dias, DateOnly? Primeiro, DateOn
 /// <summary>Uma fonte da previsão do tempo na fazenda: quando foi buscada, quantos dias, o acerto (dias conferidos, taxa e erro médio) e para que é usada.</summary>
 public sealed record FonteDaPrevisaoNaAdminDto(string Fonte, string BuscadaEm, int Dias, int DiasConferidos, string Taxa, string ErroMedioMm, string Uso);
 
-/// <summary>Um teste no passado de um modelo de previsão numa área e se ele passa no portão (só então aparece ao produtor).</summary>
-public sealed record AvaliacaoNaAdminDto(string AreaNome, Rebrota.Core.Servicos.AvaliacaoParaGravar Avaliacao, bool Aprovado, string GravadoEm);
+/// <summary>Um teste no passado de um modelo de previsão numa área, se ele passa no portão (só então aparece ao produtor) e o motivo.</summary>
+public sealed record AvaliacaoNaAdminDto(string AreaNome, Rebrota.Core.Servicos.AvaliacaoParaGravar Avaliacao, bool Aprovado, string GravadoEm, string Motivo);
+
+/// <summary>As duas fontes da previsão não batem nesta semana: a chuva somada em cada uma (mm), a escolhida e a outra.</summary>
+public sealed record NaoBatemNaAdminDto(int Perto, int Outra);
 
 /// <summary>Quem usa a fazenda além do dono: o papel (gerente ou vaqueiro).</summary>
 public sealed record MembroNaAdminDto(long Id, Guid UsuarioId, string Nome, string Login, PapelEquipe Papel);
@@ -101,7 +112,8 @@ public sealed record FazendaDaAdminDto(Guid Id, string Nome, string Municipio, s
     IReadOnlyList<VizinhaInvadidaDto> Invadidas, ReservaLegalNaAdminDto? ReservaLegal, IReadOnlyList<DivisaoNaAdminDto> Divisoes, ZonasNaAdminDto Zonas,
     ChuvaGravadaNaAdminDto? Chuva, IReadOnlyList<Rebrota.Core.Servicos.MesConferido> ConferenciaChuva, IReadOnlyList<FonteDaPrevisaoNaAdminDto> Previsao,
     bool MetConfigurado, IReadOnlyList<AvaliacaoNaAdminDto> Avaliacoes, IReadOnlyList<PessoaParaEscolherDto> Donos, IReadOnlyList<MembroNaAdminDto> Membros,
-    IReadOnlyList<PessoaParaEscolherDto> ParaEquipe);
+    IReadOnlyList<PessoaParaEscolherDto> ParaEquipe, string? TarefasCalculadas, string TarefasArredondadas, NaoBatemNaAdminDto? NaoBatem,
+    RegrasDaPrevisaoDto Regras);
 
 /// <summary>Uma aba da tabela do gado (a chave vai em <c>?tabela=</c>).</summary>
 public sealed record AbaDoGadoDto(string Chave, string Titulo);
@@ -138,7 +150,29 @@ public sealed record AreaDaAdminDto(Guid Id, string Nome, TipoArea Tipo, string 
     SeloDto Selo, string FrasePrincipal, IReadOnlyList<string> Frases, string? Situacao, int PosicaoEntreAnos, int AnosComparados,
     string RegraDaChuva, int DiasDeChuva, Rebrota.Core.Servicos.RespostaAChuva? Resposta, IReadOnlyList<PulsoNaAdminDto> Pulsos,
     IReadOnlyList<LeituraNaAdminDto> Leituras, int Total, int Pagina, int TotalPaginas, IReadOnlyList<FaixaNaAdminDto> Faixas,
-    IReadOnlyList<PontoTecnicoDto> Validas, IReadOnlyList<PontoTecnicoDto> Descartadas);
+    IReadOnlyList<PontoTecnicoDto> Validas, IReadOnlyList<PontoTecnicoDto> Descartadas, RegraDoPulsoDto RegraDoPulso);
+
+/// <summary>
+/// A regra do pulso de chuva (<c>ServicoChuva</c>), para o texto da tela: a chuva mínima do dia (mm), os dias de estiagem
+/// antes, os dias do pulso e quantos pulsos que verdejaram a área precisa para a previsão.
+/// </summary>
+public sealed record RegraDoPulsoDto(double ChuvaMinimaDoDia, int DiasDeEstiagem, int DiasDoPulso, int MinimoQueVerdejaram)
+{
+    public static RegraDoPulsoDto Atual { get; } = new(Rebrota.Core.Servicos.ServicoChuva.ChuvaMinimaDoDia, Rebrota.Core.Servicos.ServicoChuva.DiasDeEstiagem,
+        Rebrota.Core.Servicos.ServicoChuva.DiasDoPulso, Rebrota.Core.Servicos.ServicoChuva.MinimoQueVerdejaram);
+}
+
+/// <summary>
+/// As regras da previsão na fazenda, para o texto da tela: o portão do modelo (<c>PortaoDoModelo</c>: testes mínimos, a
+/// parte do erro da referência e a faixa de cobertura, de 0 a 1), a chuva que molha (mm) e os dias para comparar as fontes.
+/// </summary>
+public sealed record RegrasDaPrevisaoDto(int MinimoTestes, double MelhoraMinima, double CoberturaMinima, double CoberturaMaxima, double ChuvaQueMolha,
+    int DiasParaComparar)
+{
+    public static RegrasDaPrevisaoDto Atuais { get; } = new(Rebrota.Core.Servicos.PortaoDoModelo.MinimoTestes, Rebrota.Core.Servicos.PortaoDoModelo.MelhoraMinima,
+        Rebrota.Core.Servicos.PortaoDoModelo.CoberturaMinima, Rebrota.Core.Servicos.PortaoDoModelo.CoberturaMaxima, Rebrota.Core.Servicos.ServicoChuva.ChuvaQueMolha,
+        Rebrota.Core.Servicos.ServicoPrevisaoDoTempo.DiasParaComparar);
+}
 
 /// <summary>Uma mudança de parâmetro no histórico (nada se apaga): o valor ("padrão" quando voltou ao padrão), quando, quem e por quê.</summary>
 public sealed record MudancaDeParametroDto(string Valor, string Em, string Usuario, string? Motivo, string? Fonte = null, bool? Provisorio = null);
@@ -210,11 +244,15 @@ public sealed record SugestaoDeCotacaoDto(CategoriaCotacao Categoria, UnidadeCot
 /// </summary>
 public sealed record CotacoesDaAdminDto(DateOnly Hoje, int ValidadeDias, IReadOnlyList<PracaSemAtualizacaoDto> SemAtualizacao, IReadOnlyList<CotacaoNaAdminDto> Ultimas,
     IReadOnlyList<FonteDeCotacaoDto> Fontes, IReadOnlyList<string> EstadosAgroDoc, IReadOnlyList<VencimentoNaAdminDto> Curva, IReadOnlyList<PracaDaCotacaoDto> Pracas,
-    IReadOnlyList<CotacaoNaAdminDto> Historico, int Total, int Pagina, int TotalPaginas, SugestaoDeCotacaoDto Sugestao, IReadOnlyList<OpcaoNaAdminDto> Categorias);
+    IReadOnlyList<CotacaoNaAdminDto> Historico, int Total, int Pagina, int TotalPaginas, SugestaoDeCotacaoDto Sugestao, IReadOnlyList<OpcaoNaAdminDto> Categorias,
+    int DiasSemAtualizar);
 
-/// <summary>Uma praça no "Lançar o dia": o preço já preenchido com o último, se vai ser lançada e o último preço para conferir.</summary>
-public sealed record LinhaDoDiaDto(string? Praca, string Uf, string? Preco, bool Lancar, string? UltimoPreco, DateOnly? UltimaData);
+/// <summary>
+/// Uma praça no "Lançar o dia": o preço já preenchido com o último, se vai ser lançada e o último preço para conferir, com
+/// o dia e a fonte dele.
+/// </summary>
+public sealed record LinhaDoDiaDto(string? Praca, string Uf, string? Preco, bool Lancar, string? UltimoPreco, DateOnly? UltimaData, string? UltimaFonte);
 
 /// <summary>"Lançar o dia": as praças da categoria (preço por arroba) e a linha da "Outra praça" no fim, com a fonte de costume.</summary>
 public sealed record CotacoesDoDiaDto(CategoriaCotacao Categoria, string CategoriaNome, DateOnly Data, string? Fonte, string? Endereco, Guid Envio,
-    IReadOnlyList<LinhaDoDiaDto> Linhas, IReadOnlyList<OpcaoNaAdminDto> Categorias);
+    IReadOnlyList<LinhaDoDiaDto> Linhas, IReadOnlyList<OpcaoNaAdminDto> Categorias, DateOnly Hoje);

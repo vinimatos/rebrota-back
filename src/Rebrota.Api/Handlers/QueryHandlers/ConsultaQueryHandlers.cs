@@ -60,7 +60,7 @@ public sealed class ConsultasQueryHandler(RepositorioConsultaCar repositorio, Se
         return BaseResult<ConsultasDto>.CreateSuccess(new ConsultasDto(t,
             [t.SumarioCar, t.SumarioProdes, t.SumarioEmbargos, t.SumarioAutos, t.SumarioUnidades, t.SumarioTerras], usuario.AgenteDeCredito, usuario.Admin,
             [.. pontos.Select(p => new PontoNaListaDto(p.Id, PontosDaConsulta.Quando(p, tl, relogio), p.Situacao, regrasLocal.NomeSituacao(p.Situacao), p.Nota,
-                PontosDaConsulta.Link(p.Id)))],
+                PontosDaConsulta.Link(p.Id), ServicoConsultaLocal.Coordenadas(p.Lat, p.Lon)))],
             [.. respostas.Select(r => new RespostaNaListaDto(Resposta(r, t.Dados), Frases.Preencher(t.Dados.RespostaDe,
                 ("celular", RegrasUsuario.FormatarLogin(r.ProdutorLogin)), ("quando", Formatos.Quando(r.Quando, relogio.Fuso, relogio.Hoje))), r.Aceito, r.Link))],
             busca.Texto, filtros, total, total > linhas.Count ? Frases.Preencher(t.Busca.Mostrando, ("n", linhas.Count), ("total", total)) : null, linhas));
@@ -199,7 +199,8 @@ public sealed class RelatorioDaConsultaQueryHandler(RepositorioConsultaCar repos
                     ("onde", l.Dentro ? t.DentroDoImovel : Frases.Preencher(t.ADistancia, ("metros", l.DistanciaM.ToString("#,##0", Formatos.PtBr)))),
                     ("metros", l.PrecisaoM.ToString("#,##0", Formatos.PtBr))),
                 PontosDaConsulta.ChegouDepois(l.MarcadoEm, l.RecebidoEm)
-                    ? Frases.Preencher(tl.RelatorioDepois, ("quando", Formatos.Quando(l.RecebidoEm, fuso, hoje))) : null, l.Nota))],
+                    ? Frases.Preencher(tl.RelatorioDepois, ("quando", Formatos.Quando(l.RecebidoEm, fuso, hoje))) : null, l.Nota,
+                ServicoConsultaLocal.Coordenadas(l.Lat, l.Lon)))],
             [.. (await notas.DaConsultaAsync(id, cancellationToken)).Select(n => new NotaDaVisitaDto(n.Id, Formatos.Quando(n.CriadoEm, fuso, hoje), n.Texto,
                 n.TemFoto ? $"/api/v1/consulta/{id}/notas/{n.Id}/foto" : null))],
             podeEnviar, listaEnvios, equipe, podePedir, pedidos, "/consulta"));
@@ -379,7 +380,7 @@ public sealed class RetratoDaFazendaQueryHandler(RepositorioAutorizacaoDados aut
             Frases.Preencher(td.RetratoAutorizado, ("produtor", a.ProdutorNome), ("data", Datas.PorExtenso(a.ValidaAte!.Value, hoje))),
             Frases.Preencher(td.RetratoAoVivo, ("data", Datas.PorExtenso(hoje, new DateOnly(1, 1, 1)))), peloAdministrador, r.Fazenda,
             [.. r.Partes.Select(p => new ParteDoRetratoDto(p, regra.Parte(p).Nome))], r.Identificacao, chuva, rebanho, r.Pasto, r.Dinheiro, td,
-            peloAdministrador ? "/consulta" : "/consulta/fazendas"));
+            peloAdministrador ? "/consulta" : "/consulta/fazendas", hoje));
     }
 
     private static BaseResult<RetratoDaFazendaDto> NaoEncontrado() => BaseResult<RetratoDaFazendaDto>.NaoEncontrado("Retrato não encontrado.");

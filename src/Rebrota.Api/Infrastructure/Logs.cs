@@ -59,4 +59,13 @@ public static partial class Logs
 
     [LoggerMessage(Level = LogLevel.Information, Message = "E-mail desligado (sem Email__BrevoChave): \"{Assunto}\" para {Para} não saiu.")]
     public static partial void EmailDesligado(this ILogger logger, string para, string assunto);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Aviso no celular recusado pelo serviço de push {Servico} (HTTP {Status}): {Motivo}")]
+    public static partial void PushRecusado(this ILogger logger, string servico, int status, string motivo);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Aviso no celular não saiu (serviço de push {Servico}).")]
+    public static partial void PushFalhou(this ILogger logger, string servico, Exception erro);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível mandar os avisos ao celular; tenta de novo na próxima rodada.")]
+    public static partial void PushDaRodadaFalhou(this ILogger logger, Exception erro);
 }

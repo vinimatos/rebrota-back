@@ -55,7 +55,7 @@ public sealed class SuporteQueryHandlers(RepositorioUsuarios usuarios, Repositor
                     recusas.GetValueOrDefault(u.Id), u.UltimoAcesso is { } ua ? Formatos.Instante(ua, relogio.Fuso) : null, Link(u.Id));
             })],
             [.. desconhecidos.Select(l => new LoginDesconhecidoDto(l.Login, l.Tentativas, Formatos.Instante(l.Ultima, relogio.Fuso)))],
-            !todos.Any(u => u.Ativo && !u.Suporte && u.Perfil == Perfil.Admin)));
+            !todos.Any(u => u.Ativo && !u.Suporte && u.Perfil == Perfil.Admin), relogio.Hoje));
     }
 
     public async Task<BaseResult<AcessoDoSuporteDto>> Handle(AcessoDoSuporteQuery request, CancellationToken cancellationToken)
@@ -66,9 +66,9 @@ public sealed class SuporteQueryHandlers(RepositorioUsuarios usuarios, Repositor
         var entradas = await suporte.AcessosDoUsuarioAsync(u.Id, 30, cancellationToken);
         var usa = await equipe.FazendasDoUsuarioAsync(u.Id, cancellationToken);
         var pode = PodeSerDaEquipe(u);
-        IReadOnlyList<PessoaParaEscolherDto> paraEntrar = pode
+        IReadOnlyList<FazendaParaEscolherDto> paraEntrar = pode
             ? [.. (await fazendas.ListarAsync(null, cancellationToken)).Where(f => usa.All(v => v.FazendaId != f.Id))
-                .Select(f => new PessoaParaEscolherDto(f.Id, f.Nome, $"{f.Municipio}/{f.Uf}"))]
+                .Select(f => new FazendaParaEscolherDto(f.Id, f.Nome, f.Municipio, f.Uf, f.DonoNome))]
             : [];
         // Os convites só de quem convida (produtor e administrador; o suporte não tem limite)
         ConvitesNoAcessoDto? regraDeConvites = null;

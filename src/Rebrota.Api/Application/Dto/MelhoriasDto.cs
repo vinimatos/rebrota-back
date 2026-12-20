@@ -62,4 +62,4 @@ public sealed record FichaDaMelhoriaDto(DateOnly Hoje, bool SoLeitura, bool VeDi
     string? RepresaEmPalavras, IReadOnlyList<LoteNaEscolhaDto> Represas, bool VaiParaManutencao, IReadOnlyList<OpcaoDoFiltroDto> Situacoes,
     IReadOnlyList<string> MedidasPlano, IReadOnlyList<string> MedidasHoje, IReadOnlyList<MaterialDaObraDto> Material, IReadOnlyList<ItemOrcamento> Itens,
     ItemParaOrcamentoDto? ItemParaOrcamento, IReadOnlyList<GastoDaObraDto> Gastos, IReadOnlyList<FotoDaObraDto> Fotos, MapaDaObraDto Mapa, string Voltar,
-    string? LinkGasto);
+    string? LinkGasto, int MaximoFotos);

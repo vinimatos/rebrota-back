@@ -26,7 +26,8 @@ public sealed class LeiteDoLoteQueryHandler(ContextoDaFazenda contexto, ItensDaF
             // O de ontem ajuda: os mesmos animais costumam ser ordenhados
             var ultimo = ultimos.FirstOrDefault(u => !u.Rastro.Excluido)?.Producao;
             return BaseResult<LeiteDoLoteDto>.CreateSuccess(new(lote.Nome, lote.Quantidade, hoje, hoje, null,
-                Numeros.Inteiro(Math.Min(ultimo?.Animais ?? lote.Quantidade, lote.Quantidade)), null, null, contexto.SoLeitura, [], ultimos), lote.Nome);
+                Numeros.Inteiro(Math.Min(ultimo?.Animais ?? lote.Quantidade, lote.Quantidade)), null, null, contexto.SoLeitura, [], ultimos, lote.Categoria,
+                contexto.SoLeitura, contexto.EmNomeDe), lote.Nome);
         }
         if (await leite.ObterAsync(contexto.Id, numero, cancelamento) is not { } atual || atual.Producao.LoteId != lote.Id)
             return BaseResult<LeiteDoLoteDto>.NaoEncontrado("Lançamento não encontrado.");
@@ -34,7 +35,7 @@ public sealed class LeiteDoLoteQueryHandler(ContextoDaFazenda contexto, ItensDaF
         var p = atual.Producao;
         return BaseResult<LeiteDoLoteDto>.CreateSuccess(new(lote.Nome, lote.Quantidade, hoje, p.Data, Numeros.UmaCasa(p.Litros), Numeros.Inteiro(p.Animais),
             atual.Rastro.Versao, atual, contexto.SoLeitura || atual.Rastro.Excluido, HistoricoDeAlteracoes.Montar(historico, false, relogio.Fuso, hoje),
-            ultimos), lote.Nome);
+            ultimos, lote.Categoria, contexto.SoLeitura, contexto.EmNomeDe), lote.Nome);
     }
 }
 
@@ -51,7 +52,7 @@ public sealed class VendaLeiteQueryHandler(ContextoDaFazenda contexto, Repositor
             // O comprador costuma ser o mesmo da última venda
             var vendas = await leite.VendasValendoAsync(contexto.Id, cancelamento);
             return BaseResult<VendaLeiteDto>.CreateSuccess(new(t.NovaVenda, hoje, hoje, null, null, vendas.Count > 0 ? vendas[0].Comprador : null, null, null,
-                contexto.SoLeitura, []), t.NovaVenda);
+                contexto.SoLeitura, [], contexto.Fazenda.Nome, contexto.SoLeitura, contexto.EmNomeDe), t.NovaVenda);
         }
         if (await leite.ObterVendaAsync(contexto.Id, numero, cancelamento) is not { } atual)
             return BaseResult<VendaLeiteDto>.NaoEncontrado("Venda não encontrada.");
@@ -60,7 +61,8 @@ public sealed class VendaLeiteQueryHandler(ContextoDaFazenda contexto, Repositor
         var titulo = soConsulta ? v.NomeNaTela : t.CorrigirVenda;
         var historico = await alteracoes.ListarAsync(contexto.Id, [RegistroAlterado.LeiteVenda], numero, cancelamento: cancelamento);
         return BaseResult<VendaLeiteDto>.CreateSuccess(new(titulo, hoje, v.Data, Numeros.UmaCasa(v.Litros), v.Valor.ToString("#,##0.##", Numeros.PtBr),
-            v.Comprador, atual.Rastro.Versao, atual, soConsulta, HistoricoDeAlteracoes.Montar(historico, false, relogio.Fuso, hoje)), titulo);
+            v.Comprador, atual.Rastro.Versao, atual, soConsulta, HistoricoDeAlteracoes.Montar(historico, false, relogio.Fuso, hoje), contexto.Fazenda.Nome,
+            contexto.SoLeitura, contexto.EmNomeDe), titulo);
     }
 }
 
@@ -82,6 +84,6 @@ public sealed class VendasLeiteQueryHandler(ContextoDaFazenda contexto, Reposito
             [.. lotes.Select(l => new LoteDoLeiteDto(l, ServicoLeite.Resumir(producoes.Where(p => p.LoteId == l.Id), hoje)))],
             ServicoLeite.LitrosDiaDaFazenda(lotes.Select(l => new LoteComLeite(l.Id, l.Nome, [.. producoes.Where(p => p.LoteId == l.Id)])), hoje),
             ServicoLeite.PrecoDoLitro(valendo, hoje), ServicoLeite.Meses(producoes, valendo, hoje), vendas,
-            HistoricoDeAlteracoes.Montar(lista, true, relogio.Fuso, hoje), hoje));
+            HistoricoDeAlteracoes.Montar(lista, true, relogio.Fuso, hoje), hoje, contexto.Fazenda.Nome, contexto.SoLeitura, contexto.EmNomeDe));
     }
 }

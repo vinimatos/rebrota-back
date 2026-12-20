@@ -4,6 +4,8 @@ namespace Rebrota.Api.Application.Dto;
 /// Quem entrou. <see cref="Papeis"/>: Produtor, Admin, Tecnico, Credito e Suporte (o front decide o menu por eles).
 /// <see cref="PerguntarCria"/>: produtor com conta de antes da pergunta "O que você cria?", que ainda não respondeu; o
 /// front pergunta logo depois de entrar (<c>GET/POST conta/criacao</c>), e "Responder depois" pergunta no próximo login.
+/// <see cref="TermoPendente"/>: a versão do termo de uso que a pessoa ainda não aceitou (nula sem termo em vigor ou já
+/// aceito); até aceitar, as outras rotas respondem 403 e o front leva para <c>conta/termo</c>.
 /// </summary>
 public sealed record UsuarioDto(
     Guid Id,
@@ -12,7 +14,8 @@ public sealed record UsuarioDto(
     IReadOnlyList<string> Papeis,
     bool TrocarSenha,
     bool Notificacoes,
-    bool PerguntarCria);
+    bool PerguntarCria,
+    string? TermoPendente);
 
 /// <summary>
 /// Resposta do login e da renovação. O <see cref="TokenAcesso"/> vai no cabeçalho <c>Authorization: Bearer</c>; o
