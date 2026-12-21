@@ -140,9 +140,9 @@ public sealed partial class ConsultaCarEnvioTestes(BancoDeTeste banco) : IClassF
     // ------------------------------------------------------------------ envio no banco
 
     private static async Task<Guid> UsuarioAsync(NpgsqlConnection c, string perfil, string? login = null, bool suporte = false) =>
-        await c.ExecuteScalarAsync<Guid>("""
+        await LiberacaoDoSuporte.ComAsync(c, suporte, t => c.ExecuteScalarAsync<Guid>("""
             INSERT INTO usuario (nome, login, senha_hash, perfil, suporte) VALUES ('Pessoa ' || @perfil, @login, 'x', @perfil, @suporte) RETURNING id
-            """, new { login = login ?? Guid.NewGuid().ToString("N"), perfil, suporte });
+            """, new { login = login ?? Guid.NewGuid().ToString("N"), perfil, suporte }, t));
 
     private static async Task<Guid> FazendaAsync(NpgsqlConnection c, Guid dono, string nome, string? geojson = null) =>
         await c.ExecuteScalarAsync<Guid>("""

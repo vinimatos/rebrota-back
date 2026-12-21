@@ -27,7 +27,7 @@ public sealed class EquipeCommandHandlers(ContextoDaFazenda contexto, Repositori
         var existente = login is null ? null : await usuarios.ObterPorLoginAsync(login, cancelamento);
         var erros = new Erros()
             .Se(login is null, "login", "Informe o celular com DDD ou um e-mail.")
-            .Se(request.Papel is null, "papel", "Escolha o papel.")
+            .Se(request.Papel is not { } papel || !Enum.IsDefined(papel), "papel", "Escolha o papel.")
             .Se(existente is null && (string.IsNullOrWhiteSpace(request.Nome) || request.Nome.Trim().Length < 2), "nome", "Informe o nome.")
             .Se(existente is { } e && (e.Perfil == Perfil.Admin || e.Suporte || e.Id == contexto.Fazenda.UsuarioId), "login", "Esse acesso já vê a fazenda.");
         if (erros.Algum) return erros.Falha<MembroNovoDto>();

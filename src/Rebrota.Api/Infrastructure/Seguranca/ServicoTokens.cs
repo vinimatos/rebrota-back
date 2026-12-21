@@ -64,14 +64,15 @@ public sealed class ServicoTokens(IOptions<ConfiguracaoTokens> opcoes, TimeProvi
     public static byte[] Hash(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));
 
     /// <summary>
-    /// Os papéis, como no protótipo: um por perfil; técnico e agente de crédito recebe os dois. O suporte ("super root")
-    /// é administrador e suporte, e só isso.
+    /// Os papéis do token, pelo nome (<see cref="PapelNoSistema"/>): um por perfil; técnico e agente de crédito recebe
+    /// os dois. O suporte ("super root") é administrador e suporte, e só isso. <see cref="PapelNoSistema.Nenhum"/>
+    /// nunca sai.
     /// </summary>
     public static IReadOnlyList<string> Papeis(Usuario usuario)
     {
         ArgumentNullException.ThrowIfNull(usuario);
-        return usuario.Suporte
-            ? [nameof(Perfil.Admin), Reivindicacoes.PapelSuporte]
-            : [.. usuario.Perfil.Papeis().Select(p => p.ToString())];
+        return [.. usuario.Perfil.PapeisDoLogin(usuario.Suporte)
+            .Where(p => p != PapelNoSistema.Nenhum && Enum.IsDefined(p))
+            .Select(p => p.ToString())];
     }
 }

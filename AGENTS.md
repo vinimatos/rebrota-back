@@ -58,6 +58,8 @@
 - **Item da fazenda na rota ou no corpo** (área, represa, lote): `ItensDaFazenda` (nulo → 404). Rótulos dos enums para
   o front em `GET api/v1/textos/rotulos`; as frases em `GET api/v1/textos`.
 - **Sem tupla nem delegate na resposta** (o teste de arquitetura percorre os DTOs): use um record.
+- **Enum no pedido só pelo nome** (`EnumSoPeloNome` no corpo, `EnumSoPeloNomeNaRota` na rota e na query): número e
+  vírgula dão 400. Mesmo assim, o handler confere `Enum.IsDefined` e nunca dá o perfil de mais poder por falta de valor.
 - **Enums no JSON** como o banco grava: minúsculas com sublinhado (`.Banco()`: `nao_bate`, `sem_dados`). Selo vai
   com código e texto (`SeloDto`): cor nunca é o único sinal.
 - **Banco:** SQL explícito com parâmetros. Geometria em EPSG:4674; GeoJSON sai do PostGIS (`ST_AsGeoJSON`); área
@@ -82,6 +84,8 @@
   As telas do pasto (`AreasController`): só quem é da fazenda, o dono e a equipe (`SoQuemEDaFazenda`); o administrador
   e o suporte que não são da fazenda recebem 404 (decisão do responsável).
   `/admin` com a política `admin`; painel de suporte com a política `suporte`.
+  Papéis do token em `PapelNoSistema` (0 = `Nenhum`, nunca emitido); confira com `nameof(PapelNoSistema.X)`, nunca com
+  texto solto. `usuario.suporte` só muda pelo console do banco (migração 0118): nenhum pedido ou comando leva o campo.
 - **Perfis profissionais** `tecnico`, `credito` e `tecnico_credito` (este recebe os papéis `Tecnico` e `Credito`;
   confira o papel, nunca o perfil): só as rotas da consulta por CAR (404 para os outros; o admin também entra). Cada um
   vê só as próprias consultas, que o banco não deixa alterar nem apagar. As regras da consulta por CAR, das fontes

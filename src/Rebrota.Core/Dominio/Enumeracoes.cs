@@ -11,10 +11,27 @@ public enum TipoArea { Pasto, Caatinga, Piquete, Represa }
 /// <summary>
 /// Perfil do acesso. Técnico de campo e agente de crédito atendem muitas fazendas e não são donos de nenhuma: usam a
 /// consulta por CAR (/consulta). <see cref="TecnicoCredito"/> é quem faz as duas coisas (acompanha a fazenda e analisa o
-/// financiamento): no login recebe os dois papéis (<see cref="Rotulos.Papeis"/>). Gravado em minúsculas
+/// financiamento): no login recebe os dois papéis (<see cref="Rotulos.PapeisDoLogin"/>). Gravado em minúsculas
 /// (<c>tecnico_credito</c>).
 /// </summary>
 public enum Perfil { Produtor, Admin, Tecnico, Credito, TecnicoCredito }
+
+/// <summary>
+/// Papel do login: o que o token leva (pelo nome, "Admin") e o que as rotas conferem. Os números são fixos e não mudam
+/// de lugar. O 0 é <see cref="Nenhum"/> de propósito: é o valor padrão de qualquer enum em .NET, então um papel que
+/// ficou sem valor cai em "sem acesso", nunca no de mais poder. <see cref="Nenhum"/> nunca vai para o token.
+/// <see cref="Suporte"/> (o "super root") não é um perfil que se escolhe: vem só de <c>usuario.suporte</c>, que nenhuma
+/// rota da API altera (só o banco, com o procedimento da migração 0118).
+/// </summary>
+public enum PapelNoSistema
+{
+    Nenhum = 0,
+    Produtor = 1,
+    Admin = 2,
+    Tecnico = 3,
+    Credito = 4,
+    Suporte = 5,
+}
 
 public enum Indice { Ndvi, Ndti }
 
@@ -107,17 +124,27 @@ public static class Rotulos
     };
 
     /// <summary>
-    /// Os papéis do login (o que as telas conferem): cada perfil é o seu papel, e o técnico de campo e agente de crédito
-    /// recebe os dois, <see cref="Perfil.Tecnico"/> e <see cref="Perfil.Credito"/>.
+    /// Os papéis do login. O suporte é administrador e suporte, e só isso. Perfil desconhecido não recebe papel nenhum
+    /// (fecha, não abre).
     /// </summary>
-    public static IReadOnlyList<Perfil> Papeis(this Perfil perfil) =>
-        perfil == Perfil.TecnicoCredito ? [Perfil.Tecnico, Perfil.Credito] : [perfil];
+    public static IReadOnlyList<PapelNoSistema> PapeisDoLogin(this Perfil perfil, bool suporte) =>
+        suporte
+            ? [PapelNoSistema.Admin, PapelNoSistema.Suporte]
+            : perfil switch
+            {
+                Perfil.Produtor => [PapelNoSistema.Produtor],
+                Perfil.Admin => [PapelNoSistema.Admin],
+                Perfil.Tecnico => [PapelNoSistema.Tecnico],
+                Perfil.Credito => [PapelNoSistema.Credito],
+                Perfil.TecnicoCredito => [PapelNoSistema.Tecnico, PapelNoSistema.Credito],
+                _ => [],
+            };
 
     /// <summary>Usa a consulta por CAR como profissional (não é produtor nem administrador).</summary>
     public static bool Profissional(this Perfil perfil) => perfil is Perfil.Tecnico or Perfil.Credito or Perfil.TecnicoCredito;
 
     /// <summary>Pode pedir para ver os dados da fazenda (agente de crédito, sozinho ou junto com técnico).</summary>
-    public static bool AgenteDeCredito(this Perfil perfil) => perfil.Papeis().Contains(Perfil.Credito);
+    public static bool AgenteDeCredito(this Perfil perfil) => perfil.PapeisDoLogin(suporte: false).Contains(PapelNoSistema.Credito);
 
     public static string Nome(this StatusProcessamento status) => status switch
     {

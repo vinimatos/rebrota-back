@@ -74,9 +74,9 @@ public static class AutenticacaoConfig
 
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-            .AddPolicy(PoliticaAdmin, p => p.RequireRole(nameof(Perfil.Admin)))
-            .AddPolicy(PoliticaSuporte, p => p.RequireRole(Reivindicacoes.PapelSuporte))
-            .AddPolicy(PoliticaConsulta, p => p.RequireRole(nameof(Perfil.Tecnico), nameof(Perfil.Credito), nameof(Perfil.Admin)));
+            .AddPolicy(PoliticaAdmin, p => p.RequireRole(nameof(PapelNoSistema.Admin)))
+            .AddPolicy(PoliticaSuporte, p => p.RequireRole(nameof(PapelNoSistema.Suporte)))
+            .AddPolicy(PoliticaConsulta, p => p.RequireRole(nameof(PapelNoSistema.Tecnico), nameof(PapelNoSistema.Credito), nameof(PapelNoSistema.Admin)));
         return services;
     }
 }

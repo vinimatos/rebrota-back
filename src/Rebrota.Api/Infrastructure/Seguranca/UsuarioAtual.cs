@@ -17,15 +17,15 @@ public sealed class UsuarioAtual(IHttpContextAccessor acessor) : IUsuarioAtual
 
     public string Nome => Principal?.FindFirstValue(JwtRegisteredClaimNames.Name) ?? "";
 
-    public bool Produtor => Papel(nameof(Perfil.Produtor));
+    public bool Produtor => Papel(nameof(PapelNoSistema.Produtor));
 
-    public bool Admin => Papel(nameof(Perfil.Admin));
+    public bool Admin => Papel(nameof(PapelNoSistema.Admin));
 
-    public bool Suporte => Papel(Reivindicacoes.PapelSuporte);
+    public bool Suporte => Papel(nameof(PapelNoSistema.Suporte));
 
-    public bool Profissional => Papel(nameof(Perfil.Tecnico)) || Papel(nameof(Perfil.Credito));
+    public bool Profissional => Papel(nameof(PapelNoSistema.Tecnico)) || Papel(nameof(PapelNoSistema.Credito));
 
-    public bool AgenteDeCredito => Papel(nameof(Perfil.Credito));
+    public bool AgenteDeCredito => Papel(nameof(PapelNoSistema.Credito));
 
     public QuemPede QuemPede => new(Id, Admin, Suporte);
 
