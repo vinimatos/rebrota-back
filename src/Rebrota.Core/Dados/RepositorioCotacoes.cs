@@ -102,6 +102,22 @@ public sealed class RepositorioCotacoes(FabricaConexao fabrica)
     }
 
     /// <summary>
+    /// Para o "Mercado do boi": a média da arroba de cada mês no estado (<c>media_mensal_estado</c>), na categoria, até o
+    /// mês de <paramref name="hoje"/>, do mês mais velho para o mais novo.
+    /// </summary>
+    public async Task<IReadOnlyList<MediaDoMes>> MediasDoEstadoAsync(string uf, CategoriaCotacao categoria, DateOnly hoje,
+        CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        return [.. await conexao.QueryAsync<MediaDoMes>("""
+            SELECT m.ano::int AS ano, m.mes::int AS mes, m.preco, m.fonte
+            FROM media_mensal_estado m
+            WHERE m.uf = @uf AND m.categoria = @categoria AND (m.ano, m.mes) <= (@ano, @mes)
+            ORDER BY m.ano, m.mes
+            """, new { uf = uf.Trim().ToUpperInvariant(), categoria = categoria.Banco(), ano = hoje.Year, mes = hoje.Month })];
+    }
+
+    /// <summary>
     /// A média de cada mês do boi magro por cabeça no estado, com o mesmo peso de referência (o boi de 12 arrobas custa
     /// outro preço que o de 8), de <paramref name="desde"/> a <paramref name="hoje"/>. Só as públicas (a oferta feita a
     /// uma fazenda é de uma vez, não é o preço do mês).

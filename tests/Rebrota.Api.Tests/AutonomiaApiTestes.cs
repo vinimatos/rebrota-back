@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Dapper;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
 
@@ -139,5 +140,35 @@ public sealed class AutonomiaApiTestes(ApiDeTeste api)
         Assert.False((await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("avisos").GetProperty("recebendo").GetBoolean());
 
         Assert.Equal(HttpStatusCode.NotFound, (await (await VaqueiroAsync(c)).GetAsync(rota)).StatusCode);
+    }
+
+    [FatoComApi]
+    public async Task Mercado_AMediaDoEstadoDesde2017_SoNoEstadoQueTem()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var rota = $"/api/v1/fazendas/{c.Fazenda}/mercado";
+
+        // A fazenda é da Bahia: a média de cada mês desde janeiro de 2017 (migração 0119)
+        var estado = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("historicoDoEstado");
+        Assert.Equal("Média da Bahia desde 2017", estado.GetProperty("titulo").GetString());
+        Assert.Equal("Médias mensais do estado: Agrolink", estado.GetProperty("fonte").GetString());
+        Assert.Equal("Nesses anos, a arroba costumou ficar mais alta em novembro e dezembro e mais baixa em junho e julho.",
+            estado.GetProperty("epoca").GetString());
+        var grafico = estado.GetProperty("grafico");
+        Assert.Equal("jan 2017", grafico.GetProperty("rotulos")[0].GetString());
+        Assert.Equal("2017", grafico.GetProperty("eixo")[0].GetString());
+        Assert.Equal("", grafico.GetProperty("eixo")[1].GetString());
+        Assert.Equal(154.24m, grafico.GetProperty("precos")[0].GetDecimal());
+        var anos = estado.GetProperty("anos").EnumerateArray().ToList();
+        // O mais novo primeiro; o mais velho é 2017, com a média do ano da fonte
+        Assert.Equal(("2017", "R$ 142"), (anos[^1].GetProperty("anoTexto").GetString(), anos[^1].GetProperty("preco").GetString()));
+        Assert.True(anos[0].GetProperty("ano").GetProperty("ano").GetInt32() > anos[1].GetProperty("ano").GetProperty("ano").GetInt32());
+
+        // Fazenda de um estado sem a média dos meses: o bloco não vem
+        await using (var conexao = await api.Fabrica.AbrirAsync())
+            await conexao.ExecuteAsync("UPDATE fazenda SET uf = 'PE' WHERE id = @id", new { id = c.Fazenda });
+        var semEstado = (await CorpoAsync(await cliente.GetAsync(rota))).GetProperty("data").GetProperty("historicoDoEstado");
+        Assert.Equal(JsonValueKind.Null, semEstado.ValueKind);
     }
 }

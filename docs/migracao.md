@@ -395,6 +395,20 @@ Endurecimento contra pedidos forjados (o mesmo contrato do OpenAPI, o front não
   `nova`; a acompanhada que não estava no print, desmarcada com o último preço. Dois prints que se cruzam não repetem.
 - A variação aparece para conferir com o print, mas não é guardada (a tabela não tem a coluna).
 
+## Média do estado em vários anos (21/12/2026)
+
+"Mercado do boi" ganha o bloco recolhido "Média da Bahia desde 2017" (campo `historicoDoEstado` de
+`GET api/v1/fazendas/{fazendaId}/mercado`, nulo com menos de 24 meses no estado da fazenda):
+
+- Migração 0119: `media_mensal_estado` (estado, categoria, ano, mês, preço e fonte), com a Bahia de janeiro de 2017
+  a dezembro de 2026 (médias mensais estaduais da Agrolink). Os meses novos chegam pelo job local, direto no banco.
+- A regra (`ServicoMediaDoEstado`, no Core): só meses até hoje; o gráfico com todos os meses do primeiro ao último (o
+  que falta vem sem preço); a média de cada ano pelos meses ("2027 (até março)" no ano que não fechou); e os dois meses
+  em que a arroba costumou ficar mais alta e os dois mais baixos, comparando cada mês com a média do próprio ano, só
+  com 3 anos completos ou mais e diferença de 3% ou mais (abaixo disso não diz nada). Sem previsão.
+- O contrato do job local com o banco (o preço do dia por praça em `cotacao_arroba` e a média do mês em
+  `media_mensal_estado`) está em `docs/cotacoes-pelo-job.md`.
+
 ## Virada (quando o front estiver no ar)
 
 **Pronto neste repositório** (o protótipo não foi alterado):

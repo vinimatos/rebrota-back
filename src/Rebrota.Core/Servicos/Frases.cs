@@ -4260,6 +4260,19 @@ public sealed class FrasesMercado
     public string ComoFuncionaBolsa { get; init; } = "";
     public FrasesAvisosMercado Avisos { get; init; } = new();
     public FrasesResumoMercado Resumo { get; init; } = new();
+    public FrasesEstadoMercado Estado { get; init; } = new();
+}
+
+/// <summary>Como a arroba andou em vários anos, pela média mensal do estado (<see cref="ServicoMediaDoEstado"/>).</summary>
+public sealed class FrasesEstadoMercado
+{
+    public string Titulo { get; init; } = "";
+    public string GraficoRotulo { get; init; } = "";
+    public string Epoca { get; init; } = "";
+    public string ColunaAno { get; init; } = "";
+    public string ColunaMedia { get; init; } = "";
+    public string AteMes { get; init; } = "";
+    public string Fonte { get; init; } = "";
 }
 
 /// <summary>O resumo do mercado (<see cref="ServicoResumoDoMercado"/>): o que importa hoje, escrito pelas regras.</summary>

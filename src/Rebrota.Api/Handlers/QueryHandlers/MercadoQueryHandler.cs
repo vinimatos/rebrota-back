@@ -81,6 +81,9 @@ public sealed class MercadoQueryHandler(ContextoDaFazenda contexto, MercadoDaFaz
             grafico is null ? [] : [.. meses.Reverse().Select(m => new MesDoPrecoDto(m, ServicoMercado.Mes(m, hoje),
                 m.Media is { } media ? Numeros.ReaisRedondo(media) : t.SemCotacaoNoMes))]);
 
+        var historicoDoEstado = HistoricoDoEstado(await cotacoes.MediasDoEstadoAsync(fazenda.Uf, CategoriaCotacao.BoiGordo, hoje, cancelamento),
+            fazenda.Uf, hoje, t.Estado);
+
         TrocaDoMercadoDto? trocaDto = null;
         if (troca is not null)
         {
@@ -90,9 +93,32 @@ public sealed class MercadoQueryHandler(ContextoDaFazenda contexto, MercadoDaFaz
 
         return BaseResult<MercadoDto>.CreateSuccess(new(hoje, lido.Preco(hoje, t, "#bolsa"), resumo, lotes,
             lotes is { SemCompra.Count: > 0 } ? Frases.Preencher(t.SemCompra, ("lotes", string.Join(", ", lotes.SemCompra.Select(c => c.Lote.Nome)))) : null,
-            dosLotesDto, avisosDto, bolsa, historico, trocaDto,
+            dosLotesDto, avisosDto, bolsa, historico, historicoDoEstado, trocaDto,
             [.. lido.OutrasPracas.Select(p => new OutraPracaDto(p, ServicoMercado.Onde(p, hoje, t), Numeros.ReaisRedondo(p.Preco), ServicoMercado.Velho(p, t)))],
             ServicoCotacao.Atribuicao(lido.OutrasPracas, fazenda.Uf, frases.Pracas), contexto.SoLeitura, contexto.EmNomeDe));
+    }
+
+    /// <summary>
+    /// Vários anos pela média de cada mês no estado (<see cref="ServicoMediaDoEstado"/>). O gráfico leva, por mês, o rótulo
+    /// da dica ("nov 2024"), o ano só em janeiro (o eixo mostra os anos) e o preço (nulo no mês que falta). Nulo com menos
+    /// de <see cref="ServicoMediaDoEstado.MinimoMeses"/> meses.
+    /// </summary>
+    private static HistoricoDoEstadoDto? HistoricoDoEstado(IEnumerable<MediaDoMes> lidas, string uf, DateOnly hoje, FrasesEstadoMercado t)
+    {
+        var meses = ServicoMediaDoEstado.AteHoje(lidas, hoje);
+        if (meses.Count < ServicoMediaDoEstado.MinimoMeses) return null;
+        var serie = ServicoMediaDoEstado.Serie(meses);
+        var grafico = JsonSerializer.SerializeToNode(new
+        {
+            rotulos = serie.Select(m => $"{Datas.MesesCurtos[m.Mes - 1]} {m.Ano}"),
+            eixo = serie.Select(m => m.Mes == 1 ? m.Ano.ToString(Numeros.PtBr) : ""),
+            precos = serie.Select(m => m.Preco),
+        }, Json)!.AsObject();
+        var epoca = ServicoMediaDoEstado.Epoca(meses);
+        return new(ServicoMediaDoEstado.Titulo(uf, meses[0].Ano, t), grafico, ServicoMediaDoEstado.GraficoRotulo(uf, meses[0].Ano, meses[^1].Ano, t),
+            epoca is null ? null : ServicoMediaDoEstado.Epoca(epoca, t),
+            [.. ServicoMediaDoEstado.Anos(meses).Reverse().Select(a => new AnoDoEstadoDto(a, ServicoMediaDoEstado.Ano(a, t), Numeros.ReaisRedondo(a.Media)))],
+            ServicoMediaDoEstado.Fonte(meses, t));
     }
 
     /// <summary>A média de cada mês (nula no mês sem cotação) e o nome curto do mês; nulo com menos de dois meses com preço.</summary>
