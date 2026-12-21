@@ -68,4 +68,13 @@ public static partial class Logs
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível mandar os avisos ao celular; tenta de novo na próxima rodada.")]
     public static partial void PushDaRodadaFalhou(this ILogger logger, Exception erro);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "O Tesseract ({Programa}) não está instalado: o \"Ler de prints\" fica desligado.")]
+    public static partial void TesseractFaltando(this ILogger logger, string programa);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "O Tesseract não leu o print (código {Codigo}): {Erro}")]
+    public static partial void TesseractFalhou(this ILogger logger, int codigo, string erro);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "O Tesseract passou de {Segundos} s num print e foi encerrado.")]
+    public static partial void TesseractDemorou(this ILogger logger, int segundos);
 }

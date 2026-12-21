@@ -6,6 +6,7 @@ using Rebrota.Api.Application.Dto;
 using Rebrota.Api.Application.Queries;
 using Rebrota.Api.Configurations;
 using Rebrota.Api.Controllers.v1.Requests;
+using Rebrota.Api.Infrastructure.Prints;
 using Rebrota.Api.Shared;
 using Rebrota.Core.Dominio;
 
@@ -21,6 +22,7 @@ public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(
 {
     /// <summary>O mesmo do protótipo para os arquivos da área técnica (o KML e os CSV do script): 10 MB.</summary>
     private const long LimiteDosArquivos = 10 * 1024 * 1024;
+    private const long LimiteDosPrints = (ImagemDoPrint.MaximoDeArquivos + 1L) * ImagemDoPrint.MaximoDeBytes;
 
     /// <summary>As fazendas, os donos para o cadastro, as divisões esperando a conferência e as tentativas de cerca dos últimos 30 dias.</summary>
     [HttpGet("fazendas")]
@@ -283,6 +285,29 @@ public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(
     [HttpGet("cotacoes/dia")]
     public Task<ActionResult<BaseResult<CotacoesDoDiaDto>>> CotacoesDoDia([FromQuery] CategoriaCotacao? categoria, CancellationToken cancelamento) =>
         Responder(new CotacoesDoDiaQuery(categoria), cancelamento);
+
+    /// <summary>
+    /// "Ler de prints": até 5 prints (PNG ou JPG, 5 MB cada, campo <c>arquivos</c>) de uma tabela de cotação, como a do
+    /// Agrolink. Devolve o "Lançar o dia" preenchido (praça, preço, variação, dia), com o que precisa de conferência
+    /// desmarcado e o motivo. Não grava: quem lança é a pessoa, pelo <c>POST cotacoes/dia</c>.
+    /// </summary>
+    [HttpPost("cotacoes/dia/prints")]
+    [RequestSizeLimit(LimiteDosPrints)]
+    [RequestFormLimits(MultipartBodyLengthLimit = LimiteDosPrints)]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<BaseResult<CotacoesDoDiaDto>>> LerPrintsDoDia([FromQuery] CategoriaCotacao? categoria, List<IFormFile> arquivos,
+        CancellationToken cancelamento)
+    {
+        List<ArquivoEnviado> enviados = [];
+        // Arquivo a mais nem é copiado (o pedido inteiro já tem teto): o handler responde com o motivo
+        foreach (var arquivo in arquivos.Take(ImagemDoPrint.MaximoDeArquivos + 1))
+        {
+            using var memoria = new MemoryStream();
+            await arquivo.CopyToAsync(memoria, cancelamento);
+            enviados.Add(new ArquivoEnviado(arquivo.FileName, memoria.ToArray()));
+        }
+        return await Responder(new LerPrintsDoDiaCommand(categoria, enviados), cancelamento);
+    }
 
     /// <summary>Gravar o dia: as praças marcadas, mesmo dia e mesma fonte, por arroba. Reenvio: <c>jaRegistrado</c>.</summary>
     [HttpPost("cotacoes/dia")]

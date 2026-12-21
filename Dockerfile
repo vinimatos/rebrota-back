@@ -21,8 +21,9 @@ RUN dotnet publish src/Rebrota.Api/Rebrota.Api.csproj -c Release -o /app --no-re
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS execucao
 WORKDIR /app
 # libgssapi-krb5-2: biblioteca que o Npgsql procura ao conectar
+# tesseract-ocr e o português: lê os prints de cotação no "Lançar o dia" (chamado como programa, sem pacote NuGet)
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
+    && apt-get install -y --no-install-recommends libgssapi-krb5-2 tesseract-ocr tesseract-ocr-por \
     && rm -rf /var/lib/apt/lists/*
 # GC de estação de trabalho: no plano de 512 MB o GC de servidor reserva memória demais
 ENV ASPNETCORE_ENVIRONMENT=Production \

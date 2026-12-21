@@ -102,6 +102,12 @@ public sealed record ExcluirCotacaoCommand(long Id) : IRequest<BaseResult<AvisoD
 /// <summary>"Buscar agora" numa fonte automática (<c>seagri</c>, <c>bolsa</c> ou <c>agrodoc</c>).</summary>
 public sealed record BuscarCotacoesAgoraCommand(string Fonte) : IRequest<BaseResult<AvisoDto>>;
 
+/// <summary>
+/// "Ler de prints" do "Lançar o dia": lê os prints de uma tabela de cotação e devolve o formulário preenchido para
+/// conferir. Não grava nada.
+/// </summary>
+public sealed record LerPrintsDoDiaCommand(CategoriaCotacao? Categoria, IReadOnlyList<ArquivoEnviado> Arquivos) : IRequest<BaseResult<CotacoesDoDiaDto>>;
+
 /// <summary>Uma praça do "Lançar o dia", como digitada.</summary>
 public sealed record LinhaDoDiaDigitada(string? Praca, string? Uf, string? Preco, bool Lancar);
 
