@@ -4672,6 +4672,16 @@
     "bolsaLote": "Para {mes}, a bolsa paga {preco} a arroba",
     "bolsaLoteRegiao": "Para {mes}, a bolsa paga {preco} a arroba (perto de {regiao} na sua região)",
     "comoFuncionaBolsa": "O boi na bolsa é o preço de fechamento de cada mês de entrega, lido toda manhã no boletim público da bolsa. É o que o mercado paga hoje por aquele mês, não uma previsão. A comparação com a sua região usa os dias em que as duas tiveram preço.",
+    "estado": {
+      "_comentario": "Como a arroba andou em vários anos, pela média de cada mês no estado (bloco recolhido do Mercado do boi, ServicoMediaDoEstado). Diz o que costumou acontecer, sem previsão. Marcas: {media} (\"Média da Bahia\"), {ano}, {de}, {ate}, {altos}, {baixos}, {mes}, {fonte}.",
+      "titulo": "{media} desde {ano}",
+      "graficoRotulo": "Gráfico da arroba do boi gordo, {media} de cada mês, de {de} a {ate}",
+      "epoca": "Nesses anos, a arroba costumou ficar mais alta em {altos} e mais baixa em {baixos}.",
+      "colunaAno": "Ano",
+      "colunaMedia": "Média da arroba",
+      "ateMes": "{ano} (até {mes})",
+      "fonte": "Médias mensais do estado: {fonte}"
+    },
     "resumo": {
       "_comentario": "O resumo do mercado no alto da tela e no Início: escrito pelas regras (ServicoResumoDoMercado), sem previsão e sem dizer para vender ou segurar. Cada número com a data. Marcas: {preco}, {praca}, {data}, {dias}, {valor}, {lote}, {lotes}, {n}, {mes}, {regiao}, {empate}, {menor}, {maior}.",
       "titulo": "Em resumo",

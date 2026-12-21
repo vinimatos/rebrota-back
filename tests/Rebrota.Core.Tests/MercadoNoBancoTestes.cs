@@ -51,4 +51,26 @@ public sealed class MercadoNoBancoTestes(BancoDeTeste banco) : IClassFixture<Ban
         Assert.Equal([new PrecoDoDia(new(2026, 11, 5), 300m), new PrecoDoDia(new(2026, 12, 5), 312m), new PrecoDoDia(new(2026, 12, 6), 315m)], historico);
         Assert.Equal(RumoDoPreco.Subiu, ServicoMercado.Tendencia(historico, Hoje)!.Rumo);
     }
+
+    [FatoComBanco]
+    public async Task MediasDoEstado_ABahiaDesde2017_ComAsMediasDoAnoDaFonte()
+    {
+        var repositorio = new RepositorioCotacoes(banco.Fabrica);
+        var meses = await repositorio.MediasDoEstadoAsync("ba", CategoriaCotacao.BoiGordo, new DateOnly(2026, 12, 21));
+        Assert.Equal(120, meses.Count);
+        Assert.Equal(new MediaDoMes(2017, 1, 154.24m, "Agrolink"), meses[0]);
+        Assert.Equal(new MediaDoMes(2026, 12, 392.15m, "Agrolink"), meses[^1]);
+
+        // As médias do ano batem com as que a fonte publica (Agrolink, médias mensais estaduais da Bahia)
+        Assert.Equal([142.09m, 144.70m, 157.54m, 218.12m, 286.69m, 283.16m, 228.46m, 233.23m, 284.25m, 333.38m],
+            ServicoMediaDoEstado.Anos(meses).Select(a => a.Media));
+        var epoca = ServicoMediaDoEstado.Epoca(meses);
+        Assert.Equal([11, 12], epoca!.Altos);
+        Assert.Equal([6, 7], epoca.Baixos);
+
+        // O mês que ainda não chegou fica de fora; outro estado e outra categoria não têm
+        Assert.Equal(119, (await repositorio.MediasDoEstadoAsync("BA", CategoriaCotacao.BoiGordo, new DateOnly(2026, 11, 30))).Count);
+        Assert.Empty(await repositorio.MediasDoEstadoAsync("PE", CategoriaCotacao.BoiGordo, Hoje));
+        Assert.Empty(await repositorio.MediasDoEstadoAsync("BA", CategoriaCotacao.VacaGorda, Hoje));
+    }
 }
