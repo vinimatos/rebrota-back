@@ -86,6 +86,7 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
             s.AddSingleton<IClienteSicar>(Sicar);
             s.AddSingleton<IEnvioDeEmail>(Email);
             s.AddSingleton<IEnvioDePush>(Push);
+            s.AddSingleton<Rebrota.Api.Infrastructure.Prints.ILeitorDeImagem, LeitorDeTeste>();
         });
     }
 

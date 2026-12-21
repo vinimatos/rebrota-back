@@ -378,6 +378,23 @@ Endurecimento contra pedidos forjados (o mesmo contrato do OpenAPI, o front não
   perfil, token de produtor, técnico e administrador nas rotas de outro perfil (403), token com a assinatura trocada
   (401) e o gatilho do banco.
 
+## Cotações lidas de prints (21/12/2026)
+
+"Ler de prints" no "Lançar o dia" da área técnica (`POST api/v1/admin/cotacoes/dia/prints`, multipart `arquivos`):
+
+- Até 5 prints de uma tabela de cotação (a do Agrolink: praça, preço, variação, atualização). O Tesseract instalado
+  na imagem (Dockerfile: `tesseract-ocr` e `tesseract-ocr-por`) lê o texto, chamado como programa: sem pacote NuGet,
+  sem serviço de fora, a imagem não fica guardada. Um print de cada vez, uma linha de execução, 30 s no máximo
+  (`Cotacoes__Tesseract`, `Cotacoes__SegundosParaLerPrint`). Sem o programa: 409 e a tela pede para lançar à mão.
+- Só PNG ou JPG pelo conteúdo, 5 MB cada, e o tamanho em pixels conferido no cabeçalho antes de ler (imagem
+  pequena em bytes que diz ter 50 mil pixels de lado é recusada).
+- A regra (`LeituraDePrintDeCotacao`, no Core) tira a sobra do ícone, corrige a vírgula da variação que o leitor perde
+  ("24%" é 2,4%: o Agrolink sempre mostra uma casa) e monta o formulário. Não grava: quem lança é a pessoa, pelo
+  `POST cotacoes/dia` de sempre. Vem desmarcada, com o motivo: a praça repetida com preços diferentes, a de outro dia
+  (ou depois de hoje), a já lançada, a com o preço mais de 15% longe do último. Praça nova vem desmarcada e marcada como
+  `nova`; a acompanhada que não estava no print, desmarcada com o último preço. Dois prints que se cruzam não repetem.
+- A variação aparece para conferir com o print, mas não é guardada (a tabela não tem a coluna).
+
 ## Virada (quando o front estiver no ar)
 
 **Pronto neste repositório** (o protótipo não foi alterado):

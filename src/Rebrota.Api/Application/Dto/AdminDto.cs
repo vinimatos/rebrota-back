@@ -249,10 +249,16 @@ public sealed record CotacoesDaAdminDto(DateOnly Hoje, int ValidadeDias, IReadOn
 
 /// <summary>
 /// Uma praça no "Lançar o dia": o preço já preenchido com o último, se vai ser lançada e o último preço para conferir, com
-/// o dia e a fonte dele.
+/// o dia e a fonte dele. Vinda dos prints ("Ler de prints"): a variação como o print mostra ("▼ 2,4%"), o motivo de vir
+/// desmarcada para conferir (<c>confira</c>), se estava no print (<c>doPrint</c>; falso: acompanhada, fora do print) e
+/// se é praça que o sistema ainda não tem (<c>nova</c>: vem desmarcada, sem nada errado).
 /// </summary>
-public sealed record LinhaDoDiaDto(string? Praca, string Uf, string? Preco, bool Lancar, string? UltimoPreco, DateOnly? UltimaData, string? UltimaFonte);
+public sealed record LinhaDoDiaDto(string? Praca, string Uf, string? Preco, bool Lancar, string? UltimoPreco, DateOnly? UltimaData, string? UltimaFonte,
+    string? Variacao = null, string? Confira = null, bool DoPrint = false, bool Nova = false);
+
+/// <summary>O que a leitura dos prints achou: o resumo ("Li 16 praças em 2 prints...") e, se houve, as linhas que não deu para ler.</summary>
+public sealed record LeituraDosPrintsDto(string Resumo, string? Aviso);
 
 /// <summary>"Lançar o dia": as praças da categoria (preço por arroba) e a linha da "Outra praça" no fim, com a fonte de costume.</summary>
 public sealed record CotacoesDoDiaDto(CategoriaCotacao Categoria, string CategoriaNome, DateOnly Data, string? Fonte, string? Endereco, Guid Envio,
-    IReadOnlyList<LinhaDoDiaDto> Linhas, IReadOnlyList<OpcaoNaAdminDto> Categorias, DateOnly Hoje);
+    IReadOnlyList<LinhaDoDiaDto> Linhas, IReadOnlyList<OpcaoNaAdminDto> Categorias, DateOnly Hoje, LeituraDosPrintsDto? Leitura = null);

@@ -428,5 +428,5 @@ public sealed class CotacoesDaAdminQueryHandler(RepositorioCotacoes cotacoes, Re
         c.Unidade.Nome() + (c.PesoReferenciaKg is { } kg ? $" de {Numeros.Kg(kg)}" : ""), c.Praca, c.Uf, c.Data, c.Origem.Nome(), c.Fonte, c.Url, c.Usuario,
         c.Valendo, c.Valendo && c.Origem != OrigemCotacao.Automatica);
 
-    private static OpcaoNaAdminDto[] Categorias() => [.. Enum.GetValues<CategoriaCotacao>().Select(c => new OpcaoNaAdminDto(c.ToString(), c.Nome()))];
+    internal static OpcaoNaAdminDto[] Categorias() => [.. Enum.GetValues<CategoriaCotacao>().Select(c => new OpcaoNaAdminDto(c.ToString(), c.Nome()))];
 }

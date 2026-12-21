@@ -40,6 +40,11 @@ public sealed class ConfiguracaoCotacoes
     /// </summary>
     public string UfsAgroDoc { get; init; } = "MG,GO,TO,SP,MS,MT,PA,RO,PR";
 
+    /// <summary>O programa que lê o texto dos prints de cotação ("Ler de prints" do "Lançar o dia"): o Tesseract.</summary>
+    public string Tesseract { get; init; } = "tesseract";
+    /// <summary>Tempo máximo para ler um print (a tabela do Agrolink leva menos de 1 s).</summary>
+    public int SegundosParaLerPrint { get; init; } = 30;
+
     /// <summary>Os estados de <see cref="UfsAgroDoc"/>, em maiúsculas, sem repetir.</summary>
     public IReadOnlyList<string> EstadosAgroDoc =>
         [.. UfsAgroDoc.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(u => u.ToUpperInvariant()).Distinct()];
