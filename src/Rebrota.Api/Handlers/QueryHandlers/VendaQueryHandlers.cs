@@ -22,7 +22,7 @@ public sealed class VendaQueryHandler(ContextoDaFazenda contexto, ItensDaFazenda
         if (await itens.LoteAsync(request.LoteId, cancelamento) is not { } lote) return BaseResult<VendaDto>.NaoEncontrado("Lote não encontrado.");
         var hoje = relogio.Hoje;
         var resumo = await gado.ResumoAsync(lote.Id, cancelamento);
-        var precos = await pracas.CarregarAsync(contexto.Fazenda, ServicoCotacao.CategoriaParaVenda(lote.Categoria), cancelamento);
+        var precos = await pracas.ParaVendaAsync(contexto.Fazenda, lote.Categoria, cancelamento);
         static decimal? Ler(string? t) => decimal.TryParse(t, NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : null;
         var animais = Ler(request.Animais) is { } a && a >= 1 && a <= lote.Quantidade ? (int)a : lote.Quantidade;
         var arroba = Ler(request.Arroba)?.ToString("0.##", Numeros.PtBr);

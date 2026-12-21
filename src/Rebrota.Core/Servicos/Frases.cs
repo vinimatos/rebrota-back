@@ -3427,6 +3427,8 @@ public sealed class FrasesPracas
     public string TituloNovilhaGorda { get; init; } = "";
     public string SemVacaGorda { get; init; } = "";
     public string SemNovilhaGorda { get; init; } = "";
+    /// <summary>A venda de bezerros: a lista é a do boi gordo, só para comparar, e não vem no campo do preço.</summary>
+    public string ReferenciaBezerro { get; init; } = "";
     public string Distancia { get; init; } = "";
     public string MesmaCidade { get; init; } = "";
     public string Data { get; init; } = "";

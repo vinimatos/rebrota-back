@@ -12,7 +12,7 @@ namespace Rebrota.Api.Application.Servicos;
 /// </summary>
 public sealed class PracasDaFazenda(RepositorioCotacoes cotacoes, RepositorioParametros parametros, Relogio relogio)
 {
-    /// <summary>Nulo quando a categoria não se vende pela arroba do boi (bezerro, cabras, ovelhas).</summary>
+    /// <summary>Nulo sem categoria: o lote não se vende pela arroba do boi (bezerro, cabras, ovelhas).</summary>
     public async Task<PrecosNasPracas?> CarregarAsync(Core.Dominio.Fazenda fazenda, CategoriaCotacao? categoria, CancellationToken cancelamento)
     {
         if (categoria is not { } pedida) return null;
@@ -27,6 +27,18 @@ public sealed class PracasDaFazenda(RepositorioCotacoes cotacoes, RepositorioPar
         var validade = (int)(await parametros.ParametrosAsync(fazenda.Id, cancelamento)).CotacaoValidadeDias;
         var resultado = ServicoCotacao.PracasPerto(usada, precos, fazenda.Municipio, fazenda.Uf, hoje, validade);
         return usada == pedida ? resultado : resultado with { SemPrecoDe = pedida };
+    }
+
+    /// <summary>
+    /// As praças da venda de um lote: as da categoria em que ele se vende (<see cref="ServicoCotacao.CategoriaParaVenda"/>)
+    /// e, para bezerros, que ainda não têm cotação, as do boi gordo só para comparar, sem a sugerida no campo
+    /// (<see cref="PrecosNasPracas.ReferenciaParaBezerro"/>). Nulo para cabras e ovelhas.
+    /// </summary>
+    public async Task<PrecosNasPracas?> ParaVendaAsync(Core.Dominio.Fazenda fazenda, CategoriaLote categoria, CancellationToken cancelamento)
+    {
+        if (categoria != CategoriaLote.Bezerro) return await CarregarAsync(fazenda, ServicoCotacao.CategoriaParaVenda(categoria), cancelamento);
+        var doBoi = await CarregarAsync(fazenda, CategoriaCotacao.BoiGordo, cancelamento);
+        return doBoi is null ? null : doBoi with { Sugerida = null, ReferenciaParaBezerro = true };
     }
 }
 

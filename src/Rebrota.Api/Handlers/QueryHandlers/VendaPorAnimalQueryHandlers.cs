@@ -34,7 +34,7 @@ public sealed class VendaPorAnimalQueryHandler(ContextoDaFazenda contexto, Itens
         var resumo = await gado.ResumoAsync(lote.Id, cancelamento);
         var ganhoKgDia = ganho.GanhoParaProjetar(await gado.PesagensAsync(lote.Id, cancelamento), hoje)?.GanhoPorDia;
         var numeros = await parametros.ParametrosAsync(contexto.Id, cancelamento);
-        var precos = await pracas.CarregarAsync(contexto.Fazenda, ServicoCotacao.CategoriaParaVenda(lote.Categoria), cancelamento);
+        var precos = await pracas.ParaVendaAsync(contexto.Fazenda, lote.Categoria, cancelamento);
         var sugerida = precos?.Sugerida;
         var carencia = ServicoSaude.CarenciaAberta(await saude.EventosAsync(lote.FazendaId, cancelamento), lote.Id, hoje);
         var engorda = await VendaDoLote.EngordaAsync(ciclos, lote, cancelamento);
