@@ -358,6 +358,26 @@ e passa a ter a composição das tabelas publicadas, com a fonte de cada número
 - A tabela CQBAL 4.0 (UFV) só abre com CAPTCHA e não foi consultada de forma automática: o zootecnista pode conferir
   por lá o NDT do feno de buffel.
 
+## Papéis e perfis só pelo nome (21/12/2026)
+
+Endurecimento contra pedidos forjados (o mesmo contrato do OpenAPI, o front não muda):
+
+- **`PapelNoSistema`** (Core): os papéis do token com números fixos, `Nenhum = 0` (o padrão de um enum em .NET cai em
+  "sem acesso", nunca no de mais poder), `Produtor = 1`, `Admin = 2`, `Tecnico = 3`, `Credito = 4`, `Suporte = 5`. O
+  token continua levando o nome ("Admin"); `Nenhum` nunca sai, e perfil desconhecido não recebe papel. As políticas e
+  o `UsuarioAtual` conferem por `nameof(PapelNoSistema.X)`, sem texto solto.
+- **Enum no JSON só pelo nome** (`EnumSoPeloNome`, para todos os enums): `"papel": 99`, `1`, `"1"`, `"Gerente,
+  Vaqueiro"` (que o conversor padrão lia como a soma dos dois) e nome que não existe dão 400 com o campo, não mais
+  500 no CHECK do banco. Na rota e na query, o mesmo (`EnumSoPeloNomeNaRota`: `?categoria=1` dá 400).
+- Equipe da fazenda confere que o papel existe. Criar acesso pelo suporte **sem perfil é erro** ("Escolha o perfil."),
+  não vira mais administrador. Pela área técnica, sem perfil continua produtor (o de menos poder).
+- **`usuario.suporte` só pelo console do banco** (migração 0118): o gatilho recusa ligar ou desligar a marca, e criar
+  usuário já marcado, sem `SET LOCAL rebrota.mudar_suporte = 'sim'` na mesma transação (procedimento no comentário da
+  migração). Nenhum pedido nem comando tem campo `Suporte` (teste de arquitetura em `PapeisSoPeloNomeTestes`).
+- Testes de ataque em `PapeisSoPeloNomeTestes`: número, vírgula e nome inventado no corpo e na query, criar sem
+  perfil, token de produtor, técnico e administrador nas rotas de outro perfil (403), token com a assinatura trocada
+  (401) e o gatilho do banco.
+
 ## Virada (quando o front estiver no ar)
 
 **Pronto neste repositório** (o protótipo não foi alterado):

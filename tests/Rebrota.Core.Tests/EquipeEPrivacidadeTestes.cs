@@ -23,8 +23,8 @@ public sealed class EquipeEPrivacidadeTestes(BancoDeTeste banco) : IClassFixture
     }
 
     private static async Task<Guid> UsuarioAsync(NpgsqlConnection c, string perfil = "produtor", bool suporte = false) =>
-        await c.ExecuteScalarAsync<Guid>("INSERT INTO usuario (nome, login, senha_hash, perfil, suporte) VALUES ('Pessoa', @login, 'x', @perfil, @suporte) RETURNING id",
-            new { login = Guid.NewGuid().ToString("N"), perfil, suporte });
+        await LiberacaoDoSuporte.ComAsync(c, suporte, t => c.ExecuteScalarAsync<Guid>("INSERT INTO usuario (nome, login, senha_hash, perfil, suporte) VALUES ('Pessoa', @login, 'x', @perfil, @suporte) RETURNING id",
+            new { login = Guid.NewGuid().ToString("N"), perfil, suporte }, t));
 
     [FatoComBanco]
     public async Task Equipe_VeAFazenda_PapelPeloLoteOuAnimal_ENaoAceitaDonoNemAdmin()

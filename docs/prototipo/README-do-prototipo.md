@@ -248,7 +248,10 @@ o banco sem nenhum usuário.
 Como na frota, o responsável pela ferramenta usa um usuário marcado direto no banco:
 
 ```sql
+BEGIN;
+SET LOCAL rebrota.mudar_suporte = 'sim';  -- na API nova, sem esta linha o banco recusa (migração 0118)
 UPDATE usuario SET suporte = true WHERE lower(login) = 'voce@exemplo.com';
+COMMIT;
 ```
 
 As sessões abertas desse usuário caem; entre de novo. Ele vê tudo (área técnica e o painel de todos os

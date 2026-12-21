@@ -35,11 +35,12 @@ public sealed class SuporteCommandHandlers(RepositorioUsuarios usuarios, Reposit
     public async Task<BaseResult<SenhaTemporariaDto>> Handle(CriarAcessoPeloSuporteCommand request, CancellationToken cancellationToken)
     {
         var login = RegrasUsuario.NormalizarLogin(request.Login);
-        var perfil = request.Perfil ?? Perfil.Admin;
+        // Sem perfil é erro, nunca administrador: o acesso novo só tem o poder que alguém escolheu na tela
+        var perfil = request.Perfil ?? default;
         var erros = new Erros()
             .Se(string.IsNullOrWhiteSpace(request.Nome) || request.Nome.Trim().Length < 2, "nome", "Informe o nome.")
             .Se(login is null, "login", "Informe o celular com DDD ou um e-mail.")
-            .Se(!Enum.IsDefined(perfil), "perfil", "Escolha o perfil.");
+            .Se(request.Perfil is null || !Enum.IsDefined(perfil), "perfil", "Escolha o perfil.");
         if (erros.Algum) return erros.Falha<SenhaTemporariaDto>();
         var senha = RegrasUsuario.GerarSenhaTemporaria();
         if (await usuarios.CriarAsync(request.Nome!, login!, perfil, Senhas.GerarHash(senha), trocarSenha: true, cancellationToken) is not { } id)

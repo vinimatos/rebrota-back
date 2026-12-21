@@ -67,6 +67,7 @@ builder.Services.AddControllers(opcoes =>
     opcoes.Filters.Add<SenhaTemporariaFilter>();
     opcoes.Filters.Add<TermoDeUsoFilter>();
     opcoes.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    opcoes.ModelBinderProviders.Insert(0, new EnumSoPeloNomeNaRota());
 })
 .ConfigureApiBehaviorOptions(opcoes =>
 {
@@ -79,7 +80,13 @@ builder.Services.AddControllers(opcoes =>
         return new BadRequestObjectResult(BaseResult<object>.CreateFailure(campos, "Confira os campos."));
     };
 })
-.AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+.AddJsonOptions(o =>
+{
+    // Enum só pelo nome (papel, perfil, tudo): número e vírgula recusados. O segundo fica só para o Swagger descrever
+    // os enums como texto; o primeiro já responde por todos
+    o.JsonSerializerOptions.Converters.Add(new EnumSoPeloNome());
+    o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+});
 
 // CORS: os endereços do front (web) vêm de Cors:Origens ("https://app.rebrota.com.br,https://..."). O app nativo
 // (Capacitor) chama de "capacitor://localhost" e "https://localhost", que entram na lista quando configurados.

@@ -38,6 +38,8 @@ public sealed class SuporteApiTestes(ApiDeTeste api)
 
         var vazio = await CorpoAsync(await suporte.PostAsJsonAsync("/api/v1/suporte/usuarios", new { }));
         Assert.True(vazio.GetProperty("campos").TryGetProperty("login", out _));
+        // Sem perfil é erro: nunca vira administrador por falta de escolha
+        Assert.True(vazio.GetProperty("campos").TryGetProperty("perfil", out _));
         var login = $"71{Random.Shared.Next(100_000_000, 999_999_999)}";
         var criado = (await CorpoAsync(await suporte.PostAsJsonAsync("/api/v1/suporte/usuarios", new { nome = "Admin Novo", login, perfil = "Admin" })))
             .GetProperty("data");
@@ -46,7 +48,7 @@ public sealed class SuporteApiTestes(ApiDeTeste api)
         Assert.Equal($"/suporte/usuarios/{novoId}", criado.GetProperty("aviso").GetProperty("link").GetProperty("endereco").GetString());
         var entrar = await api.CreateClient().PostAsJsonAsync("/api/v1/auth/entrar", new { login, senha });
         Assert.Equal(HttpStatusCode.OK, entrar.StatusCode);
-        var repetido = await CorpoAsync(await suporte.PostAsJsonAsync("/api/v1/suporte/usuarios", new { nome = "Outro", login }));
+        var repetido = await CorpoAsync(await suporte.PostAsJsonAsync("/api/v1/suporte/usuarios", new { nome = "Outro", login, perfil = "Produtor" }));
         Assert.True(repetido.GetProperty("campos").TryGetProperty("login", out _));
 
         var trilha = (await CorpoAsync(await suporte.GetAsync("/api/v1/suporte/historico"))).GetProperty("data");

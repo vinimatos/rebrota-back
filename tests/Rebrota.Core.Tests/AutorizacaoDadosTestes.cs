@@ -216,10 +216,10 @@ public sealed partial class AutorizacaoDadosTestes(BancoDeTeste banco) : IClassF
     // ------------------------------------------------------------------ banco
 
     private static async Task<Guid> UsuarioAsync(NpgsqlConnection c, string perfil, string? login = null, bool suporte = false, bool ativo = true) =>
-        await c.ExecuteScalarAsync<Guid>("""
+        await LiberacaoDoSuporte.ComAsync(c, suporte, t => c.ExecuteScalarAsync<Guid>("""
             INSERT INTO usuario (nome, login, senha_hash, perfil, suporte, ativo) VALUES ('Pessoa ' || @perfil, @login, 'x', @perfil, @suporte, @ativo)
             RETURNING id
-            """, new { login = login ?? Guid.NewGuid().ToString("N"), perfil, suporte, ativo });
+            """, new { login = login ?? Guid.NewGuid().ToString("N"), perfil, suporte, ativo }, t));
 
     private static async Task<Guid> FazendaAsync(NpgsqlConnection c, Guid dono, string nome) =>
         await c.ExecuteScalarAsync<Guid>("INSERT INTO fazenda (nome, municipio, uf, usuario_id) VALUES (@nome, 'Camamu', 'BA', @dono) RETURNING id",
@@ -241,9 +241,9 @@ public sealed partial class AutorizacaoDadosTestes(BancoDeTeste banco) : IClassF
     {
         Assert.Equal("tecnico_credito", Perfil.TecnicoCredito.Banco());
         Assert.Equal(Perfil.TecnicoCredito, ValoresBanco.DoBanco<Perfil>("tecnico_credito"));
-        Assert.Equal([Perfil.Tecnico, Perfil.Credito], Perfil.TecnicoCredito.Papeis());
-        Assert.Equal([Perfil.Credito], Perfil.Credito.Papeis());
-        Assert.Equal([Perfil.Admin], Perfil.Admin.Papeis());
+        Assert.Equal([PapelNoSistema.Tecnico, PapelNoSistema.Credito], Perfil.TecnicoCredito.PapeisDoLogin(suporte: false));
+        Assert.Equal([PapelNoSistema.Credito], Perfil.Credito.PapeisDoLogin(suporte: false));
+        Assert.Equal([PapelNoSistema.Admin], Perfil.Admin.PapeisDoLogin(suporte: false));
         Assert.True(Perfil.TecnicoCredito.AgenteDeCredito());
         Assert.True(Perfil.Credito.AgenteDeCredito());
         Assert.False(Perfil.Tecnico.AgenteDeCredito());

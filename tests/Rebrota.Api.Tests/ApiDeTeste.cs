@@ -106,8 +106,12 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>, IAsyncLifetime
         var id = (await new RepositorioUsuarios(Fabrica).CriarAsync("Pessoa de teste", login, perfil, Senhas.GerarHash(Senha), trocarSenha))!.Value;
         if (suporte)
         {
+            // Como no console do banco (migração 0118): a marca só muda com a liberação na mesma transação
             await using var conexao = await Fabrica.AbrirAsync();
-            await conexao.ExecuteAsync("UPDATE usuario SET suporte = true WHERE id = @id", new { id });
+            await using var transacao = await conexao.BeginTransactionAsync();
+            await conexao.ExecuteAsync("SET LOCAL rebrota.mudar_suporte = 'sim'", transaction: transacao);
+            await conexao.ExecuteAsync("UPDATE usuario SET suporte = true WHERE id = @id", new { id }, transacao);
+            await transacao.CommitAsync();
         }
         return (id, login);
     }
