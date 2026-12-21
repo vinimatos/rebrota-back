@@ -75,6 +75,11 @@ public sealed record PrecosNasPracas(CategoriaCotacao Categoria, IReadOnlyList<P
     public bool Vazia => Pracas.Count == 0;
     /// <summary>A categoria do lote que ficou sem cotação (a lista é a do boi gordo); nula quando é a pedida.</summary>
     public CategoriaCotacao? SemPrecoDe { get; init; }
+    /// <summary>
+    /// A venda de bezerros, que ainda não têm cotação: a lista é a do boi gordo, só para comparar (o bezerro costuma valer
+    /// mais por arroba), e por isso sem <see cref="Sugerida"/>: o campo do preço fica para a pessoa.
+    /// </summary>
+    public bool ReferenciaParaBezerro { get; init; }
     /// <summary>O estado da fazenda (para dizer de onde é a média de estado na atribuição).</summary>
     public string Uf { get; init; } = "";
 }

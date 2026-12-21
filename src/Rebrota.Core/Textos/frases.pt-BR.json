@@ -4320,6 +4320,7 @@
     "tituloNovilhaGorda": "Preço da arroba da novilha gorda nas praças",
     "semVacaGorda": "Ainda não há preço da vaca gorda nas praças. Estes são do boi gordo.",
     "semNovilhaGorda": "Ainda não há preço da novilha gorda nas praças. Estes são do boi gordo.",
+    "referenciaBezerro": "Ainda não há preço do bezerro nas praças. Estes são do boi gordo, só para comparar: o bezerro costuma valer mais por arroba.",
     "distancia": "a {km} km",
     "mesmaCidade": "na sua cidade",
     "data": "de {data}",

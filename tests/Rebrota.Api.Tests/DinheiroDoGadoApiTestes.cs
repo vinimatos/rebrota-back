@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Rebrota.Core.Dados;
+using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Tests;
 
@@ -119,6 +120,35 @@ public sealed class DinheiroDoGadoApiTestes(ApiDeTeste api)
         Assert.True((await CorpoAsync(deNovo)).GetProperty("campos").TryGetProperty("animais", out _));
         var vendas = (await CorpoAsync(await cliente.GetAsync($"/api/v1/fazendas/{c.Fazenda}/gado/vendas"))).GetProperty("data");
         Assert.Equal(6501m, Assert.Single(vendas.GetProperty("vendas").EnumerateArray()).GetProperty("valor").GetDecimal());
+    }
+
+    [FatoComApi]
+    public async Task VenderBezerros_PracasDoBoiSoParaComparar()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var gado = new RepositorioGado(api.Fabrica);
+        var praca = "Praca Bezerro " + new string([.. Guid.NewGuid().ToString("N").Where(char.IsLetter).Take(8)]);
+        Assert.True(await new RepositorioCotacoes(api.Fabrica).LancarAsync(null, CategoriaCotacao.BoiGordo, UnidadeCotacao.Arroba, null, praca, "BA",
+            c.Hoje, 321.5m, "Teste", null, c.Dono));
+        var bezerros = await gado.CriarAsync(c.Fazenda, "Bezerros", CategoriaLote.Bezerro, 20, 150, c.Pasto, c.Hoje.AddDays(-30));
+        var cabras = await gado.CriarAsync(c.Fazenda, "Cabras", CategoriaLote.Cabra, 15, 40, c.Pasto, c.Hoje.AddDays(-30));
+        async Task<JsonElement> TelaAsync(Guid lote) =>
+            (await CorpoAsync(await cliente.GetAsync($"/api/v1/fazendas/{c.Fazenda}/lotes/{lote}/venda/animais"))).GetProperty("data");
+
+        // Bezerro ainda não tem cotação: as praças do boi gordo, só para comparar, e o campo do preço fica para a pessoa
+        var tela = await TelaAsync(bezerros);
+        var pracas = tela.GetProperty("pracas");
+        Assert.True(pracas.GetProperty("referenciaParaBezerro").GetBoolean(), pracas.ToString());
+        Assert.Equal("BoiGordo", pracas.GetProperty("categoria").GetString());
+        Assert.Equal(JsonValueKind.Null, pracas.GetProperty("sugerida").ValueKind);
+        Assert.Contains(pracas.GetProperty("pracas").EnumerateArray(), p => p.GetProperty("cotacao").GetProperty("praca").GetString() == praca);
+        Assert.Equal(JsonValueKind.Null, tela.GetProperty("padroes").GetProperty("preco").ValueKind);
+        Assert.Equal(JsonValueKind.Null, tela.GetProperty("sugeridoTexto").ValueKind);
+
+        // Garrote se vende pela arroba do boi: a lista normal; cabras, nenhuma
+        Assert.False((await TelaAsync(c.Lote)).GetProperty("pracas").GetProperty("referenciaParaBezerro").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, (await TelaAsync(cabras)).GetProperty("pracas").ValueKind);
     }
 
     [FatoComApi]
