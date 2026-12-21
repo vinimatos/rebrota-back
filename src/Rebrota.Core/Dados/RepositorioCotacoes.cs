@@ -258,8 +258,18 @@ public sealed class RepositorioCotacoes(FabricaConexao fabrica)
     /// "Lançar o dia": várias praças do mesmo dia e da mesma fonte, numa transação só (ou todas, ou nenhuma). Cada praça
     /// tem o seu código de envio: o reenvio do formulário não grava de novo. Devolve quantas foram gravadas agora.
     /// </summary>
-    public async Task<int> LancarDiaAsync(CategoriaCotacao categoria, DateOnly data, string fonte, string? url, IReadOnlyList<CotacaoDoDia> cotacoes,
-        Guid usuarioId, CancellationToken cancelamento = default)
+    public Task<int> LancarDiaAsync(CategoriaCotacao categoria, DateOnly data, string fonte, string? url, IReadOnlyList<CotacaoDoDia> cotacoes,
+        Guid usuarioId, CancellationToken cancelamento = default) =>
+        LancarVariasAsync(categoria, fonte, url, [.. cotacoes.Select(c => new CotacaoDoArquivo(data, c.Praca, c.Uf, c.Preco, c.Envio))], usuarioId,
+            cancelamento);
+
+    /// <summary>
+    /// Várias cotações públicas por arroba numa transação só, como lançamento à mão de quem mandou, cada uma no seu dia
+    /// ("Lançar o dia" e o arquivo de cotações, <see cref="ArquivoDeCotacoes"/>). A que já foi gravada com o mesmo código
+    /// de envio fica como está: o reenvio (do formulário ou do mesmo arquivo) não duplica. Devolve quantas foram gravadas.
+    /// </summary>
+    public async Task<int> LancarVariasAsync(CategoriaCotacao categoria, string fonte, string? url, IReadOnlyList<CotacaoDoArquivo> cotacoes, Guid usuarioId,
+        CancellationToken cancelamento = default)
     {
         await using var conexao = await fabrica.AbrirAsync(cancelamento);
         await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
@@ -276,7 +286,7 @@ public sealed class RepositorioCotacoes(FabricaConexao fabrica)
                 praca = c.Praca,
                 chave = ServicoCotacao.ChavePraca(c.Praca),
                 uf = c.Uf,
-                data,
+                data = c.Data,
                 preco = c.Preco,
                 fonte = fonte.Trim(),
                 url = string.IsNullOrWhiteSpace(url) ? null : url.Trim(),
@@ -285,6 +295,20 @@ public sealed class RepositorioCotacoes(FabricaConexao fabrica)
             }, transacao);
         await transacao.CommitAsync(cancelamento);
         return gravadas;
+    }
+
+    /// <summary>As cotações públicas da categoria, por arroba, de <paramref name="de"/> a <paramref name="ate"/>, sem as excluídas.</summary>
+    public async Task<IReadOnlyList<Cotacao>> PublicasNoPeriodoAsync(CategoriaCotacao categoria, DateOnly de, DateOnly ate,
+        CancellationToken cancelamento = default)
+    {
+        await using var conexao = await fabrica.AbrirAsync(cancelamento);
+        var linhas = await conexao.QueryAsync<Linha>($"""
+            SELECT {Colunas} FROM cotacao_arroba c {Juncoes}
+            WHERE c.fazenda_id IS NULL AND c.cancelado_em IS NULL AND c.categoria = @categoria AND c.unidade = 'arroba'
+              AND c.data BETWEEN @de AND @ate
+            ORDER BY c.data, c.id
+            """, new { categoria = categoria.Banco(), de, ate });
+        return [.. linhas.Select(l => l.Cotacao())];
     }
 
     /// <summary>

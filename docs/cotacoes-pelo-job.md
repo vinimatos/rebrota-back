@@ -62,6 +62,22 @@ praça com menos de 2 letras.
 (Cotações → ponto da praça). Enquanto isso, para uma fazenda sem praça com ponto no raio, uma praça sem ponto do
 mesmo estado pode virar "a da sua região". Marque o ponto das praças novas logo depois da primeira rodada.
 
+### Sem o banco: mandar o arquivo no "Lançar o dia"
+
+O mesmo JSON pode ir pela tela, em vez de o script gravar: Área técnica → Cotações → "Lançar o dia" → "Mandar o
+arquivo" (`POST api/v1/admin/cotacoes/dia/arquivo?categoria=BoiGordo`, campo `arquivo`, até 1 MB; `fonte`, a do
+formulário, vazia vale `Agrolink`). A regra está em `ArquivoDeCotacoes`, no Core:
+
+- **Grava na hora, sem conferência**, cada registro com praça, UF, dia (até hoje) e preço (R$ 50 a R$ 2.000 por
+  arroba), como lançamento à mão de quem mandou (`origem = 'manual'`, com `usuario_id`), com o endereço do topo em `url`.
+  Ao contrário do script, não segura o preço mais de 15% longe do último: quem manda o arquivo já decidiu.
+- **Só a praça repetida no dia com preços diferentes não entra:** volta no formulário, uma linha por preço,
+  desmarcadas; a pessoa marca a certa e lança. O resto já ficou gravado.
+- **O que já está no sistema com o mesmo preço não entra de novo** (venha do script, de outro arquivo ou do
+  formulário), e o mesmo arquivo mandado de novo não duplica (o código de envio sai do conteúdo do arquivo).
+- O registro com problema fica de fora e é citado no resumo ("Itabuna (preço)"). O arquivo de outra categoria
+  (o `produto` diz "vaca", "novilha" ou "magro") é recusado na aba do boi gordo.
+
 ## 2. Média de cada mês no estado → `media_mensal_estado`
 
 Uma linha por estado, categoria e mês. A média do mês corrente muda até o mês fechar, então aqui é

@@ -108,6 +108,12 @@ public sealed record BuscarCotacoesAgoraCommand(string Fonte) : IRequest<BaseRes
 /// </summary>
 public sealed record LerPrintsDoDiaCommand(CategoriaCotacao? Categoria, IReadOnlyList<ArquivoEnviado> Arquivos) : IRequest<BaseResult<CotacoesDoDiaDto>>;
 
+/// <summary>
+/// "Mandar o arquivo" do "Lançar o dia": o JSON das cotações do dia, como o job gera. Grava na hora as praças com preço e
+/// devolve só as que vieram repetidas com preços diferentes, para escolher. A fonte é a do formulário (vazia: Agrolink).
+/// </summary>
+public sealed record LancarArquivoDoDiaCommand(CategoriaCotacao? Categoria, string? Fonte, ArquivoEnviado? Arquivo) : IRequest<BaseResult<CotacoesDoDiaDto>>;
+
 /// <summary>Uma praça do "Lançar o dia", como digitada.</summary>
 public sealed record LinhaDoDiaDigitada(string? Praca, string? Uf, string? Preco, bool Lancar);
 
