@@ -6,6 +6,17 @@ namespace Rebrota.Core.Tests;
 /// <summary>A leitura da página da SEAGRI-BA, a conferência do lançamento à mão e o preço que vale numa conta.</summary>
 public sealed class CotacoesTestes
 {
+    [Fact]
+    public void PrecoNaPraca_AVariacaoEDesdeACotacaoAnterior()
+    {
+        var p = new PrecoNaPraca("Feira de Santana", "feira de santana", "BA", new(2026, 12, 21), 388m, 12, DataAnterior: new(2026, 12, 18), PrecoAnterior: 391m);
+
+        Assert.Equal(-3m, p.Variacao);
+        Assert.Equal(5m, (p with { PrecoAnterior = 383m }).Variacao);
+        // A primeira cotação da praça: sem variação
+        Assert.Null((p with { DataAnterior = null, PrecoAnterior = null }).Variacao);
+    }
+
     private static readonly DateOnly Hoje = new(2026, 12, 3);
 
     internal static string PaginaSeagri() => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Dados", "seagri_boi_gordo.html"));

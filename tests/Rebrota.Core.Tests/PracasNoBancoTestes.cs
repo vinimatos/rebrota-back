@@ -58,6 +58,10 @@ public sealed class PracasNoBancoTestes(BancoDeTeste banco) : IClassFixture<Banc
         Assert.Null(precos[0].DistanciaKm); // Goiânia ainda sem ponto
         Assert.InRange(precos[1].DistanciaKm!.Value, 75, 90);
         Assert.InRange(precos[2].DistanciaKm!.Value, 0, 6);
+        // A anterior de Rio Verde é a lançada à mão em 20/11: a excluída, a da fazenda, a do documento e a da vaca não contam
+        Assert.Equal((new DateOnly(2026, 11, 20), 310m, -10m), (precos[2].DataAnterior!.Value, precos[2].PrecoAnterior!.Value, precos[2].Variacao!.Value));
+        // Praça com uma cotação só (e a de Jataí depois de hoje não conta como a mais nova): sem anterior, sem variação
+        Assert.All(precos.Take(2), p => Assert.True(p.DataAnterior is null && p.PrecoAnterior is null && p.Variacao is null));
 
         var ordem = ServicoCotacao.PracasPerto(CategoriaCotacao.BoiGordo, precos, "Rio Verde", "GO", Hoje, 15);
         Assert.Equal(["Rio Verde", "Jataí", "Goiânia"], ordem.Pracas.Select(p => p.Cotacao.Praca));

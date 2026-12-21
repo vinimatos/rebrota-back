@@ -58,8 +58,9 @@ public sealed class RepositorioCotacoes(FabricaConexao fabrica)
     /// <summary>
     /// Para o produtor: a cotação mais nova de cada praça, por arroba, na categoria, só as públicas da busca automática e
     /// as lançadas à mão (as do documento técnico ficam na área técnica), até <paramref name="hoje"/>. Com a distância em
-    /// km do centro da cidade da praça até o centro da fazenda (nula: praça sem ponto ou fazenda sem desenho). A ordem fica
-    /// com <see cref="ServicoCotacao.PracasPerto"/>.
+    /// km do centro da cidade da praça até o centro da fazenda (nula: praça sem ponto ou fazenda sem desenho) e a cotação
+    /// anterior da praça (o dia antes do da mais nova, com as mesmas regras), para a variação. A ordem fica com
+    /// <see cref="ServicoCotacao.PracasPerto"/>.
     /// </summary>
     public async Task<IReadOnlyList<PrecoNaPraca>> PrecosNasPracasAsync(Guid fazendaId, CategoriaCotacao categoria, DateOnly hoje,
         CancellationToken cancelamento = default)
@@ -69,7 +70,7 @@ public sealed class RepositorioCotacoes(FabricaConexao fabrica)
             SELECT x.praca, x.praca_chave, x.uf, x.data, x.preco,
                    CASE WHEN f.geom IS NOT NULL AND p.geom IS NOT NULL
                         THEN round(ST_Distance(ST_Centroid(f.geom)::geography, p.geom::geography) / 1000)::int END AS distancia_km,
-                   x.fonte
+                   x.fonte, ant.data AS data_anterior, ant.preco AS preco_anterior
             FROM (
                 SELECT DISTINCT ON (c.uf, c.praca_chave) c.praca, c.praca_chave, c.uf, c.data, c.preco, c.fonte
                 FROM cotacao_arroba c
@@ -77,6 +78,16 @@ public sealed class RepositorioCotacoes(FabricaConexao fabrica)
                   AND c.categoria = @categoria AND c.unidade = 'arroba' AND c.data <= @hoje
                 ORDER BY c.uf, c.praca_chave, c.data DESC, c.origem, c.id DESC
             ) x
+            -- A anterior: o dia com preço antes do da mais nova, escolhida como a mais nova (a da busca antes da lançada à mão)
+            LEFT JOIN LATERAL (
+                SELECT a.data, a.preco
+                FROM cotacao_arroba a
+                WHERE a.fazenda_id IS NULL AND a.cancelado_em IS NULL AND a.origem IN ('automatica', 'manual')
+                  AND a.categoria = @categoria AND a.unidade = 'arroba' AND a.uf = x.uf AND a.praca_chave = x.praca_chave
+                  AND a.data < x.data
+                ORDER BY a.data DESC, a.origem, a.id DESC
+                LIMIT 1
+            ) ant ON true
             LEFT JOIN praca_localizacao p ON p.uf = x.uf AND p.praca_chave = x.praca_chave
             LEFT JOIN fazenda f ON f.id = @fazendaId
             """, new { fazendaId, categoria = categoria.Banco(), hoje })];

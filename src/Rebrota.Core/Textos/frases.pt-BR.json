@@ -4609,7 +4609,7 @@
     "brincosNaQuantidade": "O lote tem {brincos} animais com brinco. Pela quantidade, saem no máximo {livres}; para vender mais, escolha pelo brinco quais saem."
   },
   "mercado": {
-    "_comentario": "Mercado do boi (tela de dinheiro, só gado de corte): o preço da praça mais perto, como ele andou, o boi magro e os lotes. Sem siglas e sem previsão. Marcas: {praca}, {km}, {onde}, {data}, {dias}, {valor}, {lotes}, {menor}, {diaMenor}, {maior}, {diaMaior}, {arrobas}, {peso}, {kg}, {preco}, {mes}, {regiao}, {minimo}, {agora}, {depois}, {mesDepois}.",
+    "_comentario": "Mercado do boi (tela de dinheiro, só gado de corte): o preço da praça mais perto, como ele andou, o boi magro e os lotes. Sem siglas e sem previsão. Marcas: {praca}, {km}, {onde}, {data}, {dias}, {valor}, {lotes}, {menor}, {diaMenor}, {maior}, {diaMaior}, {arrobas}, {peso}, {kg}, {preco}, {mes}, {regiao}, {minimo}, {agora}, {depois}, {mesDepois}. variacao*: quanto o preço mudou desde a cotação anterior da praça, em reais e sem porcentagem (só o front monta, no cartão do preço e na lista das outras praças); subir e cair sem cor de lucro ou prejuízo.",
     "titulo": "Mercado do boi",
     "intro": "O preço do boi gordo perto da fazenda e o que ele faz com a conta dos seus lotes.",
     "precoRegiao": "Arroba do boi gordo na sua região",
@@ -4622,6 +4622,9 @@
     "subiu": "{valor} acima de um mês atrás",
     "caiu": "{valor} abaixo de um mês atrás",
     "parecido": "Parecido com um mês atrás",
+    "variacaoSubiu": "{valor} acima da cotação de {data}",
+    "variacaoCaiu": "{valor} abaixo da cotação de {data}",
+    "variacaoIgual": "Igual à cotação de {data}",
     "seusLotes": "Seus lotes pelo preço de hoje",
     "seusLotesIntro": "A mesma conta da página de cada lote.",
     "semCompra": "Falta a compra de {lotes}. Com ela, a conta aparece aqui.",

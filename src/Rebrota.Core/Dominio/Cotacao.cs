@@ -42,12 +42,18 @@ public sealed record PrecoDeReferencia(Cotacao Cotacao, int DiasAtras, bool Velh
 /// A cotação mais nova de uma praça, para o produtor: só as públicas da busca automática e as lançadas à mão. A
 /// distância vai do centro da cidade da praça até a fazenda desenhada, calculada no banco (nula: a praça ainda não tem
 /// ponto ou a fazenda não tem desenho). <see cref="Fonte"/>: de onde veio, para a atribuição que a fonte pede
-/// (<see cref="Servicos.LeitorAgroDoc"/>); a tela não mostra as outras.
+/// (<see cref="Servicos.LeitorAgroDoc"/>); a tela não mostra as outras. <see cref="DataAnterior"/> e
+/// <see cref="PrecoAnterior"/>: a cotação anterior da mesma praça (de um dia antes do da mais nova, com as mesmas regras),
+/// para a variação; nulas na primeira cotação da praça.
 /// </summary>
-public sealed record PrecoNaPraca(string Praca, string PracaChave, string Uf, DateOnly Data, decimal Preco, int? DistanciaKm, string? Fonte = null)
+public sealed record PrecoNaPraca(string Praca, string PracaChave, string Uf, DateOnly Data, decimal Preco, int? DistanciaKm, string? Fonte = null,
+    DateOnly? DataAnterior = null, decimal? PrecoAnterior = null)
 {
     /// <summary>É a média de um estado (AgroDoc AI), não o preço de uma cidade.</summary>
     public bool MediaDoEstado => Fonte == Servicos.LeitorAgroDoc.Fonte;
+
+    /// <summary>Quanto o preço mudou desde a cotação anterior da praça, em reais (negativo: caiu); nula sem a anterior.</summary>
+    public decimal? Variacao => PrecoAnterior is { } antes ? Preco - antes : null;
 }
 
 /// <summary>Uma praça na lista do produtor: o preço, há quantos dias ele é, se já passou da validade e se é a cidade da fazenda.</summary>
