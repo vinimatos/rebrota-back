@@ -409,6 +409,14 @@ Endurecimento contra pedidos forjados (o mesmo contrato do OpenAPI, o front não
 - O contrato do job local com o banco (o preço do dia por praça em `cotacao_arroba` e a média do mês em
   `media_mensal_estado`) está em `docs/cotacoes-pelo-job.md`.
 
+## Arquivo de cotações no "Lançar o dia" (21/12/2026)
+
+`POST api/v1/admin/cotacoes/dia/arquivo` (área técnica, multipart: `arquivo` com o JSON do job, até 1 MB, e `fonte`):
+grava na hora as praças com UF, dia e preço, sem conferência, e devolve o "Lançar o dia" só com as praças que vieram
+repetidas no mesmo dia com preços diferentes (uma linha por preço, desmarcadas) e o campo novo `arquivo` (resumo,
+detalhe, quantas lançadas e quantas repetidas). O que já está no sistema com o mesmo preço não entra de novo, e o
+mesmo arquivo de novo não duplica. A regra: `ArquivoDeCotacoes` (Core); o JSON: `docs/cotacoes-pelo-job.md`.
+
 ## Virada (quando o front estiver no ar)
 
 **Pronto neste repositório** (o protótipo não foi alterado):

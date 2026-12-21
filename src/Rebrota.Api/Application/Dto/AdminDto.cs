@@ -259,6 +259,17 @@ public sealed record LinhaDoDiaDto(string? Praca, string Uf, string? Preco, bool
 /// <summary>O que a leitura dos prints achou: o resumo ("Li 16 praças em 2 prints...") e, se houve, as linhas que não deu para ler.</summary>
 public sealed record LeituraDosPrintsDto(string Resumo, string? Aviso);
 
-/// <summary>"Lançar o dia": as praças da categoria (preço por arroba) e a linha da "Outra praça" no fim, com a fonte de costume.</summary>
+/// <summary>
+/// O que o arquivo de cotações deu, já gravado: o resumo ("27 cotações lançadas do arquivo."), o detalhe (o dia, as
+/// repetidas, as que já estavam, as praças novas e o que ficou de fora e por quê), quantas foram lançadas e quantas
+/// praças vieram repetidas com preços diferentes (zero: não sobrou nada a fazer).
+/// </summary>
+public sealed record ArquivoDoDiaDto(string Resumo, string? Detalhe, int Lancadas, int Repetidas);
+
+/// <summary>
+/// "Lançar o dia": as praças da categoria (preço por arroba) e a linha da "Outra praça" no fim, com a fonte de costume.
+/// Vindo do arquivo (com <c>arquivo</c>): só as praças repetidas, uma linha por preço, desmarcadas para escolher.
+/// </summary>
 public sealed record CotacoesDoDiaDto(CategoriaCotacao Categoria, string CategoriaNome, DateOnly Data, string? Fonte, string? Endereco, Guid Envio,
-    IReadOnlyList<LinhaDoDiaDto> Linhas, IReadOnlyList<OpcaoNaAdminDto> Categorias, DateOnly Hoje, LeituraDosPrintsDto? Leitura = null);
+    IReadOnlyList<LinhaDoDiaDto> Linhas, IReadOnlyList<OpcaoNaAdminDto> Categorias, DateOnly Hoje, LeituraDosPrintsDto? Leitura = null,
+    ArquivoDoDiaDto? Arquivo = null);

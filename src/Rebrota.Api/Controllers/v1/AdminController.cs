@@ -9,6 +9,7 @@ using Rebrota.Api.Controllers.v1.Requests;
 using Rebrota.Api.Infrastructure.Prints;
 using Rebrota.Api.Shared;
 using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Controllers.v1;
 
@@ -23,6 +24,8 @@ public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(
     /// <summary>O mesmo do protótipo para os arquivos da área técnica (o KML e os CSV do script): 10 MB.</summary>
     private const long LimiteDosArquivos = 10 * 1024 * 1024;
     private const long LimiteDosPrints = (ImagemDoPrint.MaximoDeArquivos + 1L) * ImagemDoPrint.MaximoDeBytes;
+    // O dobro do arquivo de cotações: o que passa um pouco de 1 MB ainda chega ao handler, que responde com o motivo
+    private const long LimiteDoArquivoDeCotacoes = 2L * ArquivoDeCotacoes.MaximoDeBytes;
 
     /// <summary>As fazendas, os donos para o cadastro, as divisões esperando a conferência e as tentativas de cerca dos últimos 30 dias.</summary>
     [HttpGet("fazendas")]
@@ -307,6 +310,28 @@ public sealed class AdminController(IMediator mediator) : RebrotaControllerBase(
             enviados.Add(new ArquivoEnviado(arquivo.FileName, memoria.ToArray()));
         }
         return await Responder(new LerPrintsDoDiaCommand(categoria, enviados), cancelamento);
+    }
+
+    /// <summary>
+    /// "Mandar o arquivo": o JSON das cotações do dia que o job gera (campo <c>arquivo</c>, até 1 MB; <c>fonte</c>, a do
+    /// formulário, vazia: Agrolink). Grava na hora cada praça com UF, dia e preço, sem conferência, e devolve o "Lançar o
+    /// dia" só com as praças que vieram repetidas com preços diferentes, para escolher. O mesmo arquivo de novo não duplica.
+    /// </summary>
+    [HttpPost("cotacoes/dia/arquivo")]
+    [RequestSizeLimit(LimiteDoArquivoDeCotacoes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = LimiteDoArquivoDeCotacoes)]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<BaseResult<CotacoesDoDiaDto>>> LancarArquivoDoDia([FromQuery] CategoriaCotacao? categoria, IFormFile? arquivo,
+        [FromForm] string? fonte, CancellationToken cancelamento)
+    {
+        ArquivoEnviado? enviado = null;
+        if (arquivo is not null)
+        {
+            using var memoria = new MemoryStream();
+            await arquivo.CopyToAsync(memoria, cancelamento);
+            enviado = new ArquivoEnviado(arquivo.FileName, memoria.ToArray());
+        }
+        return await Responder(new LancarArquivoDoDiaCommand(categoria, fonte, enviado), cancelamento);
     }
 
     /// <summary>Gravar o dia: as praças marcadas, mesmo dia e mesma fonte, por arroba. Reenvio: <c>jaRegistrado</c>.</summary>
