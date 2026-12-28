@@ -58,7 +58,7 @@ da mesma cor do mapa.
 |---|---|---|---|
 | **Produtor** | Areia ou barro, pedra, raso, empoça | Opinião; precisa de pergunta simples e desenho | **Principal** |
 | **Laboratório** (análise de solo) | Areia, argila, pH, fósforo | Custa e demora; a análise comum não diz a profundidade | Vale mais que tudo, quando existe |
-| **MapBiomas Solo, Coleção 3** | Argila, silte e areia a cada 10 cm até 1 m; profundidade até a camada com mais de 50% e de 90% de pedra; 30 m | Beta. Na Caatinga, a areia erra em média 14,5 pontos e a argila 11,5; o modelo explica só 53% da variação da argila | Sugerir a resposta, nunca decidir |
+| **MapBiomas Solo, Coleção 3** | Argila, silte e areia a cada 10 cm até 1 m; profundidade até a camada com mais de 50% e de 90% de pedra; 30 m | Beta. Na Caatinga, o erro típico (RMSE) é de 14,5 pontos percentuais na areia e 11,5 na argila, e o modelo explica só 53% da variação da argila. O erro da pedra não é publicado por bioma | Sugerir a resposta, nunca decidir |
 | **PronaSolos / Embrapa** (90 m) | Areia, argila, carbono, pH, salinidade; água disponível; sódio | Também é modelo; serviço de terceiros | Conferir e avisar de sal e sódio |
 | **IBGE 1:250.000** | Classe do solo e os que vêm junto | Grosso demais para um pasto | Contexto para o técnico |
 
