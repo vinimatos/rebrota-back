@@ -11,10 +11,26 @@ public sealed record RespostasDoSoloDto(string? Terra, string? Pedra, string? Ra
 /// <summary>
 /// "A terra deste pasto": o resumo numa linha ("Barro, com muita pedra") e o resto em frases. <paramref name="Respostas"/>:
 /// nulo quando ninguém respondeu. Os exames são os que valem para este pasto. <paramref name="QueCapim"/>: nulo sem nada contado
-/// da terra, na caatinga e na reserva legal.
+/// da terra, na caatinga e na reserva legal. <paramref name="Semente"/>: os números da conta da semente; nulo na caatinga e na
+/// reserva legal, e com o pasto ainda sem resposta vem sem o "combina".
 /// </summary>
 public sealed record SoloDoPastoDto(string Resumo, IReadOnlyList<string> Frases, RespostasDoSoloDto? Respostas, IReadOnlyList<ExameDeSoloDto> Exames,
-    QueCapimDto? QueCapim);
+    QueCapimDto? QueCapim, ContaDaSementeDto? Semente);
+
+/// <summary>
+/// O que a tela usa para calcular a semente no aparelho: kg por hectare = <c>kgViavelPorHectare</c> ÷ (valor cultural ÷ 100),
+/// respeitando o <c>minimo</c>. Sacos para cima; nada é gravado.
+/// </summary>
+public sealed record ContaDaSementeDto(IReadOnlyList<CapimParaSemearDto> Capins, IReadOnlyList<string> Avisos);
+
+/// <summary>
+/// Um capim da conta. <paramref name="Grupo"/> (<c>combina</c>, <c>com_cuidado</c>, <c>nao_combina</c>) e <paramref name="Motivo"/>: como ele
+/// fica nesta terra; nulos quando o produtor não contou como ela é.
+/// </summary>
+public sealed record CapimParaSemearDto(string Codigo, string Nome, decimal KgViavelPorHectare, MinimoDeSementeDto? Minimo, string? Grupo, string? Motivo);
+
+/// <summary>Com o valor cultural abaixo do informado (em %), pelo menos estes kg por hectare.</summary>
+public sealed record MinimoDeSementeDto(decimal AbaixoDoValorCultural, decimal KgPorHectare);
 
 /// <summary>
 /// "Que capim combina com esta terra": o resumo numa linha, os capins em grupos (só os que têm capim) e o que saber antes de usar.

@@ -30,6 +30,7 @@ public sealed class Frases
     public FrasesVedacao Vedacao { get; init; } = new();
     public FrasesSolo Solo { get; init; } = new();
     public FrasesCapimPorTerra CapimPorTerra { get; init; } = new();
+    public FrasesContaSemente ContaSemente { get; init; } = new();
     public FrasesEscore Escore { get; init; } = new();
     public FrasesCalendario Calendario { get; init; } = new();
     public FrasesEstoque Estoque { get; init; } = new();
@@ -437,6 +438,12 @@ public sealed class FrasesEscore
     public string Queda { get; init; } = "";
     public string QuedaPorQue { get; init; } = "";
     public string QuedaConferir { get; init; } = "";
+}
+
+/// <summary>A conta da semente. Só as frases que a API manda; as outras da seção são da tela. Ver <see cref="ServicoSemente"/>.</summary>
+public sealed class FrasesContaSemente
+{
+    public string Pedra { get; init; } = "";
 }
 
 /// <summary>Que capim combina com a terra do pasto. Ver <see cref="ServicoCapimPorTerra"/>.</summary>

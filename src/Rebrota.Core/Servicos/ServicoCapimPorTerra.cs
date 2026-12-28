@@ -159,7 +159,7 @@ public sealed class ServicoCapimPorTerra(Frases frases)
         _ => Textos.GrupoNaoCombina,
     };
 
-    private string Nome(CapimParaPlantar capim) => capim switch
+    public string Nome(CapimParaPlantar capim) => capim switch
     {
         CapimParaPlantar.Buffel => Textos.NomeBuffel,
         CapimParaPlantar.Corrente => Textos.NomeCorrente,

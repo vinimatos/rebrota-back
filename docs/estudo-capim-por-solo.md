@@ -1,6 +1,6 @@
 # Estudo: que capim combina com a terra de cada pasto
 
-Pesquisa de dezembro de 2026. **No app, só a etapa 1** ("Que capim combina", na tela do pasto); o resto é proposta. Ideia do responsável: quando o produtor informa a terra do
+Pesquisa de dezembro de 2026. **No app, só a etapa 1** ("Que capim combina", na tela do pasto) **e a conta da semente**; o resto é proposta. Ideia do responsável: quando o produtor informa a terra do
 pasto, o app mostra que capim combina com ela e com o gado que ele cria. Continua o
 [estudo do solo](estudo-solo-e-manejo.md). Só entrou o que lemos no documento de origem; o que é leitura nossa está dito.
 
@@ -143,8 +143,26 @@ O que a lista dizia e **não** achamos nas publicações:
    - leucena, gliricídia e palma ficaram de fora: não são capim.
 2. **Aviso do capim que não combina** com a terra do pasto, só na tela do pasto, sem notificação.
 3. **"Vou formar um pasto"**: as duas perguntas novas, o capim, a semente e o que perguntar ao técnico.
+   A conta da semente já está **feita** ("Quanto vou gastar com semente", na terra do pasto; ver abaixo).
 4. **Reserva e outros animais** (palma, leucena, gliricídia; cavalo).
 5. **Comparar capins pelo satélite**, quando houver fazendas suficientes com a terra respondida.
+
+## A conta da semente
+
+O produtor escolhe o capim e copia o rótulo do saco: valor cultural (ou pureza e germinação), peso e preço. A área já vem com a do pasto.
+
+- **Quilos por hectare = 6 ÷ valor cultural.** Os 6 kg de sementes puras viáveis por hectare são da cartilha (fonte 2). O exemplo dela:
+  pureza 60% e viáveis 60% dão VC de 36%, e 6 ÷ 0,36 = 16,66 kg por hectare.
+- **Buffel, andropógon e corrente com VC abaixo de 40%: pelo menos 30 kg por hectare** (fonte 2). A cartilha escreve "o dobro da
+  quantidade calculada, ou seja, 30 kg/ha"; usamos os 30 kg como mínimo, e não o dobro, porque é o que bate com o que a Embrapa plantou de
+  buffel: 30 kg com VC de 20% e 40 kg com VC de 15% (fonte 11, Tabela 3). **Leitura nossa, a confirmar.**
+- **Sacos sempre inteiros, para cima.** O custo por hectare é o dos sacos comprados, com a sobra do último.
+- **Outras fontes pedem menos** em terra bem preparada: BRS Sarandi 3 a 4,5 kg viáveis (fontes 5 e 6), massai 2 kg (fonte 7), corrente 4 a 10 kg
+  (fonte 4). Por isso a tela aceita a quantidade que o técnico passar, no lugar da conta.
+- **Humidícola fica de fora:** não achamos a quantidade dela. Serve o "Outro capim", com a quantidade do técnico.
+- **Muita pedra:** o cascalho atrapalha a semente de encostar na terra e pode atrasar ou impedir que nasça (fonte 21, com marandu, no
+  Tocantins). A tela avisa, mas não aumenta a quantidade sozinha.
+- Só a semente: adubo, preparo da terra e plantio não entram. Nada é gravado.
 
 ## Perguntas novas para o técnico
 
@@ -154,7 +172,8 @@ O que a lista dizia e **não** achamos nas publicações:
 4. No sertão, o que você põe na baixada que empoça? A humidícola aguenta a seca?
 5. Onde se acha semente boa de corrente, e a que preço?
 6. Em terra rasa, algum capim se forma e dura? Com quantos palmos de terra?
-7. No cascalho daí, o buffel vai bem mesmo? E o andropógon, com menos de 800 mm?
+7. Na semente, a conta de 6 kg viáveis por hectare (e 30 kg do saco para semente fraca) serve para a região? E no cascalho, quanto a mais?
+8. No cascalho daí, o buffel vai bem mesmo? E o andropógon, com menos de 800 mm?
 
 ## Fontes
 
@@ -199,3 +218,5 @@ O que a lista dizia e **não** achamos nas publicações:
     <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1166788/1/Pasto-Certo.pdf>
 20. *Cenchrus ciliaris*, capítulo de livro da UFMG (plantio em terra rasa e com pedra):
     <https://repositorio.ufmg.br/server/api/core/bitstreams/148eabd7-0af7-45c0-8358-ef72f7518342/content>
+21. *Cálculo de taxas de semeadura dos capins Mombaça e Marandu em Plintossolos pétricos*, Comunicado Técnico 06, Embrapa, Palmas (TO), 2022 (cascalho):
+    <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1139902/1/ct06-2022.pdf>
