@@ -81,11 +81,13 @@ mais fraco a cada ano". A calibração pelos cortes usa uma reta por fazenda: co
 
 ## Capim por solo (o que tem fonte)
 
+Aprofundado, com chuva, adubo e gado de corte, em [estudo-capim-por-solo.md](estudo-capim-por-solo.md).
+
 - **Buffel:** melhor em solo leve e profundo; vai bem no argiloso só se drenar; não aguenta encharcamento (Embrapa).
 - **Andropógon:** rústico, para solo ácido e pobre (Embrapa; SENAR).
 - **Humidícola:** a mais usada em baixada úmida; o **marandu** aguenta mal o encharcamento (Embrapa Amazônia Oriental). São
   dados de região chuvosa: confirmar se a humidícola serve na seca do sertão.
-- **Sem fonte por solo até agora:** corrente (*Urochloa mosambicensis*), massai, gramão e palma. O capim de cada
+- **Sem fonte por solo:** gramão. Corrente, massai e palma estão no outro estudo. O capim de cada
   pasto passou a ser perguntado junto com a terra, porque os dois andam juntos.
 
 ## O exame de solo, pedido ao proprietário
