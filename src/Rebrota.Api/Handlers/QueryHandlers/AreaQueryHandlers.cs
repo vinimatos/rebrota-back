@@ -20,7 +20,7 @@ public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
     ServicoDivisao regraDivisao, RepositorioHoraDeMudar mudanca, ServicoHoraDeMudar regraMudanca, RepositorioCapim capim, ServicoCapim regraCapim,
     RepositorioLotacao lotacao, RepositorioVedacao vedacoes, ServicoVedacao regraVedacao, RepositorioModelos modelos,
     ServicoPrevisaoPasto previsaoPasto, RepositorioSolo solos, ServicoSolo regraSolo,
-    ServicoCapimPorTerra regraCapimPorTerra, RepositorioChuva chuva, Frases frases, Relogio relogio) : IRequestHandler<AreaDetalheQuery, BaseResult<AreaDetalheDto>>
+    ServicoCapimPorTerra regraCapimPorTerra, ServicoSemente regraSemente, RepositorioChuva chuva, Frases frases, Relogio relogio) : IRequestHandler<AreaDetalheQuery, BaseResult<AreaDetalheDto>>
 {
     public async Task<BaseResult<AreaDetalheDto>> Handle(AreaDetalheQuery request, CancellationToken cancelamento)
     {
@@ -63,7 +63,9 @@ public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
             vedacao = regraVedacao.Cartao(await vedacoes.DaAreaAsync(id, ServicoVedacao.Anteriores + 1, cancelamento), dados.Leituras, hoje);
             var terra = (await solos.DasAreasAsync([id], cancelamento)).GetValueOrDefault(id);
             var exames = await solos.ExamesAsync(contexto.Id, id, cancelamento);
-            solo = SoloParaATela.DoPasto(regraSolo, frases.Solo, terra, exames, contexto.Id, hoje, await QueCapimAsync(area, terra, exames, hoje, cancelamento));
+            var capins = await CapinsDaTerraAsync(area, terra, exames, hoje, cancelamento);
+            solo = SoloParaATela.DoPasto(regraSolo, frases.Solo, terra, exames, contexto.Id, hoje, SoloParaATela.QueCapim(regraCapimPorTerra, capins),
+                ServicoCapimPorTerra.ServePara(area.Tipo, area.ReservaLegal) ? SoloParaATela.Semente(regraSemente.Montar(terra?.Respostas, capins)) : null);
         }
 
         var desenhos = await areas.DesenhosAsync([id], cancelamento);
@@ -80,11 +82,12 @@ public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
     }
 
     /// <summary>Que capim combina com a terra, com a chuva da fazenda e o exame. A chuva só é lida quando a tela vai mostrar.</summary>
-    private async Task<QueCapimDto?> QueCapimAsync(Area area, SoloDoPasto? terra, IReadOnlyList<ExameSolo> exames, DateOnly hoje, CancellationToken cancelamento)
+    private async Task<CapinsDaTerra?> CapinsDaTerraAsync(Area area, SoloDoPasto? terra, IReadOnlyList<ExameSolo> exames, DateOnly hoje,
+        CancellationToken cancelamento)
     {
         if (terra is null || !ServicoCapimPorTerra.ServePara(area.Tipo, area.ReservaLegal)) return null;
         var serie = await chuva.ChuvaAsync(contexto.Id, ServicoPainel.InicioDoHistorico, hoje, cancelamento);
-        return SoloParaATela.QueCapim(regraCapimPorTerra, regraCapimPorTerra.Avaliar(terra.Respostas, ServicoChuva.MediaDoAno(serie, hoje), exames));
+        return regraCapimPorTerra.Avaliar(terra.Respostas, ServicoChuva.MediaDoAno(serie, hoje), exames);
     }
 
     private async Task<CapimDto> CapimAsync(Guid id, IReadOnlyList<LoteNoPasto> noPasto, DateOnly hoje, CancellationToken cancelamento)

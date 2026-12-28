@@ -76,15 +76,23 @@ public sealed class SoloApiTestes(ApiDeTeste api)
         var fazenda = $"/api/v1/fazendas/{c.Fazenda}";
         async Task<JsonElement> QueCapimAsync(Guid area) =>
             (await DadosAsync(cliente, $"{fazenda}/areas/{area}")).GetProperty("solo").TryGetProperty("queCapim", out var q) ? q : default;
+        async Task<JsonElement> SementeAsync(Guid area) =>
+            (await DadosAsync(cliente, $"{fazenda}/areas/{area}")).GetProperty("solo").TryGetProperty("semente", out var s) ? s : default;
         static bool Vazio(JsonElement e) => e.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null;
         static string? Grupo(JsonElement q, string capim) => q.GetProperty("grupos").EnumerateArray()
             .Single(g => g.GetProperty("capins").EnumerateArray().Any(x => x.GetProperty("nome").GetString() == capim)).GetProperty("codigo").GetString();
 
         Assert.True(Vazio(await QueCapimAsync(c.Pasto)));
+        // A conta da semente vem antes de contar a terra, sem dizer que combina
+        var semente = (await SementeAsync(c.Pasto)).GetProperty("capins").EnumerateArray().First();
+        Assert.Equal(("buffel", 6m, 30m), (semente.GetProperty("codigo").GetString(), semente.GetProperty("kgViavelPorHectare").GetDecimal(),
+            semente.GetProperty("minimo").GetProperty("kgPorHectare").GetDecimal()));
+        Assert.True(!semente.TryGetProperty("grupo", out var grupo) || Vazio(grupo));
         var terra = new { terra = "areia", pedra = "quase_nada", rasa = "nao", empoca = "nao" };
         foreach (var area in new[] { c.Pasto, c.Caatinga })
             Assert.Equal(HttpStatusCode.OK, (await cliente.PutAsJsonAsync($"{fazenda}/areas/{area}/solo", terra)).StatusCode);
         Assert.True(Vazio(await QueCapimAsync(c.Caatinga)));
+        Assert.True(Vazio(await SementeAsync(c.Caatinga)));
 
         // Três anos fechados com 400 mm: pouco para o massai, dentro da faixa do buffel
         var chuva = new RepositorioChuva(api.Fabrica);
@@ -97,6 +105,8 @@ public sealed class SoloApiTestes(ApiDeTeste api)
         Assert.Equal("Combina: Buffel.", q.GetProperty("resumo").GetString());
         Assert.Equal(["combina", "com_cuidado", "nao_combina"], q.GetProperty("grupos").EnumerateArray().Select(g => g.GetProperty("codigo").GetString()));
         Assert.Equal("nao_combina", Grupo(q, "Massai"));
+        Assert.Equal("nao_combina", (await SementeAsync(c.Pasto)).GetProperty("capins").EnumerateArray()
+            .Single(x => x.GetProperty("codigo").GetString() == "massai").GetProperty("grupo").GetString());
         Assert.Contains(q.GetProperty("avisos").EnumerateArray(), a => a.GetString()!.Contains("400 mm por ano", StringComparison.Ordinal));
 
         // O exame que vale para o pasto entra na conta
@@ -109,6 +119,7 @@ public sealed class SoloApiTestes(ApiDeTeste api)
         await using (var conexao = await api.Fabrica.AbrirAsync())
             await conexao.ExecuteAsync("UPDATE area SET reserva_legal = true WHERE id = @a", new { a = c.Pasto });
         Assert.True(Vazio(await QueCapimAsync(c.Pasto)));
+        Assert.True(Vazio(await SementeAsync(c.Pasto)));
     }
 
     [FatoComApi]

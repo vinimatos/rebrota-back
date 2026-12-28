@@ -30,6 +30,7 @@ public sealed class Frases
     public FrasesVedacao Vedacao { get; init; } = new();
     public FrasesSolo Solo { get; init; } = new();
     public FrasesCapimPorTerra CapimPorTerra { get; init; } = new();
+    public FrasesContaSemente ContaSemente { get; init; } = new();
     public FrasesEscore Escore { get; init; } = new();
     public FrasesCalendario Calendario { get; init; } = new();
     public FrasesEstoque Estoque { get; init; } = new();
@@ -439,6 +440,12 @@ public sealed class FrasesEscore
     public string QuedaConferir { get; init; } = "";
 }
 
+/// <summary>A conta da semente. Só as frases que a API manda; as outras da seção são da tela. Ver <see cref="ServicoSemente"/>.</summary>
+public sealed class FrasesContaSemente
+{
+    public string Pedra { get; init; } = "";
+}
+
 /// <summary>Que capim combina com a terra do pasto. Ver <see cref="ServicoCapimPorTerra"/>.</summary>
 public sealed class FrasesCapimPorTerra
 {
@@ -456,6 +463,7 @@ public sealed class FrasesCapimPorTerra
     public string NomeMarandu { get; init; } = "";
     public string NomeHumidicola { get; init; } = "";
     public string BomBuffel { get; init; } = "";
+    public string BomBuffelPedra { get; init; } = "";
     public string BomCorrente { get; init; } = "";
     public string BomAndropogon { get; init; } = "";
     public string NaoAguentaAgua { get; init; } = "";
@@ -465,9 +473,13 @@ public sealed class FrasesCapimPorTerra
     public string SemPesquisaAgua { get; init; } = "";
     public string SemPesquisaPedra { get; init; } = "";
     public string SemPesquisaRasa { get; init; } = "";
+    public string SemPesquisaPedraRasa { get; init; } = "";
+    public string BuffelRasa { get; init; } = "";
+    public string PedraVejaSeRasa { get; init; } = "";
     public string ChuvaPouca { get; init; } = "";
     public string ChuvaPerto { get; init; } = "";
     public string ChuvaPrecisa { get; init; } = "";
+    public string ChuvaPastoCerto { get; init; } = "";
     public string ChuvaDemais { get; init; } = "";
     public string CorrenteChuva { get; init; } = "";
     public string AndropogonChuva { get; init; } = "";

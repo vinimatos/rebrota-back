@@ -29,6 +29,11 @@ public sealed class ServicoCapimPorTerra(Frases frases)
     public const double ChuvaDoCorrente = 500;
     /// <summary>Chuva que a ficha do BRS Sarandi pede (Embrapa Cerrados, 2022); a cartilha do SENAR aceita menos de 500 mm.</summary>
     public const double ChuvaDoAndropogon = 800;
+    /// <summary>
+    /// O Pasto Certo (Embrapa, Comunicado Técnico 171) não recomenda braquiária nem Panicum abaixo disto, e a cartilha do SENAR
+    /// aceita a partir de 500 mm: entre os dois números, a tela conta que as fontes não concordam.
+    /// </summary>
+    public const double ChuvaDosExigentesNoPastoCerto = 800;
     /// <summary>A faixa do buffel (Embrapa Semiárido, Documentos 313).</summary>
     public const double ChuvaMinimaDoBuffel = 350, ChuvaMaximaDoBuffel = 1000;
     /// <summary>A chuva da fazenda é estimativa do satélite: até 10% do limite, para mais ou para menos, é "perto", não certeza. Escolha nossa.</summary>
@@ -96,12 +101,17 @@ public sealed class ServicoCapimPorTerra(Frases frases)
                 Cuidado(Textos.Humidicola);
                 break;
         }
-        // Para cascalho só o andropógon tem indicação; para terra rasa, nenhum
-        if (r.Pedra == QuantaPedra.Muita && capim != CapimParaPlantar.Andropogon) Cuidado(Textos.SemPesquisaPedra);
-        if (r.Rasa == true) Cuidado(Textos.SemPesquisaRasa);
+        // Em terra com pedra a Embrapa fala bem do andropógon (cascalho) e do buffel (áreas pedregosas). Pedra costuma vir com
+        // terra rasa, e para ela nenhum tem indicação: sem saber se é rasa, nenhum dos dois fica em "combina"
+        var vaiNaPedra = capim is CapimParaPlantar.Andropogon or CapimParaPlantar.Buffel;
+        var semPesquisaNaPedra = r.Pedra == QuantaPedra.Muita && !vaiNaPedra;
+        if (r.Rasa == true)
+            Cuidado(capim == CapimParaPlantar.Buffel ? Textos.BuffelRasa : semPesquisaNaPedra ? Textos.SemPesquisaPedraRasa : Textos.SemPesquisaRasa);
+        else if (semPesquisaNaPedra) Cuidado(Textos.SemPesquisaPedra);
+        else if (r is { Pedra: QuantaPedra.Muita, Rasa: null }) Cuidado(Textos.PedraVejaSeRasa);
 
         var pior = motivos.Count == 0 ? ComoCombina.Combina : motivos.Max(m => m.Como);
-        return new(capim, Nome(capim), pior, pior == ComoCombina.Combina ? Bom(capim) : string.Join(" ", motivos.Where(m => m.Como == pior).Select(m => m.Frase)));
+        return new(capim, Nome(capim), pior, pior == ComoCombina.Combina ? Bom(capim, r) : string.Join(" ", motivos.Where(m => m.Como == pior).Select(m => m.Frase)));
 
         // Sem saber se empoça, não dá para dizer que combina
         void NaoAguentaAgua(string frase)
@@ -114,6 +124,7 @@ public sealed class ServicoCapimPorTerra(Frases frases)
         {
             if (mm < ChuvaDosExigentes * (1 - MargemDaChuva)) Nao(Pede(Textos.ChuvaPouca, ChuvaDosExigentes));
             else if (mm < ChuvaDosExigentes * (1 + MargemDaChuva)) Cuidado(Pede(Textos.ChuvaPerto, ChuvaDosExigentes));
+            else if (mm < ChuvaDosExigentesNoPastoCerto) Cuidado(Pede(Textos.ChuvaPastoCerto, ChuvaDosExigentesNoPastoCerto));
             else if (mm is null) Cuidado(Pede(Textos.ChuvaPrecisa, ChuvaDosExigentes));
         }
     }
@@ -148,7 +159,7 @@ public sealed class ServicoCapimPorTerra(Frases frases)
         _ => Textos.GrupoNaoCombina,
     };
 
-    private string Nome(CapimParaPlantar capim) => capim switch
+    public string Nome(CapimParaPlantar capim) => capim switch
     {
         CapimParaPlantar.Buffel => Textos.NomeBuffel,
         CapimParaPlantar.Corrente => Textos.NomeCorrente,
@@ -160,9 +171,9 @@ public sealed class ServicoCapimPorTerra(Frases frases)
     };
 
     /// <summary>Por que combina. Só estes três chegam a "combina": os outros sempre pedem adubo, exame ou o técnico.</summary>
-    private string Bom(CapimParaPlantar capim) => capim switch
+    private string Bom(CapimParaPlantar capim, RespostasDoSolo r) => capim switch
     {
-        CapimParaPlantar.Buffel => Textos.BomBuffel,
+        CapimParaPlantar.Buffel => r.Pedra == QuantaPedra.Muita ? $"{Textos.BomBuffel} {Textos.BomBuffelPedra}" : Textos.BomBuffel,
         CapimParaPlantar.Corrente => Textos.BomCorrente,
         _ => Textos.BomAndropogon,
     };

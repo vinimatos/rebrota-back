@@ -38,6 +38,7 @@ public sealed class CapimPorTerraTestes
         var t = Avaliar(Drenada);
         Assert.Equal("Combina: Buffel, Corrente e Andropogon.", t.Resumo);
         Assert.Equal([ComCuidado, ComCuidado, ComCuidado], [Como(t, Massai), Como(t, PiataPaiaguas), Como(t, Marandu)]);
+        // Com 800 mm ou mais as fontes concordam: só o adubo pesa
         Assert.Equal(Textos.MassaiAdubo, Motivo(t, Massai));
         // A humidícola é para baixada: em terra que não empoça nem aparece
         Assert.DoesNotContain(t.Capins, c => c.Capim == Humidicola);
@@ -66,15 +67,34 @@ public sealed class CapimPorTerraTestes
     }
 
     [Fact]
-    public void Cascalho_SoOAndropogonTemIndicacao_ERasaNenhum()
+    public void Cascalho_CombinaComBuffelEAndropogon_SeATerraNaoForRasa()
     {
-        var pedra = Avaliar(Drenada with { Pedra = QuantaPedra.Muita });
-        Assert.Equal(Andropogon, Assert.Single(pedra.Capins, c => c.Como == Combina).Capim);
-        Assert.Equal(Textos.SemPesquisaPedra, Motivo(pedra, Buffel));
+        var pedra = Drenada with { Pedra = QuantaPedra.Muita };
+        var t = Avaliar(pedra);
+        Assert.Equal("Combina: Buffel e Andropogon.", t.Resumo);
+        Assert.Equal($"{Textos.BomBuffel} {Textos.BomBuffelPedra}", Motivo(t, Buffel));
+        Assert.Contains(Textos.SemPesquisaPedra, Motivo(t, Corrente));
+        // Cascalho em lugar seco: o andropógon volta para "com cuidado"
+        Assert.Equal("Combina: Buffel.", Avaliar(pedra, 480).Resumo);
 
-        var rasa = Avaliar(Drenada with { Rasa = true });
-        Assert.DoesNotContain(rasa.Capins, c => c.Como == Combina);
-        Assert.Contains(Textos.RasaComMata, rasa.Avisos);
+        // Pedra costuma vir com terra rasa: sem saber, ninguém fica sem ressalva
+        var semSaber = Avaliar(pedra with { Rasa = null });
+        Assert.Equal(Textos.ResumoNenhum, semSaber.Resumo);
+        Assert.Equal([Textos.PedraVejaSeRasa, Textos.PedraVejaSeRasa], [Motivo(semSaber, Buffel), Motivo(semSaber, Andropogon)]);
+    }
+
+    [Fact]
+    public void Rasa_NenhumCombina_NemComPedra()
+    {
+        foreach (var quanta in new QuantaPedra?[] { QuantaPedra.QuaseNada, QuantaPedra.Muita, null })
+        {
+            var t = Avaliar(Drenada with { Rasa = true, Pedra = quanta });
+            Assert.DoesNotContain(t.Capins, c => c.Como == Combina);
+            Assert.Equal(Textos.BuffelRasa, Motivo(t, Buffel));
+            Assert.Equal(Textos.SemPesquisaRasa, Motivo(t, Andropogon));
+            Assert.Equal(quanta == QuantaPedra.Muita ? Textos.SemPesquisaPedraRasa : Textos.SemPesquisaRasa, Motivo(t, Corrente));
+            Assert.Contains(Textos.RasaComMata, t.Avisos);
+        }
     }
 
     [Theory]
@@ -82,6 +102,8 @@ public sealed class CapimPorTerraTestes
     [InlineData(449, NaoCombina, "Pede 500 mm de chuva por ano ou mais, e aqui chove menos.")]
     [InlineData(450, ComCuidado, "e aqui chove perto disso")]
     [InlineData(549, ComCuidado, "e aqui chove perto disso")]
+    [InlineData(550, ComCuidado, "Um guia da Embrapa pede 800 mm")]
+    [InlineData(799, ComCuidado, "Um guia da Embrapa pede 800 mm")]
     public void Exigentes_PelaChuva(double mm, ComoCombina como, string trecho)
     {
         var t = Avaliar(Drenada, mm);

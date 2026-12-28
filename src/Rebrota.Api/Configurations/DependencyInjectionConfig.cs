@@ -163,6 +163,7 @@ public static class DependencyInjectionConfig
         services.AddSingleton<ServicoVedacao>();
         services.AddSingleton<ServicoSolo>();
         services.AddSingleton<ServicoCapimPorTerra>();
+        services.AddSingleton<ServicoSemente>();
         services.AddSingleton<ServicoVerminose>();
         services.AddSingleton<ServicoUreiaNaChuva>();
         services.AddSingleton<ServicoAvisosDoSino>();
