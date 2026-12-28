@@ -29,6 +29,7 @@ public sealed class Frases
     public FrasesCapim Capim { get; init; } = new();
     public FrasesVedacao Vedacao { get; init; } = new();
     public FrasesSolo Solo { get; init; } = new();
+    public FrasesCapimPorTerra CapimPorTerra { get; init; } = new();
     public FrasesEscore Escore { get; init; } = new();
     public FrasesCalendario Calendario { get; init; } = new();
     public FrasesEstoque Estoque { get; init; } = new();
@@ -436,6 +437,58 @@ public sealed class FrasesEscore
     public string Queda { get; init; } = "";
     public string QuedaPorQue { get; init; } = "";
     public string QuedaConferir { get; init; } = "";
+}
+
+/// <summary>Que capim combina com a terra do pasto. Ver <see cref="ServicoCapimPorTerra"/>.</summary>
+public sealed class FrasesCapimPorTerra
+{
+    public string Titulo { get; init; } = "";
+    public string Resumo { get; init; } = "";
+    public string ResumoNenhum { get; init; } = "";
+    public string GrupoCombina { get; init; } = "";
+    public string GrupoCuidado { get; init; } = "";
+    public string GrupoNaoCombina { get; init; } = "";
+    public string NomeBuffel { get; init; } = "";
+    public string NomeCorrente { get; init; } = "";
+    public string NomeAndropogon { get; init; } = "";
+    public string NomeMassai { get; init; } = "";
+    public string NomePiataPaiaguas { get; init; } = "";
+    public string NomeMarandu { get; init; } = "";
+    public string NomeHumidicola { get; init; } = "";
+    public string BomBuffel { get; init; } = "";
+    public string BomCorrente { get; init; } = "";
+    public string BomAndropogon { get; init; } = "";
+    public string NaoAguentaAgua { get; init; } = "";
+    public string AguentaMalAgua { get; init; } = "";
+    public string VejaSeEmpoca { get; init; } = "";
+    public string CorrenteAgua { get; init; } = "";
+    public string SemPesquisaAgua { get; init; } = "";
+    public string SemPesquisaPedra { get; init; } = "";
+    public string SemPesquisaRasa { get; init; } = "";
+    public string ChuvaPouca { get; init; } = "";
+    public string ChuvaPerto { get; init; } = "";
+    public string ChuvaPrecisa { get; init; } = "";
+    public string ChuvaDemais { get; init; } = "";
+    public string CorrenteChuva { get; init; } = "";
+    public string AndropogonChuva { get; init; } = "";
+    public string TerraAcida { get; init; } = "";
+    public string MassaiAdubo { get; init; } = "";
+    public string MassaiAreia { get; init; } = "";
+    public string FertilidadeMedia { get; init; } = "";
+    public string Humidicola { get; init; } = "";
+    public string SoParaCapimNovo { get; init; } = "";
+    public string Chuva { get; init; } = "";
+    public string SemChuva { get; init; } = "";
+    public string RasaComMata { get; init; } = "";
+    public string PartesDiferentes { get; init; } = "";
+    public string Faltam { get; init; } = "";
+    public string FaltaTerra { get; init; } = "";
+    public string FaltaPedra { get; init; } = "";
+    public string FaltaRasa { get; init; } = "";
+    public string FaltaEmpoca { get; init; } = "";
+    public string Orientacao { get; init; } = "";
+    public string FonteRotulo { get; init; } = "";
+    public string Fonte { get; init; } = "";
 }
 
 /// <summary>O solo de cada pasto e o exame de solo. Ver <see cref="ServicoSolo"/>.</summary>

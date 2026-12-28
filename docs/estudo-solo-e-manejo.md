@@ -81,11 +81,13 @@ mais fraco a cada ano". A calibração pelos cortes usa uma reta por fazenda: co
 
 ## Capim por solo (o que tem fonte)
 
+Aprofundado, com chuva, adubo e gado de corte, em [estudo-capim-por-solo.md](estudo-capim-por-solo.md).
+
 - **Buffel:** melhor em solo leve e profundo; vai bem no argiloso só se drenar; não aguenta encharcamento (Embrapa).
 - **Andropógon:** rústico, para solo ácido e pobre (Embrapa; SENAR).
 - **Humidícola:** a mais usada em baixada úmida; o **marandu** aguenta mal o encharcamento (Embrapa Amazônia Oriental). São
   dados de região chuvosa: confirmar se a humidícola serve na seca do sertão.
-- **Sem fonte por solo até agora:** corrente (*Urochloa mosambicensis*), massai, gramão e palma. O capim de cada
+- **Sem fonte por solo:** gramão. Corrente, massai e palma estão no outro estudo. O capim de cada
   pasto passou a ser perguntado junto com a terra, porque os dois andam juntos.
 
 ## O exame de solo, pedido ao proprietário
@@ -144,7 +146,7 @@ regra corrigida vale para todos.
 ## Proposta, em etapas
 
 **Situação (dezembro de 2026):** as etapas 1 e 2 estão no app ("A terra dos pastos", migration 0120). As respostas e o
-exame ficam guardados e aparecem na tela do pasto, e **nenhuma conta usa isso ainda**. Pasto dividido ou juntado depois da
+exame ficam guardados e aparecem na tela do pasto, e **nenhuma conta usa isso ainda** (só a orientação de capim, em [estudo-capim-por-solo.md](estudo-capim-por-solo.md)). Pasto dividido ou juntado depois da
 resposta começa sem resposta: a terra das partes pode ser diferente. As etapas 3 a 6 não começaram.
 
 1. **Perguntar o solo de cada pasto** (opcional, com "não sei"): areia, misturado ou barro; pouca, média ou muita pedra;

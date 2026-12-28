@@ -5,6 +5,7 @@ using System.Text.Json;
 using Dapper;
 using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
+using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Tests;
 
@@ -65,6 +66,49 @@ public sealed class SoloApiTestes(ApiDeTeste api)
         Assert.Equal((true, "Areia"), (linha.GetProperty("respondido").GetBoolean(), linha.GetProperty("resumo").GetString()));
         Assert.DoesNotContain(tela.GetProperty("pastos").EnumerateArray(), p => p.GetProperty("areaId").GetGuid() == c.Represa);
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.PutAsJsonAsync($"{fazenda}/areas/{c.Represa}/solo", new { terra = "areia" })).StatusCode);
+    }
+
+    [FatoComApi]
+    public async Task QueCapim_VemComATerra_UsaAChuvaEOExame_ENuncaNaCaatingaNemNaReserva()
+    {
+        var c = await Cenario.MontarAsync(api);
+        var cliente = await api.EntrarAsync(c.LoginDono);
+        var fazenda = $"/api/v1/fazendas/{c.Fazenda}";
+        async Task<JsonElement> QueCapimAsync(Guid area) =>
+            (await DadosAsync(cliente, $"{fazenda}/areas/{area}")).GetProperty("solo").TryGetProperty("queCapim", out var q) ? q : default;
+        static bool Vazio(JsonElement e) => e.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null;
+        static string? Grupo(JsonElement q, string capim) => q.GetProperty("grupos").EnumerateArray()
+            .Single(g => g.GetProperty("capins").EnumerateArray().Any(x => x.GetProperty("nome").GetString() == capim)).GetProperty("codigo").GetString();
+
+        Assert.True(Vazio(await QueCapimAsync(c.Pasto)));
+        var terra = new { terra = "areia", pedra = "quase_nada", rasa = "nao", empoca = "nao" };
+        foreach (var area in new[] { c.Pasto, c.Caatinga })
+            Assert.Equal(HttpStatusCode.OK, (await cliente.PutAsJsonAsync($"{fazenda}/areas/{area}/solo", terra)).StatusCode);
+        Assert.True(Vazio(await QueCapimAsync(c.Caatinga)));
+
+        // Três anos fechados com 400 mm: pouco para o massai, dentro da faixa do buffel
+        var chuva = new RepositorioChuva(api.Fabrica);
+        var inicio = new DateOnly(c.Hoje.Year - 3, 1, 1);
+        await using (var conexao = await api.Fabrica.AbrirAsync())
+            await conexao.ExecuteAsync("DELETE FROM chuva_diaria WHERE fazenda_id = @f", new { f = c.Fazenda });
+        await chuva.GravarChuvaAsync(c.Fazenda, "chirps_v3_sat", [.. Enumerable.Range(0, new DateOnly(c.Hoje.Year, 1, 1).DayNumber - inicio.DayNumber)
+            .Select(i => inicio.AddDays(i)).Select(d => new ChuvaDia(d, d is { Month: 3, Day: <= 10 } ? 40 : 0))]);
+        var q = await QueCapimAsync(c.Pasto);
+        Assert.Equal("Combina: Buffel.", q.GetProperty("resumo").GetString());
+        Assert.Equal(["combina", "com_cuidado", "nao_combina"], q.GetProperty("grupos").EnumerateArray().Select(g => g.GetProperty("codigo").GetString()));
+        Assert.Equal("nao_combina", Grupo(q, "Massai"));
+        Assert.Contains(q.GetProperty("avisos").EnumerateArray(), a => a.GetString()!.Contains("400 mm por ano", StringComparison.Ordinal));
+
+        // O exame que vale para o pasto entra na conta
+        var exame = await cliente.PostAsync($"{fazenda}/solo/exames", Exame(null, "", ("data", $"{c.Hoje:O}"), ("pastos", c.Pasto.ToString()),
+            ("aluminio", "0,5"), ("aluminioUnidade", "cmolc_por_litro")));
+        Assert.True(exame.IsSuccessStatusCode, await exame.Content.ReadAsStringAsync());
+        Assert.Equal("com_cuidado", Grupo(await QueCapimAsync(c.Pasto), "Buffel"));
+
+        // Virou reserva legal: some
+        await using (var conexao = await api.Fabrica.AbrirAsync())
+            await conexao.ExecuteAsync("UPDATE area SET reserva_legal = true WHERE id = @a", new { a = c.Pasto });
+        Assert.True(Vazio(await QueCapimAsync(c.Pasto)));
     }
 
     [FatoComApi]
