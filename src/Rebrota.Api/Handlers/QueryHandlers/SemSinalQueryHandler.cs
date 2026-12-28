@@ -14,7 +14,7 @@ namespace Rebrota.Api.Handlers.QueryHandlers;
 /// lançamento (estoque, custos, despesas, manejo, saúde, manutenção), as de cada lote e de cada pasto e o trato do dia de
 /// cada engorda no curral. Diferença: aqui as telas de dinheiro só entram para quem vê dinheiro (o vaqueiro receberia
 /// 403 nelas), as de cada pasto só para quem é da fazenda (o suporte e o administrador recebem 404 nelas), e as que não
-/// têm rota própria na API (o menu, a vedação e a medida do capim, que vêm na tela do pasto) ficam de fora.
+/// têm rota própria na API (o menu, a vedação, a medida do capim e a terra, que vêm na tela do pasto) ficam de fora.
 /// </summary>
 public sealed class SemSinalQueryHandler(ContextoDaFazenda contexto, RepositorioAreas areas, RepositorioGado gado,
     RepositorioManutencao manutencao, RepositorioCiclos ciclos) : IRequestHandler<SemSinalQuery, BaseResult<SemSinalDto>>
@@ -102,7 +102,13 @@ public sealed class SemSinalQueryHandler(ContextoDaFazenda contexto, Repositorio
                 if (comDinheiro) Por($"/lote/{l}/venda", $"{a}/lotes/{l}/venda");
             }
         }
-        foreach (var area in areas.Where(x => x.Tipo != TipoArea.Represa))
+        var pastos = areas.Where(x => x.Tipo != TipoArea.Represa).ToList();
+        if (comGado && pastos.Count > 0)
+        {
+            Por($"{f}/solo", $"{a}/solo");
+            Por($"{f}/solo/exame", $"{a}/solo");
+        }
+        foreach (var area in pastos)
         {
             Por($"/area/{area.Id}", $"{a}/areas/{area.Id}");
             // A saída do gado só existe em pasto e piquete (a caatinga responde 404)

@@ -59,7 +59,7 @@ public sealed record RetornoDeCampoDto(long Id, DateOnly Data, string Resposta, 
 
 /// <summary>
 /// O detalhe de uma área: a situação com todas as frases, a régua dos anos, os gráficos, o mapa, os retornos de campo
-/// e, para quem vê o gado, as frases do gado, "Quando mudar o lote", "Altura do capim" e "Pasto vedado".
+/// e, para quem vê o gado, as frases do gado, "Quando mudar o lote", "Altura do capim", "Pasto vedado" e a terra do pasto.
 /// </summary>
 public sealed record AreaDetalheDto(
     Guid AreaId,
@@ -87,6 +87,7 @@ public sealed record AreaDetalheDto(
     HoraDeMudarDto? HoraDeMudar,
     CapimDto? Capim,
     CartaoVedacao? Vedacao,
+    SoloDoPastoDto? Solo,
     GraficosDaAreaDto Graficos,
     JsonObject Mapa,
     IReadOnlyList<RetornoDeCampoDto> Retornos);

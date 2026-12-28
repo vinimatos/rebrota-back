@@ -35,4 +35,14 @@ public abstract class RebrotaControllerBase(IMediator mediator) : ControllerBase
         Response.Headers.CacheControl = guardar ? "private, max-age=86400" : "no-store";
         return File(arquivo.Conteudo, arquivo.Tipo, arquivo.Nome);
     }
+
+    /// <summary>O arquivo de um formulário (foto, laudo). O maior que o limite vai sem o conteúdo: o handler dá a mensagem no campo.</summary>
+    protected static async Task<Application.Commands.FotoEnviada?> ArquivoEnviadoAsync(IFormFile? arquivo, CancellationToken cancelamento)
+    {
+        if (arquivo is not { Length: > 0 }) return null;
+        if (arquivo.Length > Rebrota.Core.Dados.RepositorioRetornos.TamanhoMaximoFoto) return new(arquivo.ContentType, arquivo.Length, null);
+        using var memoria = new MemoryStream();
+        await arquivo.CopyToAsync(memoria, cancelamento);
+        return new(arquivo.ContentType, arquivo.Length, memoria.ToArray());
+    }
 }
