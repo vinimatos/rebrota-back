@@ -19,8 +19,6 @@ public sealed record CartaoVedacao(Vedacao? Aberta, IReadOnlyList<string> Frases
 /// </summary>
 public sealed class ServicoVedacao(Frases frases)
 {
-    /// <summary>Fim da época das chuvas (fevereiro a abril, que termina em <see cref="ServicoInverno.MesFim"/>): quando se costuma vedar.</summary>
-    public const int MesInicioDeVedar = 2;
     public const int JanelaAntes = 20;
     public const int JanelaDepois = 5;
     public const int DiasMinimos = 10;
@@ -50,7 +48,7 @@ public sealed class ServicoVedacao(Frases frases)
 
     /// <param name="daArea">As vedações da área (a aberta, se houver, e as anteriores), como vêm do banco.</param>
     /// <param name="leituras">Fotos do pasto desde 2018.</param>
-    public CartaoVedacao Cartao(IReadOnlyList<Vedacao> daArea, IReadOnlyList<LeituraPonto> leituras, DateOnly hoje)
+    public CartaoVedacao Cartao(IReadOnlyList<Vedacao> daArea, IReadOnlyList<LeituraPonto> leituras, EpocaDasChuvas epoca, DateOnly hoje)
     {
         var aberta = daArea.FirstOrDefault(v => v.Aberta);
         var anteriores = daArea.Where(v => !v.Aberta).OrderByDescending(v => v.LiberadaEm).Take(Anteriores).Select(v => Preencher(
@@ -58,7 +56,7 @@ public sealed class ServicoVedacao(Frases frases)
                 ("ate", Datas.PorExtenso(v.LiberadaEm!.Value, hoje)), ("dias", Numeros.Inteiro(v.LiberadaEm.Value.DayNumber - v.Desde.DayNumber))))
             .ToList();
         if (aberta is null)
-            return new(null, [], false, hoje.Month is >= MesInicioDeVedar and <= ServicoInverno.MesFim ? Textos.Epoca : null, anteriores);
+            return new(null, [], false, !epoca.HoraDeVedar(hoje) ? null : epoca.Origem == OrigemDaEpoca.Espalhada ? Textos.EpocaEspalhada : Textos.Epoca, anteriores);
 
         var dias = hoje.DayNumber - aberta.Desde.DayNumber;
         var lista = new List<string> { dias == 0 ? Textos.VedadoHoje

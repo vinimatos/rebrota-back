@@ -19,7 +19,7 @@ public enum EstadoInverno
 }
 
 /// <summary>
-/// O começo do inverno de um ano (de outubro de <see cref="Ano"/> a abril do ano seguinte).
+/// O começo do inverno de um ano (a época das chuvas que começa em <see cref="Ano"/>; ver <see cref="EpocaDasChuvas"/>).
 /// <see cref="Data"/>: o dia em que a chuva pegou, ou a chuva forte que espera confirmação.
 /// <see cref="FalsoComeco"/>: a última chuva forte que foi seguida de estiagem longa.
 /// </summary>
@@ -49,7 +49,7 @@ public sealed record VeranicoPrevisto(DateOnly Inicio, int Dias, bool AteOFim, D
 /// dias (dias com menos de <see cref="ServicoChuva.ChuvaMinimaDoDia"/> mm). Chuva forte seguida de estiagem longa é
 /// falso começo, e a busca continua depois dela. É o critério usado em estudos do semiárido, com os números
 /// ajustáveis aqui; vale conferir as datas com o que o produtor lembra.</item>
-/// <item>A época vai de 1º de outubro a 30 de abril. Dia sem dado (o satélite da chuva sai com semanas de atraso)
+/// <item>A época é a da fazenda (<see cref="EpocaDasChuvas"/>; na dúvida, de outubro a abril). Dia sem dado (o satélite da chuva sai com semanas de atraso)
 /// não conta como seco nem como chuvoso: a conta para no último dia com dado.</item>
 /// <item><b>Veranico na previsão</b>: <see cref="ServicoChuva.DiasDeEstiagem"/> dias seguidos ou mais sem chuva na
 /// previsão de 16 dias, de até 2 dias atrás.</item>
@@ -60,25 +60,17 @@ public sealed class ServicoInverno(Frases frases)
     public const double MmDoComeco = 20;
     public const int DiasDoComeco = 3;
     public const int DiasDeConfirmacao = 30;
-    public const int MesInicio = 10, MesFim = 4;
-    /// <summary>A série precisa começar até tantos dias depois de 1º de outubro para o inverno ser analisado.</summary>
+    /// <summary>A série precisa começar até tantos dias depois do começo da época para o inverno ser analisado.</summary>
     public const int ToleranciaDoInicio = 15;
     /// <summary>Sem a chuva pegar, a época só é julgada com pelo menos 90% dos dias com dado; abaixo disso, falta dado.</summary>
     public const double CoberturaMinima = 0.9;
 
     private FrasesInverno Textos => frases.Inverno;
 
-    /// <summary>O ano do inverno de hoje: de outubro a abril é a época; de maio a setembro, o inverno que passou.</summary>
-    public static int AnoDoInverno(DateOnly hoje) => hoje.Month >= MesInicio ? hoje.Year : hoje.Year - 1;
-
-    /// <summary>Hoje está dentro da época das chuvas (outubro a abril)?</summary>
-    public static bool NaEpoca(DateOnly hoje) => hoje.Month >= MesInicio || hoje.Month <= MesFim;
-
     /// <summary>O começo do inverno de <paramref name="ano"/>; nulo sem nenhum dado de chuva na época.</summary>
-    public static InvernoDoAno? Analisar(IReadOnlyList<ChuvaDia> chuva, int ano)
+    public static InvernoDoAno? Analisar(IReadOnlyList<ChuvaDia> chuva, EpocaDasChuvas epoca, int ano)
     {
-        var inicio = new DateOnly(ano, MesInicio, 1);
-        var fim = new DateOnly(ano + 1, MesFim, 30);
+        var (inicio, fim) = (epoca.Inicio(ano), epoca.Fim(ano));
         var dias = chuva.Where(c => c.Data >= inicio && c.Data <= fim.AddDays(DiasDeConfirmacao)).ToDictionary(c => c.Data, c => c.Mm);
         var naEpoca = dias.Keys.Where(d => d <= fim).ToList();
         // Sem dado desde o começo da época, não dá para saber se a chuva já tinha pegado antes
@@ -115,11 +107,11 @@ public sealed class ServicoInverno(Frases frases)
         return new(ano, estado, null, null, null, falso, diasSecos, ultimo);
     }
 
-    /// <summary>Onde a data cai na época do inverno <paramref name="ano"/>, de 0 (1º de outubro) a 1 (30 de abril).</summary>
-    public static double Posicao(DateOnly data, int ano)
+    /// <summary>Onde a data cai na época do inverno <paramref name="ano"/>, de 0 (o primeiro dia) a 1 (o último).</summary>
+    public static double Posicao(DateOnly data, EpocaDasChuvas epoca, int ano)
     {
-        var inicio = new DateOnly(ano, MesInicio, 1).DayNumber;
-        var fim = new DateOnly(ano + 1, MesFim, 30).DayNumber;
+        var inicio = epoca.Inicio(ano).DayNumber;
+        var fim = epoca.Fim(ano).DayNumber;
         return Math.Clamp((double)(data.DayNumber - inicio) / (fim - inicio), 0, 1);
     }
 
@@ -136,12 +128,12 @@ public sealed class ServicoInverno(Frases frases)
     }
 
     /// <summary>Todos os invernos com dado, do mais novo para o mais velho, para conferir com o que o produtor lembra.</summary>
-    public static IReadOnlyList<InvernoDoAno> AnoAAno(IReadOnlyList<ChuvaDia> chuva, DateOnly hoje)
+    public static IReadOnlyList<InvernoDoAno> AnoAAno(IReadOnlyList<ChuvaDia> chuva, EpocaDasChuvas epoca, DateOnly hoje)
     {
         if (chuva.Count == 0) return [];
-        var primeiro = AnoDoInverno(chuva.Min(c => c.Data));
-        return [.. Enumerable.Range(primeiro, AnoDoInverno(hoje) - primeiro + 1).Reverse()
-            .Select(ano => Analisar(chuva, ano)).OfType<InvernoDoAno>()];
+        var primeiro = epoca.AnoDe(chuva.Min(c => c.Data));
+        return [.. Enumerable.Range(primeiro, epoca.AnoDe(hoje) - primeiro + 1).Reverse()
+            .Select(ano => Analisar(chuva, epoca, ano)).OfType<InvernoDoAno>()];
     }
 
     /// <summary>A maior sequência de dias sem chuva na previsão de 16 dias, a partir de hoje; nulo se for menor que a estiagem.</summary>
@@ -164,11 +156,11 @@ public sealed class ServicoInverno(Frases frases)
     // ------------------------------------------------------------------ frases
 
     /// <summary>As frases do bloco "Começo do inverno" da tela Chuva.</summary>
-    public IReadOnlyList<string> FrasesDoInverno(InvernoDoAno? inverno, VeranicoPrevisto? veranico, DateOnly hoje)
+    public IReadOnlyList<string> FrasesDoInverno(InvernoDoAno? inverno, VeranicoPrevisto? veranico, EpocaDasChuvas epoca, DateOnly hoje)
     {
         if (inverno is null) return [Textos.SemDado];
         var lista = new List<string>();
-        var passou = !NaEpoca(hoje) && inverno.Ano == AnoDoInverno(hoje);
+        var passou = !epoca.Contem(hoje) && inverno.Ano == epoca.AnoDe(hoje);
         lista.Add(inverno.Estado switch
         {
             EstadoInverno.Pegou => Preencher(passou ? Textos.PegouPassado : Textos.Pegou, ("data", Datas.PorExtenso(inverno.Data!.Value, hoje)),
@@ -181,7 +173,7 @@ public sealed class ServicoInverno(Frases frases)
         });
         if (inverno.FalsoComeco is { } falso && inverno.Estado != EstadoInverno.Pegou)
             lista.Add(Preencher(Textos.FalsoComeco, ("data", Datas.PorExtenso(falso, hoje)), ("dias", inverno.DiasSecosDoFalso!.Value)));
-        if (NaEpoca(hoje) && inverno.Estado is EstadoInverno.AindaNao or EstadoInverno.Esperando)
+        if (epoca.Contem(hoje) && inverno.Estado is EstadoInverno.AindaNao or EstadoInverno.Esperando)
         {
             if (veranico is not null) lista.Add(FraseVeranico(veranico, hoje) + " " + Textos.Plantar);
             if (hoje.DayNumber - inverno.UltimoDado.DayNumber > 3)
@@ -194,10 +186,10 @@ public sealed class ServicoInverno(Frases frases)
     /// O cartão do inverno de hoje, em partes (selo, frase, avisos e a barra até confirmar), no lugar dos parágrafos
     /// empilhados. Nulo sem dado de chuva.
     /// </summary>
-    public CartaoInverno? Cartao(InvernoDoAno? inverno, VeranicoPrevisto? veranico, DateOnly hoje)
+    public CartaoInverno? Cartao(InvernoDoAno? inverno, VeranicoPrevisto? veranico, EpocaDasChuvas epoca, DateOnly hoje)
     {
         if (inverno is null) return null;
-        var passou = !NaEpoca(hoje) && inverno.Ano == AnoDoInverno(hoje);
+        var passou = !epoca.Contem(hoje) && inverno.Ano == epoca.AnoDe(hoje);
         var frase = inverno.Estado switch
         {
             EstadoInverno.Pegou => Preencher(passou ? Textos.PegouPassado : Textos.Pegou, ("data", Datas.PorExtenso(inverno.Data!.Value, hoje)),
@@ -209,7 +201,7 @@ public sealed class ServicoInverno(Frases frases)
         };
         string? falso = inverno.FalsoComeco is { } f && inverno.Estado != EstadoInverno.Pegou
             ? Preencher(Textos.FalsoComeco, ("data", Datas.PorExtenso(f, hoje)), ("dias", inverno.DiasSecosDoFalso!.Value)) : null;
-        var aberto = NaEpoca(hoje) && inverno.Estado is EstadoInverno.AindaNao or EstadoInverno.Esperando;
+        var aberto = epoca.Contem(hoje) && inverno.Estado is EstadoInverno.AindaNao or EstadoInverno.Esperando;
         string? aviso = aberto && veranico is not null ? FraseVeranico(veranico, hoje) : null;
         string? atraso = aberto && hoje.DayNumber - inverno.UltimoDado.DayNumber > 3
             ? Preencher(Textos.DadosAte, ("data", Datas.PorExtenso(inverno.UltimoDado, hoje))) : null;
@@ -221,22 +213,22 @@ public sealed class ServicoInverno(Frases frases)
             barra = new((double)passados / DiasDeConfirmacao, Curta(de), Curta(ate),
                 Preencher(Textos.FaltamDias, ("dias", DiasDeConfirmacao - passados)));
         }
-        var notaUreia = NaEpoca(hoje) && inverno.Estado is EstadoInverno.Pegou or EstadoInverno.Esperando ? Textos.NotaUreia : null;
+        var notaUreia = epoca.Contem(hoje) && inverno.Estado is EstadoInverno.Pegou or EstadoInverno.Esperando ? Textos.NotaUreia : null;
         return new(inverno.Estado, SeloDo(inverno.Estado), frase, falso, aviso, aviso is null ? null : Textos.Plantar, atraso, barra, notaUreia);
     }
 
     /// <summary>Os invernos na linha do tempo (do mais novo ao mais velho): posição do dia em que pegou e o selo de cada ano.</summary>
-    public IReadOnlyList<InvernoNaLinha> LinhaDoTempo(IReadOnlyList<InvernoDoAno> anos, DateOnly hoje) =>
-        [.. anos.Select(a => new InvernoNaLinha($"{a.Ano}/{(a.Ano + 1) % 100:00}", a.Estado,
-            a.Data is { } d && a.Estado is EstadoInverno.Pegou or EstadoInverno.Esperando ? Posicao(d, a.Ano) : null,
+    public IReadOnlyList<InvernoNaLinha> LinhaDoTempo(IReadOnlyList<InvernoDoAno> anos, EpocaDasChuvas epoca) =>
+        [.. anos.Select(a => new InvernoNaLinha(epoca.Rotulo(a.Ano), a.Estado,
+            a.Data is { } d && a.Estado is EstadoInverno.Pegou or EstadoInverno.Esperando ? Posicao(d, epoca, a.Ano) : null,
             a.Data is { } dd && a.Estado is EstadoInverno.Pegou or EstadoInverno.Esperando
                 ? Datas.PorExtenso(dd, new DateOnly(dd.Year, 1, 1)) : SeloDo(a.Estado).ToLowerInvariant(),
-            LinhaDoAno(a, hoje)))];
+            LinhaDoAno(a, epoca)))];
 
-    /// <summary>Os meses da linha do tempo (out a abr), com a posição do dia 1 de cada um.</summary>
-    public static IReadOnlyList<(string Mes, double Posicao)> MesesDaEpoca(int ano) =>
-        [.. Enumerable.Range(0, 7).Select(i => new DateOnly(ano, MesInicio, 1).AddMonths(i))
-            .Select(d => (Datas.MesesCurtos[d.Month - 1], Posicao(d, ano)))];
+    /// <summary>Os meses da linha do tempo, com a posição do dia 1 de cada um.</summary>
+    public static IReadOnlyList<(string Mes, double Posicao)> MesesDaEpoca(EpocaDasChuvas epoca, int ano) =>
+        [.. Enumerable.Range(0, epoca.Meses).Select(i => epoca.Inicio(ano).AddMonths(i))
+            .Select(d => (Datas.MesesCurtos[d.Month - 1], Posicao(d, epoca, ano)))];
 
     public string SeloDo(EstadoInverno estado) => estado switch
     {
@@ -253,42 +245,42 @@ public sealed class ServicoInverno(Frases frases)
     /// Os anos anteriores numa frase: em quantos a chuva pegou e o mês em que mais pegou (no empate, o mais cedo na época).
     /// Só épocas completas (pegou ou não pegou), sem a de hoje; nulo com menos de 3.
     /// </summary>
-    public string? ResumoDosAnos(IReadOnlyList<InvernoDoAno> anos, DateOnly hoje)
+    public string? ResumoDosAnos(IReadOnlyList<InvernoDoAno> anos, EpocaDasChuvas epoca, DateOnly hoje)
     {
-        var completos = Completos(anos, hoje);
+        var completos = Completos(anos, epoca, hoje);
         if (completos.Count < AnosMinimosNoResumo) return null;
         var pegou = completos.Where(a => a.Estado == EstadoInverno.Pegou).ToList();
-        if (MesMaisComum(anos, hoje) is not { } mes) return Preencher(Textos.ResumoAnosNenhum, ("total", completos.Count));
+        if (MesMaisComum(anos, epoca, hoje) is not { } mes) return Preencher(Textos.ResumoAnosNenhum, ("total", completos.Count));
         return Preencher(Textos.ResumoAnos, ("pegou", pegou.Count), ("total", completos.Count), ("mes", Datas.NomeDoMes(mes)));
     }
 
     /// <summary>Anos completos (antes do inverno de hoje) necessários para dizer o mês em que a chuva costuma pegar.</summary>
     public const int AnosMinimosNoResumo = 3;
 
-    private static List<InvernoDoAno> Completos(IReadOnlyList<InvernoDoAno> anos, DateOnly hoje) =>
-        [.. anos.Where(a => a.Ano < AnoDoInverno(hoje) && a.Estado is EstadoInverno.Pegou or EstadoInverno.NaoPegou)];
+    private static List<InvernoDoAno> Completos(IReadOnlyList<InvernoDoAno> anos, EpocaDasChuvas epoca, DateOnly hoje) =>
+        [.. anos.Where(a => a.Ano < epoca.AnoDe(hoje) && a.Estado is EstadoInverno.Pegou or EstadoInverno.NaoPegou)];
 
     /// <summary>
     /// O mês em que a chuva mais vezes pegou nos anos completos (no empate, o mais cedo na época); nulo com menos de
     /// <see cref="AnosMinimosNoResumo"/> anos completos ou se ela nunca pegou.
     /// </summary>
-    public static int? MesMaisComum(IReadOnlyList<InvernoDoAno> anos, DateOnly hoje)
+    public static int? MesMaisComum(IReadOnlyList<InvernoDoAno> anos, EpocaDasChuvas epoca, DateOnly hoje)
     {
-        var completos = Completos(anos, hoje);
+        var completos = Completos(anos, epoca, hoje);
         if (completos.Count < AnosMinimosNoResumo) return null;
         var pegou = completos.Where(a => a.Estado == EstadoInverno.Pegou).ToList();
         if (pegou.Count == 0) return null;
         return pegou.GroupBy(a => a.Data!.Value.Month)
-            .OrderByDescending(g => g.Count()).ThenBy(g => (g.Key - MesInicio + 12) % 12).First().Key;
+            .OrderByDescending(g => g.Count()).ThenBy(g => EpocaDasChuvas.Distancia(epoca.MesInicio, g.Key)).First().Key;
     }
 
     public string LegendaPegou => Textos.LegendaPegou;
     public string LegendaEsperando => Textos.LegendaEsperando;
 
     /// <summary>"2025/2026: a chuva pegou em 3 de dezembro" (ou "não pegou", "ainda não pegou", "esperando").</summary>
-    public string LinhaDoAno(InvernoDoAno inverno, DateOnly hoje)
+    public string LinhaDoAno(InvernoDoAno inverno, EpocaDasChuvas epoca)
     {
-        var ano = $"{inverno.Ano}/{inverno.Ano + 1}";
+        var ano = epoca.RotuloLongo(inverno.Ano);
         return inverno.Estado switch
         {
             EstadoInverno.Pegou => Preencher(Textos.AnoPegou, ("ano", ano), ("data", Datas.PorExtenso(inverno.Data!.Value, new DateOnly(inverno.Data!.Value.Year, 1, 1)))),
@@ -302,9 +294,9 @@ public sealed class ServicoInverno(Frases frases)
     public string Regra => Preencher(Textos.Regra, ("mm", Mm(MmDoComeco)), ("dias", ServicoChuva.DiasDeEstiagem), ("mes", DiasDeConfirmacao));
 
     /// <summary>Ponto de atenção: veranico na previsão enquanto a chuva ainda não pegou (só na época das chuvas).</summary>
-    public IReadOnlyList<PontoDeAtencao> Pontos(InvernoDoAno? inverno, VeranicoPrevisto? veranico, DateOnly hoje)
+    public IReadOnlyList<PontoDeAtencao> Pontos(InvernoDoAno? inverno, VeranicoPrevisto? veranico, EpocaDasChuvas epoca, DateOnly hoje)
     {
-        if (veranico is null || !NaEpoca(hoje) || inverno is not { Estado: EstadoInverno.AindaNao or EstadoInverno.Esperando }) return [];
+        if (veranico is null || !epoca.Contem(hoje) || inverno is not { Estado: EstadoInverno.AindaNao or EstadoInverno.Esperando }) return [];
         return [new(RecursoAtencao.Clima, 2, Guid.Empty, Textos.Onde, Textos.VeranicoRotulo, FraseVeranico(veranico, hoje),
             Textos.VeranicoPorQue, Textos.Plantar, veranico.EmitidaEm, OrigemDado.Previsao, Textos.MaisCertezaPluviometro)];
     }

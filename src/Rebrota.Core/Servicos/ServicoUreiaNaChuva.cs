@@ -64,12 +64,13 @@ public sealed class ServicoUreiaNaChuva(Frases frases)
     /// </summary>
     /// <param name="inverno">O começo das chuvas da época de hoje (<see cref="ServicoInverno.Analisar"/>); fora da época não conta.</param>
     /// <param name="chuva">A chuva dos últimos dias (pluviômetro ou satélite).</param>
-    public static ChuvaParaUreia? Gatilho(InvernoDoAno? inverno, IEnumerable<ChuvaDia> chuva, Previsao? previsao, DateOnly hoje)
+    public static ChuvaParaUreia? Gatilho(InvernoDoAno? inverno, IEnumerable<ChuvaDia> chuva, Previsao? previsao, EpocaDasChuvas epoca,
+        DateOnly hoje)
     {
         if (chuva.Where(c => c.Mm >= LinhaDoTempo.ChuvaForteMm && c.Data <= hoje && hoje.DayNumber - c.Data.DayNumber < DiasDaChuva)
                 .MaxBy(c => c.Data) is { } forte)
             return new(GatilhoUreia.ChuvaForte, forte.Data, forte.Mm);
-        if (ServicoInverno.NaEpoca(hoje) && inverno is { Data: { } comeco } && inverno.Ano == ServicoInverno.AnoDoInverno(hoje)
+        if (epoca.Contem(hoje) && inverno is { Data: { } comeco } && inverno.Ano == epoca.AnoDe(hoje)
             && inverno.Estado is EstadoInverno.Pegou or EstadoInverno.Esperando)
             return new(inverno.Estado == EstadoInverno.Pegou ? GatilhoUreia.Pegou : GatilhoUreia.Comecou, comeco, null);
         if (previsao is not null && hoje.DayNumber - previsao.EmitidaEm.DayNumber <= DiasDaPrevisaoValer
@@ -95,20 +96,20 @@ public sealed class ServicoUreiaNaChuva(Frases frases)
     /// Uma notificação por lote e por época (<see cref="Chave"/>): avisar de novo a cada chuva viraria barulho; o ponto de
     /// atenção continua no Início enquanto a chuva dispara.
     /// </summary>
-    public IReadOnlyList<NovaNotificacao> Notificacoes(IReadOnlyList<LoteComUreia> lotes, ChuvaParaUreia? chuva, DateOnly hoje)
+    public IReadOnlyList<NovaNotificacao> Notificacoes(IReadOnlyList<LoteComUreia> lotes, ChuvaParaUreia? chuva, EpocaDasChuvas epoca, DateOnly hoje)
     {
         if (chuva is null) return [];
         var conferir = chuva.Gatilho == GatilhoUreia.Previsao ? Textos.ConferirPrevisao : Textos.Conferir;
-        return [.. lotes.Select(l => new NovaNotificacao(TipoNotificacao.Ureia, Chave(l.Id, hoje), hoje,
+        return [.. lotes.Select(l => new NovaNotificacao(TipoNotificacao.Ureia, Chave(l.Id, epoca, hoje), hoje,
             Preencher(Textos.NotificacaoTitulo, ("lote", l.Nome)), $"{Evento(chuva, hoje)} {DoLote(l)} {conferir}", $"/lote/{l.Id}"))];
     }
 
     /// <summary>
-    /// "ureia:2026:{lote}" na época das chuvas (de outubro a abril, pelo ano em que começa); fora dela, chuva forte
+    /// "ureia:2026:{lote}" na época das chuvas (pelo ano em que começa); fora dela, chuva forte
     /// isolada, "ureia:2027-seca:{lote}".
     /// </summary>
-    public static string Chave(Guid loteId, DateOnly hoje) =>
-        ServicoInverno.NaEpoca(hoje) ? $"ureia:{ServicoInverno.AnoDoInverno(hoje)}:{loteId}" : $"ureia:{hoje.Year}-seca:{loteId}";
+    public static string Chave(Guid loteId, EpocaDasChuvas epoca, DateOnly hoje) =>
+        epoca.Contem(hoje) ? $"ureia:{epoca.AnoDe(hoje)}:{loteId}" : $"ureia:{epoca.AnoQueVem(hoje)}-seca:{loteId}";
 
     private string Evento(ChuvaParaUreia chuva, DateOnly hoje)
     {

@@ -385,14 +385,17 @@ public sealed class FrasesCalendario
     public string SilagemTexto { get; init; } = "";
     public string VedarTitulo { get; init; } = "";
     public string VedarQuando { get; init; } = "";
+    public string VedarQuandoEspalhada { get; init; } = "";
     public string VedarTexto { get; init; } = "";
     public string VedarSituacao { get; init; } = "";
     public string VedarNenhum { get; init; } = "";
     public string ContaTitulo { get; init; } = "";
     public string ContaQuando { get; init; } = "";
+    public string ContaQuandoEspalhada { get; init; } = "";
     public string ContaTexto { get; init; } = "";
     public string SecaTitulo { get; init; } = "";
     public string SecaQuando { get; init; } = "";
+    public string SecaQuandoEspalhada { get; init; } = "";
     public string SecaTexto { get; init; } = "";
     public string SecaSituacao { get; init; } = "";
     public string SecaEmDia { get; init; } = "";
@@ -635,6 +638,7 @@ public sealed class FrasesVedacao
     public string Titulo { get; init; } = "";
     public string Explicacao { get; init; } = "";
     public string Epoca { get; init; } = "";
+    public string EpocaEspalhada { get; init; } = "";
     public string Referencia { get; init; } = "";
     public string VedadoDesde { get; init; } = "";
     public string VedadoHoje { get; init; } = "";
@@ -1952,6 +1956,13 @@ public sealed class FrasesAguaDoLote
 /// <summary>Começo do inverno e veranico (tela Chuva e ponto de atenção). Ver <see cref="ServicoInverno"/>.</summary>
 public sealed class FrasesInverno
 {
+    /// <summary>A época das chuvas da fazenda, numa linha, e de onde ela saiu (<see cref="EpocaDasChuvas"/>).</summary>
+    public string Epoca { get; init; } = "";
+    public string EpocaEspalhada { get; init; } = "";
+    public string EpocaDaFazenda { get; init; } = "";
+    public string EpocaComum { get; init; } = "";
+    public string EpocaEspalhadaExplica { get; init; } = "";
+    public string EpocaPoucosAnos { get; init; } = "";
     public string MaisCertezaPluviometro { get; init; } = "";
     /// <summary>A nota discreta da ureia no cartão, com a chuva que pegou ou espera confirmar (sem rótulo nem cor).</summary>
     public string NotaUreia { get; init; } = "";

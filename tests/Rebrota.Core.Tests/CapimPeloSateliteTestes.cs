@@ -97,7 +97,7 @@ public class CapimPeloSateliteTestes
     {
         var hoje = new DateOnly(2026, 11, 1);
         var leituras = Invernos((2019, 0.72), (2020, 0.71), (2021, 0.70), (2022, 0.66), (2023, 0.63), (2024, 0.60), (2025, 0.57));
-        var p = ServicoCapimPeloSatelite.PerdeForca(A, "Pasto Grande", leituras, Chuva(hoje), hoje)!;
+        var p = ServicoCapimPeloSatelite.PerdeForca(A, "Pasto Grande", leituras, Chuva(hoje), EpocaDasChuvas.DoSertao, hoje)!;
 
         Assert.Equal(2019, p.DesdeAno);
         Assert.Equal(7, p.Invernos);
@@ -121,7 +121,7 @@ public class CapimPeloSateliteTestes
             var inverno = d.Month >= 10 ? d.Year : d.Year - 1;
             chuva.Add(new(d, 8 - (inverno - 2019) * 1.0));
         }
-        Assert.Null(ServicoCapimPeloSatelite.PerdeForca(A, "Pasto", leituras, chuva, hoje));
+        Assert.Null(ServicoCapimPeloSatelite.PerdeForca(A, "Pasto", leituras, chuva, EpocaDasChuvas.DoSertao, hoje));
     }
 
     [Fact]
@@ -129,8 +129,8 @@ public class CapimPeloSateliteTestes
     {
         var hoje = new DateOnly(2026, 11, 1);
         // Menos de 6 invernos: a série do boletim da Embrapa não fecha
-        Assert.Null(ServicoCapimPeloSatelite.PerdeForca(A, "P", Invernos((2021, 0.75), (2022, 0.7), (2023, 0.65), (2024, 0.6), (2025, 0.55)), [], hoje));
-        Assert.Null(ServicoCapimPeloSatelite.PerdeForca(A, "P", Invernos((2020, 0.70), (2021, 0.71), (2022, 0.69), (2023, 0.70), (2024, 0.71), (2025, 0.70)), [], hoje));
+        Assert.Null(ServicoCapimPeloSatelite.PerdeForca(A, "P", Invernos((2021, 0.75), (2022, 0.7), (2023, 0.65), (2024, 0.6), (2025, 0.55)), [], EpocaDasChuvas.DoSertao, hoje));
+        Assert.Null(ServicoCapimPeloSatelite.PerdeForca(A, "P", Invernos((2020, 0.70), (2021, 0.71), (2022, 0.69), (2023, 0.70), (2024, 0.71), (2025, 0.70)), [], EpocaDasChuvas.DoSertao, hoje));
     }
 
     [Fact]
@@ -139,9 +139,9 @@ public class CapimPeloSateliteTestes
         var hoje = new DateOnly(2026, 11, 1);
         (int, double)[] Serie(double porAno) => [.. Enumerable.Range(0, 7).Select(i => (2019 + i, 0.70 + porAno * i))];
         // Queda de 0,003 por ano: degradação leve no boletim (de −0,005 a −0,001), não avisa
-        Assert.Null(ServicoCapimPeloSatelite.PerdeForca(A, "P", Invernos(Serie(-0.003)), [], hoje));
+        Assert.Null(ServicoCapimPeloSatelite.PerdeForca(A, "P", Invernos(Serie(-0.003)), [], EpocaDasChuvas.DoSertao, hoje));
         // Queda de 0,006 por ano: moderada (abaixo de −0,005), avisa
-        var p = ServicoCapimPeloSatelite.PerdeForca(A, "P", Invernos(Serie(-0.006)), [], hoje)!;
+        var p = ServicoCapimPeloSatelite.PerdeForca(A, "P", Invernos(Serie(-0.006)), [], EpocaDasChuvas.DoSertao, hoje)!;
         Assert.False(p.ComChuva);
         Assert.Equal(7, p.Invernos);
     }

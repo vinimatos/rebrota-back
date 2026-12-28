@@ -180,8 +180,10 @@ public sealed class LoteDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
             // A comida do lote até a chuva pegar, pelas datas em que ela pegou aqui (ano bom, normal e seco)
             if (lote.Ativo && await comparador.ComidaAsync(lote.FazendaId, lote.Id, hoje, cancelamento) is { ReaisDia: > 0 } comida)
             {
-                var invernos = ServicoInverno.AnoAAno(await chuva.ChuvaAsync(lote.FazendaId, new DateOnly(2018, 1, 1), hoje, cancelamento), hoje);
-                comidaAteAChuva = [.. ServicoCenariosDeChuva.Cenarios(invernos, hoje)
+                var chuvaDaFazenda = await chuva.ChuvaAsync(lote.FazendaId, ServicoPainel.InicioDoHistorico, hoje, cancelamento);
+                var epoca = EpocaDasChuvas.Da(chuvaDaFazenda, hoje);
+                var invernos = ServicoInverno.AnoAAno(chuvaDaFazenda, epoca, hoje);
+                comidaAteAChuva = [.. ServicoCenariosDeChuva.Cenarios(invernos, epoca, hoje)
                     .Select(c => regraCenarios.Comida(c, comida.ReaisDia * (c.Ate.DayNumber - hoje.DayNumber), hoje))];
             }
             else pedirPreco = recente is not null && ServicoGanho.FaltaPreco(recente, suplementos);

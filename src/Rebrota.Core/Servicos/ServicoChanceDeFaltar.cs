@@ -14,7 +14,7 @@ public sealed record ChanceDeFaltar(string Fonte, DateOnly Acaba, int Faltou, in
 /// que o app conhece (desde 2018), com o dia em que a chuva pegou em cada um (<see cref="ServicoInverno"/>):
 /// <list type="bullet">
 /// <item>O dia em que a fonte acaba (meio da faixa da Autonomia, que conta sem chuva) é posto no calendário do inverno
-/// (dias desde 1º de outubro). Faltou num ano quando a chuva daquele ano pegou depois desse dia, ou não pegou.</item>
+/// (dias desde o começo da época). Faltou num ano quando a chuva daquele ano pegou depois desse dia, ou não pegou.</item>
 /// <item>No meio da época, com a chuva ainda sem pegar, só contam os anos em que ela também não tinha pegado até a data
 /// de hoje: é a chance sabendo que ainda não choveu.</item>
 /// <item>Precisa de pelo menos <see cref="MinimoAnos"/> invernos. Com a chuva deste ano já pegando, não há o que contar.</item>
@@ -27,20 +27,20 @@ public sealed class ServicoChanceDeFaltar(Frases frases)
 
     private FrasesChanceDeFaltar Textos => frases.ChanceDeFaltar;
 
-    /// <summary>Dias desde 1º de outubro do inverno em que a data cai (o inverno de maio a setembro é o que vem).</summary>
-    private static int DiaDoInverno(DateOnly data, int anoDoInverno) => data.DayNumber - new DateOnly(anoDoInverno, ServicoInverno.MesInicio, 1).DayNumber;
+    /// <summary>Dias desde o começo do inverno em que a data cai (na seca, o inverno é o que vem).</summary>
+    private static int DiaDoInverno(DateOnly data, EpocaDasChuvas epoca, int anoDoInverno) =>
+        data.DayNumber - epoca.Inicio(anoDoInverno).DayNumber;
 
-    public static IReadOnlyList<ChanceDeFaltar> Calcular(AutonomiaDaFazenda autonomia, IReadOnlyList<ChuvaDia> chuva, DateOnly hoje)
+    public static IReadOnlyList<ChanceDeFaltar> Calcular(AutonomiaDaFazenda autonomia, IReadOnlyList<ChuvaDia> chuva, EpocaDasChuvas epoca, DateOnly hoje)
     {
-        var naEpoca = ServicoInverno.NaEpoca(hoje);
-        // Na seca (maio a setembro), o inverno que importa é o que começa em outubro
-        var anoAtual = naEpoca ? ServicoInverno.AnoDoInverno(hoje) : hoje.Year;
-        if (naEpoca && ServicoInverno.Analisar(chuva, anoAtual) is { Estado: EstadoInverno.Pegou or EstadoInverno.Esperando }) return [];
+        // Na seca, o inverno que importa é o que vem
+        var anoAtual = epoca.AnoQueVem(hoje);
+        if (epoca.Contem(hoje) && ServicoInverno.Analisar(chuva, epoca, anoAtual) is { Estado: EstadoInverno.Pegou or EstadoInverno.Esperando }) return [];
 
-        var hojeNoInverno = Math.Max(0, DiaDoInverno(hoje, anoAtual));
-        var passados = ServicoInverno.AnoAAno(chuva, hoje)
+        var hojeNoInverno = Math.Max(0, DiaDoInverno(hoje, epoca, anoAtual));
+        var passados = ServicoInverno.AnoAAno(chuva, epoca, hoje)
             .Where(i => i.Ano < anoAtual && i.Estado is EstadoInverno.Pegou or EstadoInverno.NaoPegou)
-            .Select(i => (i.Ano, Pegou: i.Estado == EstadoInverno.Pegou ? DiaDoInverno(i.Data!.Value, i.Ano) : int.MaxValue))
+            .Select(i => (i.Ano, Pegou: i.Estado == EstadoInverno.Pegou ? DiaDoInverno(i.Data!.Value, epoca, i.Ano) : int.MaxValue))
             // Sabendo que a chuva ainda não pegou até hoje: só os anos em que ela também não tinha pegado
             .Where(i => i.Pegou >= hojeNoInverno)
             .ToList();
@@ -53,7 +53,7 @@ public sealed class ServicoChanceDeFaltar(Frases frases)
             var ate = fonte.Ate ?? de;
             var acaba = DateOnly.FromDayNumber((de.DayNumber + ate.DayNumber) / 2);
             if (acaba < hoje) continue;
-            var dia = DiaDoInverno(acaba, anoAtual);
+            var dia = DiaDoInverno(acaba, epoca, anoAtual);
             lista.Add(new(fonte.Nome, acaba, passados.Count(p => p.Pegou > dia), passados.Count, passados.Min(p => p.Ano)));
         }
         return lista;

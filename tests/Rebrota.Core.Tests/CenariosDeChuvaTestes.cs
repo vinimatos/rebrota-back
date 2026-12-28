@@ -23,11 +23,11 @@ public class CenariosDeChuvaTestes
     [Fact]
     public void Cenarios_MaisCedo_DoMeio_EMaisTarde_NoInvernoQueVem()
     {
-        var c = ServicoCenariosDeChuva.Cenarios(Invernos(Ano(2026, EstadoInverno.AindaNao)), new(2026, 11, 1));
+        var c = ServicoCenariosDeChuva.Cenarios(Invernos(Ano(2026, EstadoInverno.AindaNao)), EpocaDasChuvas.DoSertao, new(2026, 11, 1));
 
         Assert.Equal([AnoDeChuva.Bom, AnoDeChuva.Normal, AnoDeChuva.Seco], c.Select(x => x.Ano));
         Assert.Equal(new DateOnly(2026, 11, 20), c[0].Ate);
-        Assert.Equal(2024, c[0].Exemplo);
+        Assert.Equal("2024/2025", c[0].Exemplo);
         // Do meio entre 20/11, 5/12, 18/12, 8/1 e o fim de abril: 18 de dezembro
         Assert.Equal(new DateOnly(2026, 12, 18), c[1].Ate);
         // Ano seco: o inverno em que a chuva não pegou conta até o fim de abril
@@ -38,29 +38,28 @@ public class CenariosDeChuvaTestes
     [Fact]
     public void Cenarios_DataQueJaPassouSemChover_SaiDaLista()
     {
-        var c = ServicoCenariosDeChuva.Cenarios(Invernos(Ano(2026, EstadoInverno.AindaNao)), new(2026, 12, 10));
+        var c = ServicoCenariosDeChuva.Cenarios(Invernos(Ano(2026, EstadoInverno.AindaNao)), EpocaDasChuvas.DoSertao, new(2026, 12, 10));
         Assert.Equal([AnoDeChuva.Normal, AnoDeChuva.Seco], c.Select(x => x.Ano));
     }
 
     [Fact]
     public void Cenarios_ForaDaEpoca_ProximoInverno()
     {
-        var c = ServicoCenariosDeChuva.Cenarios(Invernos(), new(2026, 6, 15));
+        var c = ServicoCenariosDeChuva.Cenarios(Invernos(), EpocaDasChuvas.DoSertao, new(2026, 6, 15));
         Assert.Equal(new DateOnly(2026, 11, 20), c[0].Ate);
     }
 
     [Fact]
     public void Cenarios_ChuvaJaPegouOuPoucosInvernos_Vazio()
     {
-        Assert.Empty(ServicoCenariosDeChuva.Cenarios(Invernos(Ano(2026, EstadoInverno.Pegou, new(2026, 11, 3))), new(2026, 11, 20)));
-        Assert.Empty(ServicoCenariosDeChuva.Cenarios([Ano(2025, EstadoInverno.Pegou, new(2025, 12, 1)), Ano(2024, EstadoInverno.NaoPegou)],
-            new(2026, 11, 1)));
+        Assert.Empty(ServicoCenariosDeChuva.Cenarios(Invernos(Ano(2026, EstadoInverno.Pegou, new(2026, 11, 3))), EpocaDasChuvas.DoSertao, new(2026, 11, 20)));
+        Assert.Empty(ServicoCenariosDeChuva.Cenarios([Ano(2025, EstadoInverno.Pegou, new(2025, 12, 1)), Ano(2024, EstadoInverno.NaoPegou)], EpocaDasChuvas.DoSertao, new(2026, 11, 1)));
     }
 
     [Fact]
     public void Frases_SemSiglaComOAnoDeExemplo()
     {
-        var seco = new CenarioDeChuva(AnoDeChuva.Seco, new(2027, 4, 30), 2022, true);
+        var seco = new CenarioDeChuva(AnoDeChuva.Seco, new(2027, 4, 30), "2022/2023", true);
         var hoje = new DateOnly(2026, 11, 1);
         Assert.Equal("Ano seco (a chuva não pega até 30 de abril de 2027, como em 2022/2023)", Servico.Rotulo(seco, hoje));
         Assert.Contains("Ano seco: a comida deste lote até 30 de abril de 2027 custa cerca de", Servico.Comida(seco, 12345m, hoje));
@@ -74,8 +73,8 @@ public class CenariosDeChuvaTestes
     {
         var hoje = new DateOnly(2026, 12, 11);
         var agua = ("a água de Represa do Curral", new DateOnly(2027, 1, 6));
-        var normal = new CenarioDeChuva(AnoDeChuva.Normal, new(2027, 4, 19), 2020, false);
-        var seco = new CenarioDeChuva(AnoDeChuva.Seco, new(2027, 4, 30), 2025, true);
+        var normal = new CenarioDeChuva(AnoDeChuva.Normal, new(2027, 4, 19), "2020/2021", false);
+        var seco = new CenarioDeChuva(AnoDeChuva.Seco, new(2027, 4, 30), "2025/2026", true);
         var tc = Frases.Padrao.Confinamento;
 
         var (linhas, aviso) = Servico.SegurarNosCenarios([(normal, Segurar(0, agua)), (seco, Segurar(0, agua))], tc, hoje);

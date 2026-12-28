@@ -2,6 +2,9 @@ using Rebrota.Core.Servicos;
 
 namespace Rebrota.Api.Application.Dto;
 
+/// <summary>A época das chuvas da fazenda, numa linha, e de onde ela saiu.</summary>
+public sealed record EpocaDasChuvasDto(string Resumo, string Explicacao);
+
 /// <summary>Um mês na régua da época das chuvas ("nov") e a posição dele (0 a 1).</summary>
 public sealed record MesDaEpocaDto(string Mes, double Posicao);
 
@@ -40,7 +43,8 @@ public sealed record ChuvaDto(
     string LegendaEsperando,
     IReadOnlyList<ChuvaDia> Lancamentos,
     bool SoLeitura,
-    string LinkRelatorio);
+    string LinkRelatorio,
+    EpocaDasChuvasDto Epoca);
 
 /// <summary>Um pasto num mês do relatório: como estava contra os anos anteriores, com o texto.</summary>
 public sealed record PastoNoMesDto(PastoNoMes Pasto, string Nome);

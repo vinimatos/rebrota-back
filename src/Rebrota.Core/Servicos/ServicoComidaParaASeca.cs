@@ -60,20 +60,20 @@ public sealed class ServicoComidaParaASeca(Frases frases)
     /// O fim do mês em que a chuva mais vezes pegou (<see cref="ServicoInverno.MesMaisComum"/>) no próximo inverno, ou no
     /// de agora se ele ainda não passou. Nulo quando a chuva deste inverno já pegou ou sem invernos medidos que bastem
     /// (aí a tela não inventa data). Faltando menos de <see cref="FolgaMinima"/> dias e a chuva sem pegar, vai para o
-    /// fim do mês seguinte (a chuva atrasou), no máximo até o fim de abril, quando a época acaba.
+    /// fim do mês seguinte (a chuva atrasou), no máximo até o fim da época.
     /// </summary>
-    public static AlvoDaSeca? Alvo(IReadOnlyList<InvernoDoAno> anos, DateOnly hoje)
+    public static AlvoDaSeca? Alvo(IReadOnlyList<InvernoDoAno> anos, EpocaDasChuvas epoca, DateOnly hoje)
     {
-        if (ServicoInverno.MesMaisComum(anos, hoje) is not { } mes) return null;
-        var desde = anos.Where(a => a.Ano < ServicoInverno.AnoDoInverno(hoje) && a.Estado is EstadoInverno.Pegou or EstadoInverno.NaoPegou)
+        if (ServicoInverno.MesMaisComum(anos, epoca, hoje) is not { } mes) return null;
+        var desde = anos.Where(a => a.Ano < epoca.AnoDe(hoje) && a.Estado is EstadoInverno.Pegou or EstadoInverno.NaoPegou)
             .Min(a => a.Ano);
-        var naEpoca = ServicoInverno.NaEpoca(hoje);
-        if (naEpoca && anos.FirstOrDefault(a => a.Ano == ServicoInverno.AnoDoInverno(hoje))?.Estado == EstadoInverno.Pegou) return null;
+        var naEpoca = epoca.Contem(hoje);
+        if (naEpoca && anos.FirstOrDefault(a => a.Ano == epoca.AnoDe(hoje))?.Estado == EstadoInverno.Pegou) return null;
 
-        // O inverno que vem: o de agora, na época; senão, o que começa em outubro
-        var inverno = naEpoca ? ServicoInverno.AnoDoInverno(hoje) : hoje.Year;
-        var data = FimDoMes(mes >= ServicoInverno.MesInicio ? inverno : inverno + 1, mes);
-        var fimDaEpoca = FimDoMes(inverno + 1, ServicoInverno.MesFim);
+        // O inverno que vem: o de agora, na época; senão, o da próxima época
+        var inverno = epoca.AnoQueVem(hoje);
+        var data = epoca.Inicio(inverno).AddMonths(EpocaDasChuvas.Distancia(epoca.MesInicio, mes) + 1).AddDays(-1);
+        var fimDaEpoca = epoca.Fim(inverno);
         while (data.DayNumber - hoje.DayNumber < FolgaMinima && data < fimDaEpoca)
             data = FimDoMes(data.AddMonths(1).Year, data.AddMonths(1).Month);
         if (data.DayNumber - hoje.DayNumber < FolgaMinima) return null;

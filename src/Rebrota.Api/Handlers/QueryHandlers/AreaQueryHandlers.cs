@@ -60,7 +60,8 @@ public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
                     GraficoHoraDeMudar.Montar(hora, hoje));
             if (area.Tipo is TipoArea.Pasto or TipoArea.Piquete)
                 cartaoCapim = await CapimAsync(id, noPasto, hoje, cancelamento);
-            vedacao = regraVedacao.Cartao(await vedacoes.DaAreaAsync(id, ServicoVedacao.Anteriores + 1, cancelamento), dados.Leituras, hoje);
+            vedacao = regraVedacao.Cartao(await vedacoes.DaAreaAsync(id, ServicoVedacao.Anteriores + 1, cancelamento), dados.Leituras,
+                EpocaDasChuvas.Da(await chuva.ChuvaAsync(contexto.Id, ServicoPainel.InicioDoHistorico, hoje, cancelamento), hoje), hoje);
             var terra = (await solos.DasAreasAsync([id], cancelamento)).GetValueOrDefault(id);
             var exames = await solos.ExamesAsync(contexto.Id, id, cancelamento);
             var capins = await CapinsDaTerraAsync(area, terra, exames, hoje, cancelamento);

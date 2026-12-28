@@ -7,48 +7,47 @@ public enum AnoDeChuva { Bom, Normal, Seco }
 
 /// <summary>
 /// Um cenário de chuva: até quando segurar o gado na comida da seca, se a chuva pegar como no inverno
-/// <see cref="Exemplo"/> (o ano em que o inverno começou; <see cref="NaoPegou"/>: a época acabou sem a chuva pegar).
+/// <see cref="Exemplo"/> ("2021/2022"; <see cref="NaoPegou"/>: a época acabou sem a chuva pegar).
 /// </summary>
-public sealed record CenarioDeChuva(AnoDeChuva Ano, DateOnly Ate, int Exemplo, bool NaoPegou);
+public sealed record CenarioDeChuva(AnoDeChuva Ano, DateOnly Ate, string Exemplo, bool NaoPegou);
 
 /// <summary>
 /// Ano bom, normal e seco pela chuva da própria fazenda (invernos completos desde 2018): o dia em que a chuva pegou mais
-/// cedo, o do meio e o mais tarde (o inverno em que ela não pegou conta como o fim de abril). Cada data passa para o
+/// cedo, o do meio e o mais tarde (o inverno em que ela não pegou conta como o fim da época). Cada data passa para o
 /// inverno que vem (ou o de agora, se ainda não pegou). Não usa coeficiente de fora: só as datas medidas aqui.
 /// </summary>
 public sealed class ServicoCenariosDeChuva(Frases frases)
 {
     private FrasesCenariosDeChuva T => frases.CenariosDeChuva;
 
-    /// <summary>Dias desde 1º de outubro do inverno (a posição na época).</summary>
-    private static int DiaDaEpoca(DateOnly data, int inverno) => data.DayNumber - new DateOnly(inverno, ServicoInverno.MesInicio, 1).DayNumber;
+    /// <summary>Dias desde o começo do inverno (a posição na época).</summary>
+    private static int DiaDaEpoca(DateOnly data, EpocaDasChuvas epoca, int inverno) => data.DayNumber - epoca.Inicio(inverno).DayNumber;
 
     /// <summary>
     /// Os três cenários, do ano bom ao seco. Vazio com menos de <see cref="ServicoInverno.AnosMinimosNoResumo"/>
     /// invernos completos ou com a chuva deste inverno já pegando. Cenário cuja data já passou sem a chuva pegar sai da
     /// lista (este ano já é mais seco que ele).
     /// </summary>
-    public static IReadOnlyList<CenarioDeChuva> Cenarios(IReadOnlyList<InvernoDoAno> anos, DateOnly hoje)
+    public static IReadOnlyList<CenarioDeChuva> Cenarios(IReadOnlyList<InvernoDoAno> anos, EpocaDasChuvas epoca, DateOnly hoje)
     {
-        var atual = ServicoInverno.AnoDoInverno(hoje);
-        var naEpoca = ServicoInverno.NaEpoca(hoje);
+        var atual = epoca.AnoDe(hoje);
+        var naEpoca = epoca.Contem(hoje);
         if (naEpoca && anos.FirstOrDefault(a => a.Ano == atual)?.Estado == EstadoInverno.Pegou) return [];
         var completos = anos.Where(a => a.Ano < atual && a.Estado is EstadoInverno.Pegou or EstadoInverno.NaoPegou)
             .Select(a => (a.Ano, NaoPegou: a.Estado == EstadoInverno.NaoPegou,
-                Dia: a.Estado == EstadoInverno.Pegou ? DiaDaEpoca(a.Data!.Value, a.Ano) : DiaDaEpoca(new DateOnly(a.Ano + 1, ServicoInverno.MesFim, 30), a.Ano)))
+                Dia: a.Estado == EstadoInverno.Pegou ? DiaDaEpoca(a.Data!.Value, epoca, a.Ano) : DiaDaEpoca(epoca.Fim(a.Ano), epoca, a.Ano)))
             .OrderBy(a => a.Dia).ThenBy(a => a.Ano).ToList();
         if (completos.Count < ServicoInverno.AnosMinimosNoResumo) return [];
 
-        var inverno = naEpoca ? atual : hoje.Year;
-        var inicio = new DateOnly(inverno, ServicoInverno.MesInicio, 1);
+        var inicio = epoca.Inicio(epoca.AnoQueVem(hoje));
         var escolhidos = new[] { (AnoDeChuva.Bom, completos[0]), (AnoDeChuva.Normal, completos[completos.Count / 2]), (AnoDeChuva.Seco, completos[^1]) };
-        return [.. escolhidos.Select(e => new CenarioDeChuva(e.Item1, inicio.AddDays(e.Item2.Dia), e.Item2.Ano, e.Item2.NaoPegou))
+        return [.. escolhidos.Select(e => new CenarioDeChuva(e.Item1, inicio.AddDays(e.Item2.Dia), epoca.RotuloLongo(e.Item2.Ano), e.Item2.NaoPegou))
             .Where(c => c.Ate > hoje)];
     }
 
     /// <summary>"Ano bom (a chuva pegou em 2 de dezembro, como em 2021)".</summary>
     public string Rotulo(CenarioDeChuva c, DateOnly hoje) => Preencher(c.NaoPegou ? T.RotuloNaoPegou : T.Rotulo,
-        ("ano", Nome(c.Ano)), ("data", Datas.PorExtenso(c.Ate, hoje)), ("exemplo", $"{c.Exemplo}/{c.Exemplo + 1}"));
+        ("ano", Nome(c.Ano)), ("data", Datas.PorExtenso(c.Ate, hoje)), ("exemplo", c.Exemplo));
 
     public string Nome(AnoDeChuva a) => a switch { AnoDeChuva.Bom => T.AnoBom, AnoDeChuva.Normal => T.AnoNormal, _ => T.AnoSeco };
 
