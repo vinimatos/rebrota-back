@@ -40,7 +40,7 @@ public sealed class ArquivoDeCotacoesHandler(RepositorioCotacoes cotacoes, IUsua
             return Erros.Campo<CotacoesDoDiaDto>("arquivo", $"O arquivo é de {doArquivo.Nome().ToLowerInvariant()}: mande na aba {doArquivo.Nome()}.");
 
         var hoje = relogio.Hoje;
-        var datas = lido.Registros.Select(r => r.Data).OfType<DateOnly>().Where(d => d <= hoje).ToList();
+        var datas = lido.Registros.Select(r => r.Data).OfType<DateOnly>().Where(d => d <= ServicoCotacao.UltimoDiaDoLancamento(hoje)).ToList();
         var noSistema = datas.Count == 0 ? [] : await cotacoes.PublicasNoPeriodoAsync(categoria, datas.Min(), datas.Max(), cancellationToken);
         var ultimas = await CotacoesDaAdminQueryHandler.UltimasDaCategoriaAsync(cotacoes, categoria, cancellationToken);
         var separado = ArquivoDeCotacoes.Separar(categoria, lido, noSistema, ultimas, ArquivoDeCotacoes.Envio(categoria, conteudo), hoje);
@@ -61,12 +61,13 @@ public sealed class ArquivoDeCotacoesHandler(RepositorioCotacoes cotacoes, IUsua
             .ToList();
         linhas.Add(new LinhaDoDiaDto(null, "BA", null, true, null, null, null));
 
-        var arquivo = Resultado(categoria, separado, lancadas, datas, dia);
+        var arquivo = Resultado(categoria, separado, lancadas, datas, dia, hoje);
         return BaseResult<CotacoesDoDiaDto>.CreateSuccess(new CotacoesDoDiaDto(categoria, categoria.Nome(), dia, fonte, lido.Url, Guid.NewGuid(), linhas,
             CotacoesDaAdminQueryHandler.Categorias(), hoje, Arquivo: arquivo), arquivo.Resumo);
     }
 
-    private static ArquivoDoDiaDto Resultado(CategoriaCotacao categoria, ArquivoSeparado separado, int lancadas, List<DateOnly> datas, DateOnly dia)
+    private static ArquivoDoDiaDto Resultado(CategoriaCotacao categoria, ArquivoSeparado separado, int lancadas, List<DateOnly> datas, DateOnly dia,
+        DateOnly hoje)
     {
         // A que ia ser gravada mas já estava com o mesmo código (o mesmo arquivo de novo, ao mesmo tempo) também já estava
         var jaEstavam = separado.JaEstavam + separado.Lancar.Count - lancadas;
@@ -76,6 +77,9 @@ public sealed class ArquivoDeCotacoesHandler(RepositorioCotacoes cotacoes, IUsua
             : "As cotações do arquivo já estavam lançadas.";
 
         List<string> partes = [$"{categoria.Nome()}, {Dias(datas)}."];
+        // O preço de amanhã (a coleta da noite) fica guardado: o produtor só vê quando o dia chega
+        if (lancadas > 0 && separado.Lancar.Where(c => c.Data > hoje).Select(c => c.Data).Distinct().ToList() is [var amanha])
+            partes.Add($"O preço de {Data(amanha, "dd/MM")} passa a valer à meia-noite.");
         var doDia = separado.Repetidas.Count(r => r.Data == dia);
         if (doDia > 0)
             partes.Add($"{Contar(doDia, "praça veio", "praças vieram")} com preços diferentes no mesmo dia: marque o preço certo abaixo e lance.");

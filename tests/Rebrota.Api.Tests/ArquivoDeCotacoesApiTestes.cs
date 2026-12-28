@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Dapper;
+using Rebrota.Core.Dados;
 using Rebrota.Core.Dominio;
 
 namespace Rebrota.Api.Tests;
@@ -122,6 +123,33 @@ public sealed class ArquivoDeCotacoesApiTestes(ApiDeTeste api)
     }
 
     [FatoComApi]
+    public async Task ACotacaoDeAmanha_FicaGuardada_ESoValeNoDia()
+    {
+        var admin = await AdminAsync();
+        var s = Sufixo();
+        var amanha = Hoje.AddDays(1);
+        var resposta = await MandarAsync(admin, Arquivo("Boi gordo (15 kg)",
+            ($"Noite {s}", 381.5m, amanha), ($"Repetida {s}", 376.5m, amanha), ($"Repetida {s}", 386m, amanha)));
+        Assert.True(resposta.IsSuccessStatusCode, await resposta.Content.ReadAsStringAsync());
+        var d = (await CorpoAsync(resposta)).GetProperty("data");
+        Assert.Equal("1 cotação lançada do arquivo.", d.GetProperty("arquivo").GetProperty("resumo").GetString());
+        Assert.Contains($"O preço de {amanha.ToString("dd/MM", CultureInfo.InvariantCulture)} passa a valer à meia-noite.",
+            d.GetProperty("arquivo").GetProperty("detalhe").GetString());
+
+        // A repetida volta com o dia de amanhã, e o formulário aceita a escolhida
+        Assert.Equal(amanha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), d.GetProperty("data").GetString());
+        await LancarAsync(admin, $"Repetida {s}", "386", amanha, d.GetProperty("envio").GetGuid());
+
+        // O produtor não vê hoje; vê amanhã
+        var repositorio = new RepositorioCotacoes(api.Fabrica);
+        async Task<List<decimal>> VistasAsync(DateOnly dia) =>
+            [.. (await repositorio.PrecosNasPracasAsync(Guid.Empty, CategoriaCotacao.BoiGordo, dia)).Where(p => p.Praca.EndsWith(s, StringComparison.Ordinal))
+                .Select(p => p.Preco).Order()];
+        Assert.Empty(await VistasAsync(Hoje));
+        Assert.Equal([381.5m, 386m], await VistasAsync(amanha));
+    }
+
+    [FatoComApi]
     public async Task ArquivoErrado_DizOMotivo_ENaoGrava()
     {
         var admin = await AdminAsync();
@@ -137,8 +165,8 @@ public sealed class ArquivoDeCotacoesApiTestes(ApiDeTeste api)
         Assert.Equal(("arquivo", "Escolha o arquivo JSON das cotações."), await Erro(null));
         Assert.Equal(("arquivo", "Não deu para ler o arquivo: mande o JSON das cotações, como o job gera."), await Erro("praça;preço"));
         Assert.Equal(("arquivo", "O arquivo é de vaca gorda: mande na aba Vaca gorda."), await Erro(Arquivo("Vaca gorda", ($"Vaca {s}", 300m, Hoje))));
-        Assert.Equal(("arquivo", $"Nenhuma cotação do arquivo deu para lançar. Ficou de fora, com problema no arquivo: Amanha {s} (dia)."),
-            await Erro(Arquivo("Boi gordo", ($"Amanha {s}", 300m, Hoje.AddDays(1)))));
+        Assert.Equal(("arquivo", $"Nenhuma cotação do arquivo deu para lançar. Ficou de fora, com problema no arquivo: Depois {s} (dia)."),
+            await Erro(Arquivo("Boi gordo", ($"Depois {s}", 300m, Hoje.AddDays(3)))));
         Assert.Equal(("fonte", "Use até 200 letras."), await Erro(Arquivo("Boi gordo", ($"Longa {s}", 300m, Hoje)), new string('a', 201)));
 
         await using var conexao = await api.Fabrica.AbrirAsync();

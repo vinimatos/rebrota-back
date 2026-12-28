@@ -169,11 +169,25 @@ public sealed class ArquivoDeCotacoesTestes
     }
 
     [Fact]
+    public void Separar_AColetaDaNoite_ComODiaDeAmanha_Entra()
+    {
+        // Coletado às 23h22 do dia 20, já com o dia 21
+        var separado = ArquivoDeCotacoes.Separar(CategoriaCotacao.BoiGordo, Lido(ArquivoDoJob), [], [], Envio, Hoje.AddDays(-1));
+
+        Assert.Empty(separado.DeFora);
+        Assert.Equal(["Alagoinhas", "Angical", "Feira de Santana"], separado.Lancar.Select(c => c.Praca));
+        Assert.All(separado.Lancar, c => Assert.Equal(Hoje, c.Data));
+        Assert.Equal("Eunápolis", Assert.Single(separado.Repetidas).Praca);
+        // Dois dias antes, não
+        Assert.Equal(5, ArquivoDeCotacoes.Separar(CategoriaCotacao.BoiGordo, Lido(ArquivoDoJob), [], [], Envio, Hoje.AddDays(-2)).DeFora.Count);
+    }
+
+    [Fact]
     public void Separar_ORegistroComProblema_FicaDeForaComOMotivo()
     {
         var json = Registros(
             """{ "data_cotacao": "2026-12-21", "praca": "Itabuna", "uf": "BA", "preco_arroba": 4100 }""",
-            """{ "data_cotacao": "2026-12-22", "praca": "Jequié", "uf": "BA", "preco_arroba": 388 }""",
+            """{ "data_cotacao": "2026-12-23", "praca": "Jequié", "uf": "BA", "preco_arroba": 388 }""",
             """{ "data_cotacao": "2026-12-21", "praca": "", "uf": "BA", "preco_arroba": 388 }""",
             """{ "data_cotacao": "2026-12-21", "praca": "Ilhéus", "uf": "XX", "preco_arroba": null }""",
             """ "Salvador 410" """,

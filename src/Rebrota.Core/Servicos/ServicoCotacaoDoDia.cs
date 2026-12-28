@@ -17,6 +17,7 @@ public static partial class ServicoCotacao
     /// marcada e com preço passa pela mesma conferência do lançamento de uma praça (<see cref="ValidarManual"/>); linha
     /// desmarcada ou sem preço fica de fora. Erros do dia e da fonte vão uma vez só ("Data", "Fonte", "Url"); os de cada
     /// praça vão para "Linhas[i].Preco" ou "Linhas[i].Praca". Nenhuma linha para lançar é erro ("Linhas").
+    /// O dia vai até amanhã (<see cref="UltimoDiaDoLancamento"/>).
     /// </summary>
     /// <param name="envio">O código do formulário: cada praça ganha o seu (<see cref="EnvioDaPraca"/>), e o reenvio não duplica.</param>
     public static (IReadOnlyList<CotacaoDoDia> Lancar, Dictionary<string, string> Erros) ValidarDia(CategoriaCotacao categoria,
@@ -24,7 +25,8 @@ public static partial class ServicoCotacao
     {
         var erros = new Dictionary<string, string>();
         // O dia, a fonte e o endereço valem para todas: conferidos uma vez, com uma praça e um preço que passam
-        foreach (var (campo, erro) in ValidarManual(categoria, UnidadeCotacao.Arroba, null, "Praça", "BA", data, 100, fonte, url, hoje, naFazenda: false))
+        foreach (var (campo, erro) in ValidarManual(categoria, UnidadeCotacao.Arroba, null, "Praça", "BA", data, 100, fonte, url, hoje, naFazenda: false,
+            ate: UltimoDiaDoLancamento(hoje)))
             erros[campo] = erro;
 
         var lancar = new List<CotacaoDoDia>();

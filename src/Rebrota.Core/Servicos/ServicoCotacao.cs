@@ -25,6 +25,12 @@ public static partial class ServicoCotacao
     /// </summary>
     public const int DiasSemAtualizarPraca = 3;
 
+    /// <summary>
+    /// O último dia que o "Lançar o dia" e o arquivo de cotações aceitam: amanhã. A coleta da noite já traz a cotação com o
+    /// dia seguinte. O preço fica guardado e só vale quando o dia chega: as contas e as telas do produtor olham até hoje.
+    /// </summary>
+    public static DateOnly UltimoDiaDoLancamento(DateOnly hoje) => hoje.AddDays(1);
+
     /// <summary>A praça sem acento, em minúsculas e com um espaço só: "Jequié" e "JEQUIE" dão "jequie".</summary>
     public static string ChavePraca(string praca)
     {
@@ -42,8 +48,9 @@ public static partial class ServicoCotacao
     /// Confere a cotação lançada à mão. Preço por cabeça pede o peso do animal. Na fazenda (preço que ofereceram ao
     /// produtor) a fonte é opcional ("Oferta ao produtor"). Devolve os erros por campo.
     /// </summary>
+    /// <param name="ate">O último dia aceito (nulo: hoje). Ver <see cref="UltimoDiaDoLancamento"/>.</param>
     public static Dictionary<string, string> ValidarManual(CategoriaCotacao? categoria, UnidadeCotacao? unidade, decimal? pesoReferenciaKg,
-        string? praca, string? uf, DateOnly? data, decimal? preco, string? fonte, string? url, DateOnly hoje, bool naFazenda)
+        string? praca, string? uf, DateOnly? data, decimal? preco, string? fonte, string? url, DateOnly hoje, bool naFazenda, DateOnly? ate = null)
     {
         var erros = new Dictionary<string, string>();
         if (categoria is null) erros["Categoria"] = "Escolha a categoria.";
@@ -59,7 +66,7 @@ public static partial class ServicoCotacao
         if (uf is null || uf.Trim().Length != 2 || !uf.Trim().All(char.IsAsciiLetter)) erros["Uf"] = "Informe o estado com duas letras, ex.: BA.";
 
         if (data is null) erros["Data"] = "Informe o dia da cotação.";
-        else if (data > hoje) erros["Data"] = "A cotação não pode ser de um dia que ainda não chegou.";
+        else if (data > (ate ?? hoje)) erros["Data"] = "A cotação não pode ser de um dia que ainda não chegou.";
         else if (data < hoje.AddYears(-5)) erros["Data"] = "Confira o dia: a cotação tem mais de cinco anos.";
 
         if (preco is null or <= 0) erros["Preco"] = unidade == UnidadeCotacao.Cabeca ? "Informe o preço por cabeça, ex.: 5.635." : "Informe o preço da arroba, ex.: 410.";

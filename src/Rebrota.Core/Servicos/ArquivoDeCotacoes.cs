@@ -113,7 +113,7 @@ public static class ArquivoDeCotacoes
 
     /// <summary>
     /// Separa o arquivo. Cada registro passa pela regra do lançamento de uma praça (<see cref="ServicoCotacao.ValidarManual"/>:
-    /// praça, UF, dia até hoje, preço entre R$ 50 e R$ 2.000); o que não passa fica de fora, com o problema. A mesma praça
+    /// praça, UF, dia até amanhã, preço entre R$ 50 e R$ 2.000); o que não passa fica de fora, com o problema. A mesma praça
     /// no mesmo dia vira uma cotação só; com preços diferentes, nenhuma: vai para as repetidas. A que já está no sistema
     /// com o mesmo preço (<paramref name="noSistema"/>: as cotações públicas da categoria nos dias do arquivo) conta como
     /// já estava; a repetida que já tem um dos preços no sistema também (a pessoa já escolheu).
@@ -129,7 +129,8 @@ public static class ArquivoDeCotacoes
         var porPraca = new Dictionary<(string Chave, DateOnly Data), List<RegistroDoArquivo>>();
         foreach (var r in arquivo.Registros)
         {
-            var erros = ServicoCotacao.ValidarManual(categoria, UnidadeCotacao.Arroba, null, r.Praca, r.Uf, r.Data, r.Preco, "fonte", null, hoje, naFazenda: false);
+            var erros = ServicoCotacao.ValidarManual(categoria, UnidadeCotacao.Arroba, null, r.Praca, r.Uf, r.Data, r.Preco, "fonte", null, hoje, naFazenda: false,
+                ate: ServicoCotacao.UltimoDiaDoLancamento(hoje));
             if (!erros.ContainsKey("Uf") && !ContextoClimatico.Ufs.Contains(r.Uf!.Trim().ToUpperInvariant())) erros["Uf"] = "UF";
             if (erros.Count > 0)
             {
