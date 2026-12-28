@@ -108,9 +108,9 @@ Na caatinga rasa e com pedra, a maniçoba (se drenar bem), a catingueira, o mand
 
 1. **"Que capim combina"** na tela da terra do pasto: combina, com cuidado e não combina, com o motivo e a fonte. Sem número de
    produção e sem mandar trocar. Usa a terra, a chuva e o exame.
-   **Feito** (`ServicoCapimPorTerra`). O que ficou diferente da tabela acima, sempre para o lado do cuidado:
+   **Feito** (`ServicoCapimPorTerra`). O que ficou diferente da tabela acima:
    - a humidícola só aparece no pasto que empoça e fica "com cuidado": não achamos a chuva mínima dela;
-   - o buffel com alumínio ou terra ácida fica "com cuidado", com o recado de falar com o técnico sobre corrigir a terra;
+   - o buffel com alumínio ou terra ácida fica "com cuidado", e não em "não combina", com o recado de falar com o técnico sobre corrigir a terra;
    - sem saber se empoça, nenhum capim fica em "combina"; em terra rasa também não, por falta de pesquisa;
    - perto do limite de chuva (10% para mais ou para menos, escolha nossa) é "com cuidado", porque a chuva é estimada pelo satélite;
    - não aparece na caatinga nem na reserva legal, para não puxar desmate;
