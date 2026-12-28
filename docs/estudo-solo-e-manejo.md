@@ -88,16 +88,70 @@ mais fraco a cada ano". A calibração pelos cortes usa uma reta por fazenda: co
 - **Sem fonte por solo até agora:** corrente (*Urochloa mosambicensis*), massai, gramão e palma. O app também não guarda
   qual é o capim de cada pasto, e solo e capim andam juntos.
 
+## O exame de solo, pedido ao proprietário
+
+Ideia do responsável: pedir que o dono faça o exame de solo e informe o resultado no app. Vale a pena, com três cuidados.
+
+**1. Convidar, não obrigar.** O exame custa, demora e pede coleta bem feita. Quem não tem usa o app igual, com as
+perguntas do pasto. O app diz o que melhora com o exame.
+
+**2. O exame comum não responde tudo.** O laudo de fertilidade fala de acidez, fósforo, potássio e outros. A areia e a
+argila vêm na **granulometria (textura)**, que é para pedir junto. E o laboratório mede a terra fina, peneirada a 2 mm:
+**a pedra fica de fora**. O solo raso e a água que empoça também não aparecem. O exame completa as perguntas do pasto,
+não as substitui.
+
+| Pergunta | Produtor | Exame |
+|---|---|---|
+| Areia ou barro | Estimativa | **Vale mais** (com a granulometria) |
+| Pedra, raso, empoça água | **Só ele diz** | Não mostra |
+| Acidez, fósforo, potássio | Não sabe | **Só ele diz** |
+
+**3. Um exame por tipo de terra, não um por fazenda.** A Embrapa manda separar a área em partes parecidas (cor, areia ou
+barro, baixada ou alto, uso) e misturar as amostras só dentro de cada parte. Misturar cascalho com baixada dá uma média
+que não existe em lugar nenhum. A resposta do solo de cada pasto já diz ao app quantos exames bastam: pastos de terra
+parecida podem dividir o mesmo. A Embrapa fala em cerca de 10 ha (perto de 23 tarefas) por amostra, o que fica caro em
+fazenda grande de sequeiro: começar por um exame em cada tipo de terra e deixar o técnico dizer onde vale fazer mais.
+
+Como coletar (Embrapa; o app pode mostrar isto como passo a passo):
+
+- de 15 a 20 pontos em zigue-zague em cada parte, misturados num balde limpo; mandar de 300 a 500 g;
+- fundura de 0 a 20 cm; para formar pasto novo, também de 20 a 40 cm (SENAR);
+- longe de cupim, formigueiro, curral e trilha do gado;
+- no pasto, de dois a três meses antes do auge do capim; evitar a seca forte e o período de muita chuva;
+- repetir em alguns anos (as guias falam em 1 a 4, conforme o uso). A areia e a argila quase não mudam; a fertilidade sim.
+
+O preço não foi confirmado: não achamos tabela atual de laboratório da Bahia ou de Pernambuco. Perguntar ao técnico.
+
+**No app:** "Exame de solo" com a data, os pastos em que vale, a foto ou o PDF do laudo e poucos números (areia, argila,
+pH, fósforo, potássio, alumínio, saturação por bases). Todos opcionais e com a unidade do laudo, que muda de um
+laboratório para outro. O laudo serve também para o crédito, que já pede a "Análise de solo" (`credito.documentos`).
+O app não receita calcário nem adubo: mostra o resultado e manda conversar com o técnico.
+
+## Um modelo por fazenda?
+
+A **conta** é a mesma para todos; os **números** é que são de cada pasto. O app usa o melhor que tiver, nesta ordem, e
+sempre diz de onde veio:
+
+1. o que o próprio pasto já mostrou (histórico do satélite, saídas do gado, cortes de capim);
+2. o exame de solo e o que o técnico ajustou;
+3. o que o produtor respondeu sobre a terra;
+4. a sugestão do mapa;
+5. o número geral da Embrapa.
+
+Uma fazenda nova começa no fim da lista e sobe com o uso. Assim ninguém fica sem resposta por falta de exame, e uma
+regra corrigida vale para todos.
+
 ## Proposta, em etapas
 
 1. **Perguntar o solo de cada pasto** (opcional, com "não sei"): areia, misturado ou barro; pouca, média ou muita pedra;
    empoça água depois da chuva?; é raso (a enxada bate na pedra)? E qual é o capim. Guardar quem respondeu e quando.
    Um pasto pode ter mais de um solo: aceitar "tem partes diferentes".
-2. **Corrigir o que hoje pode enganar, sem número novo:** o aviso "não respondeu à chuva" só compara pastos de solo
+2. **Receber o exame de solo** de quem tem ou quiser fazer, preso aos pastos em que ele vale.
+3. **Corrigir o que hoje pode enganar, sem número novo:** o aviso "não respondeu à chuva" só compara pastos de solo
    parecido, e a comparação de grupos diz quando os solos são diferentes.
-3. **Conselhos por solo**, só texto e com fonte: não deixar o gado na baixada encharcada; não rapar o raso com pedra.
-4. **Sugestão pelo mapa**, depois de testar o MapBiomas em pastos que o técnico conheça.
-5. **Números por solo** (quanto o gado pode comer, descanso, vedação) só com o técnico ou com os dados do próprio app.
+4. **Conselhos por solo**, só texto e com fonte: não deixar o gado na baixada encharcada; não rapar o raso com pedra.
+5. **Sugestão pelo mapa**, depois de testar o MapBiomas em pastos que o técnico conheça.
+6. **Números por solo** (quanto o gado pode comer, descanso, vedação) só com o técnico ou com os dados do próprio app.
    Entram como parâmetro com fonte e marcados como provisórios, como os outros.
 
 ## Perguntas para o técnico
@@ -109,6 +163,8 @@ mais fraco a cada ano". A calibração pelos cortes usa uma reta por fazenda: co
 5. Que capim indica para cada terra, e qual nunca planta?
 6. Quanto tempo depois da chuva o cascalho fica verde, e quanto tempo o verde dura, comparado com o barro?
 7. Pode mostrar 5 a 10 pastos de solo bem diferente, para testarmos o mapa e o satélite neles?
+8. Que laboratório a região usa, quanto custa a análise com granulometria e quanto demora?
+9. Com o laudo na mão, que números mudam o manejo do pasto, e a partir de que valor?
 
 ## Fontes
 
@@ -126,6 +182,11 @@ mais fraco a cada ano". A calibração pelos cortes usa uma reta por fazenda: co
   <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/897400/1/AescolhadaforrageiraparaaformacaodepastagensPortalDiadeCampo.pdf>
 - *Opções forrageiras para áreas sujeitas a encharcamento*, Documentos 239, Embrapa Amazônia Oriental:
   <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/664313/1/Doc239.pdf>
+- Coleta do solo para o exame, Embrapa: *Amostragem do solo*, 2020
+  <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1127235/1/LV-RecomendacaoSolo-2020-49-56.pdf>;
+  *Análise de solos*, Comunicado Técnico 79, 2009 <https://www.infoteca.cnptia.embrapa.br/bitstream/doc/807342/1/COT79.pdf>;
+  guia de coleta <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1031051/1/ColetaSolo.pdf>;
+  *Análise granulométrica* <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1087262/1/Pt1Cap10Analisegranulometrica.pdf>
 - MapBiomas Solo, Coleção 3 (beta), método, erros por bioma (Tabela 9) e licença:
   <https://brasil.mapbiomas.org/wp-content/uploads/sites/4/2026/05/ATBD-MapBiomas-Soil-Collection-30.pdf>
 - Serviços do PronaSolos (IBGE 1:250.000, atributos em 90 m, água disponível, sódio):
