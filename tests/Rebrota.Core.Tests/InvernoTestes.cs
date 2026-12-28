@@ -27,7 +27,7 @@ public class InvernoTestes
         var chuva = Serie(new(2025, 10, 1), new(2026, 4, 30),
             [(new(2025, 12, 3), 12), (new(2025, 12, 4), 6), (new(2025, 12, 5), 4), .. ChuvaEspalhada(new(2025, 12, 9), new(2026, 4, 30))]);
 
-        var inverno = ServicoInverno.Analisar(chuva, 2025)!;
+        var inverno = ServicoInverno.Analisar(chuva, EpocaDasChuvas.DoSertao, 2025)!;
 
         Assert.Equal(EstadoInverno.Pegou, inverno.Estado);
         Assert.Equal(new DateOnly(2025, 12, 3), inverno.Data);
@@ -43,7 +43,7 @@ public class InvernoTestes
             [(new(2025, 11, 4), 25), (new(2025, 11, 22), 3), (new(2025, 11, 27), 3), (new(2025, 12, 2), 3),
              (new(2025, 12, 10), 15), (new(2025, 12, 11), 10), .. ChuvaEspalhada(new(2025, 12, 15), new(2026, 4, 30))]);
 
-        var inverno = ServicoInverno.Analisar(chuva, 2025)!;
+        var inverno = ServicoInverno.Analisar(chuva, EpocaDasChuvas.DoSertao, 2025)!;
 
         Assert.Equal(EstadoInverno.Pegou, inverno.Estado);
         Assert.Equal(new DateOnly(2025, 12, 10), inverno.Data);
@@ -56,11 +56,11 @@ public class InvernoTestes
     {
         var chuva = Serie(new(2026, 10, 1), new(2026, 11, 20), (new(2026, 11, 8), 30), (new(2026, 11, 14), 6));
 
-        var inverno = ServicoInverno.Analisar(chuva, 2026)!;
+        var inverno = ServicoInverno.Analisar(chuva, EpocaDasChuvas.DoSertao, 2026)!;
 
         Assert.Equal(EstadoInverno.Esperando, inverno.Estado);
         Assert.Equal(new DateOnly(2026, 12, 8), inverno.ConfirmaEm);
-        var frases = Servico.FrasesDoInverno(inverno, null, new DateOnly(2026, 11, 20));
+        var frases = Servico.FrasesDoInverno(inverno, null, EpocaDasChuvas.DoSertao, new DateOnly(2026, 11, 20));
         Assert.Equal("Choveu 30 mm a partir de 8 de novembro. Se não ficar 10 dias seguidos sem chuva até 8 de dezembro, a chuva pegou.", frases[0]);
     }
 
@@ -70,18 +70,18 @@ public class InvernoTestes
         // Chuva forte em 8 de novembro e o satélite só tem dado até 12: não dá para dizer que veio estiagem
         var chuva = Serie(new(2026, 10, 1), new(2026, 11, 12), (new(2026, 11, 8), 30));
 
-        Assert.Equal(EstadoInverno.Esperando, ServicoInverno.Analisar(chuva, 2026)!.Estado);
+        Assert.Equal(EstadoInverno.Esperando, ServicoInverno.Analisar(chuva, EpocaDasChuvas.DoSertao, 2026)!.Estado);
     }
 
     [Fact]
     public void AindaNao_ENaoPegou_PeloFimDaEpoca()
     {
         var garoa = Serie(new(2025, 10, 1), new(2026, 4, 30), ChuvaEspalhada(new(2025, 10, 1), new(2026, 4, 30)));
-        Assert.Equal(EstadoInverno.NaoPegou, ServicoInverno.Analisar(garoa, 2025)!.Estado);
-        Assert.Equal(EstadoInverno.AindaNao, ServicoInverno.Analisar(garoa.Where(c => c.Data < new DateOnly(2026, 1, 1)).ToList(), 2025)!.Estado);
-        Assert.Null(ServicoInverno.Analisar(garoa, 2019));
+        Assert.Equal(EstadoInverno.NaoPegou, ServicoInverno.Analisar(garoa, EpocaDasChuvas.DoSertao, 2025)!.Estado);
+        Assert.Equal(EstadoInverno.AindaNao, ServicoInverno.Analisar(garoa.Where(c => c.Data < new DateOnly(2026, 1, 1)).ToList(), EpocaDasChuvas.DoSertao, 2025)!.Estado);
+        Assert.Null(ServicoInverno.Analisar(garoa, EpocaDasChuvas.DoSertao, 2019));
         // Série que começa em janeiro: o inverno de outubro anterior fica sem análise
-        Assert.Null(ServicoInverno.Analisar(garoa.Where(c => c.Data >= new DateOnly(2026, 1, 1)).ToList(), 2025));
+        Assert.Null(ServicoInverno.Analisar(garoa.Where(c => c.Data >= new DateOnly(2026, 1, 1)).ToList(), EpocaDasChuvas.DoSertao, 2025));
     }
 
     [Theory]
@@ -89,7 +89,7 @@ public class InvernoTestes
     [InlineData(2026, 3, 2, 2025)]
     [InlineData(2026, 7, 15, 2025)]
     public void AnoDoInverno_OutubroAAbril(int ano, int mes, int dia, int esperado) =>
-        Assert.Equal(esperado, ServicoInverno.AnoDoInverno(new DateOnly(ano, mes, dia)));
+        Assert.Equal(esperado, EpocaDasChuvas.DoSertao.AnoDe(new DateOnly(ano, mes, dia)));
 
     [Fact]
     public void AnoAAno_DoMaisNovoParaOMaisVelho_ComALinhaDaTela()
@@ -98,10 +98,10 @@ public class InvernoTestes
             [(new(2024, 11, 20), 25), .. ChuvaEspalhada(new(2024, 11, 24), new(2025, 4, 30)),
              (new(2025, 12, 3), 25), .. ChuvaEspalhada(new(2025, 12, 7), new(2026, 4, 30))]);
 
-        var anos = ServicoInverno.AnoAAno(chuva, new DateOnly(2026, 7, 1));
+        var anos = ServicoInverno.AnoAAno(chuva, EpocaDasChuvas.DoSertao, new DateOnly(2026, 7, 1));
 
         Assert.Equal([2025, 2024], anos.Select(a => a.Ano));
-        Assert.Equal("2024/2025: pegou em 20 de novembro", Servico.LinhaDoAno(anos[1], new DateOnly(2026, 7, 1)));
+        Assert.Equal("2024/2025: pegou em 20 de novembro", Servico.LinhaDoAno(anos[1], EpocaDasChuvas.DoSertao));
     }
 
     private static Previsao Previsao(DateOnly emitida, params double[] mm) =>
@@ -127,11 +127,11 @@ public class InvernoTestes
         var veranico = new VeranicoPrevisto(hoje, 16, true, hoje);
         var esperando = new InvernoDoAno(2026, EstadoInverno.AindaNao, null, null, null, null, null, hoje);
 
-        var ponto = Assert.Single(Servico.Pontos(esperando, veranico, hoje));
+        var ponto = Assert.Single(Servico.Pontos(esperando, veranico, EpocaDasChuvas.DoSertao, hoje));
         Assert.Equal((RecursoAtencao.Clima, OrigemDado.Previsao), (ponto.Recurso, ponto.Origem));
         Assert.Equal("A previsão mostra 16 dias ou mais sem chuva a partir de 20 de novembro.", ponto.OQueVimos);
-        Assert.Empty(Servico.Pontos(esperando with { Estado = EstadoInverno.Pegou }, veranico, hoje));
-        Assert.Empty(Servico.Pontos(esperando, veranico, new DateOnly(2026, 7, 1)));
+        Assert.Empty(Servico.Pontos(esperando with { Estado = EstadoInverno.Pegou }, veranico, EpocaDasChuvas.DoSertao, hoje));
+        Assert.Empty(Servico.Pontos(esperando, veranico, EpocaDasChuvas.DoSertao, new DateOnly(2026, 7, 1)));
     }
 
     [Fact]
@@ -140,17 +140,17 @@ public class InvernoTestes
         // Sem a chuva pegar e com novembro e dezembro sem dado: falta dado, não "não pegou"
         var chuva = Serie(new(2021, 10, 1), new(2022, 4, 30)).Where(c => c.Data.Month is not (11 or 12)).ToList();
 
-        Assert.Equal(EstadoInverno.FaltaDado, ServicoInverno.Analisar(chuva, 2021)!.Estado);
-        Assert.Equal("2021/2022: falta dado do satélite", Servico.LinhaDoAno(ServicoInverno.Analisar(chuva, 2021)!, new DateOnly(2026, 11, 20)));
+        Assert.Equal(EstadoInverno.FaltaDado, ServicoInverno.Analisar(chuva, EpocaDasChuvas.DoSertao, 2021)!.Estado);
+        Assert.Equal("2021/2022: falta dado do satélite", Servico.LinhaDoAno(ServicoInverno.Analisar(chuva, EpocaDasChuvas.DoSertao, 2021)!, EpocaDasChuvas.DoSertao));
     }
 
     [Fact]
     public void Cartao_SeloFraseBarraEVeranicoSeparados()
     {
         var hoje = new DateOnly(2026, 11, 20);
-        var inverno = ServicoInverno.Analisar(Serie(new(2026, 10, 1), hoje, (new(2026, 11, 10), 30), (new(2026, 11, 14), 6)), 2026)!;
+        var inverno = ServicoInverno.Analisar(Serie(new(2026, 10, 1), hoje, (new(2026, 11, 10), 30), (new(2026, 11, 14), 6)), EpocaDasChuvas.DoSertao, 2026)!;
 
-        var c = Servico.Cartao(inverno, new VeranicoPrevisto(new(2026, 11, 21), 15, true, hoje), hoje)!;
+        var c = Servico.Cartao(inverno, new VeranicoPrevisto(new(2026, 11, 21), 15, true, hoje), EpocaDasChuvas.DoSertao, hoje)!;
 
         Assert.Equal(("Esperando confirmar", "Choveu 30 mm a partir de 10 de novembro."), (c.Selo, c.Frase));
         Assert.Equal((10.0 / 30, "10 nov", "10 dez", "faltam 20 dias para confirmar"), (c.Barra!.Passou, c.Barra.De, c.Barra.Ate, c.Barra.Faltam));
@@ -164,32 +164,31 @@ public class InvernoTestes
         var nota = Frases.Padrao.Inverno.NotaUreia;
         var pegou = new InvernoDoAno(2026, EstadoInverno.Pegou, new DateOnly(2026, 11, 10), 30, null, null, null, new(2026, 12, 15));
 
-        Assert.Equal(nota, Servico.Cartao(pegou, null, new DateOnly(2026, 12, 18))!.NotaUreia);
-        Assert.Equal(nota, Servico.Cartao(pegou with { Estado = EstadoInverno.Esperando, ConfirmaEm = new(2026, 12, 10) }, null,
-            new DateOnly(2026, 11, 20))!.NotaUreia);
-        Assert.Null(Servico.Cartao(pegou with { Estado = EstadoInverno.AindaNao, Data = null, Mm = null }, null, new DateOnly(2026, 11, 20))!.NotaUreia);
+        Assert.Equal(nota, Servico.Cartao(pegou, null, EpocaDasChuvas.DoSertao, new DateOnly(2026, 12, 18))!.NotaUreia);
+        Assert.Equal(nota, Servico.Cartao(pegou with { Estado = EstadoInverno.Esperando, ConfirmaEm = new(2026, 12, 10) }, null, EpocaDasChuvas.DoSertao, new DateOnly(2026, 11, 20))!.NotaUreia);
+        Assert.Null(Servico.Cartao(pegou with { Estado = EstadoInverno.AindaNao, Data = null, Mm = null }, null, EpocaDasChuvas.DoSertao, new DateOnly(2026, 11, 20))!.NotaUreia);
         // Depois da época (maio a setembro), a nota sai: a ureia volta a ser da seca
-        Assert.Null(Servico.Cartao(pegou, null, new DateOnly(2027, 6, 1))!.NotaUreia);
+        Assert.Null(Servico.Cartao(pegou, null, EpocaDasChuvas.DoSertao, new DateOnly(2027, 6, 1))!.NotaUreia);
         Assert.StartsWith("Se der sal com ureia ou proteinado da seca", nota);
     }
 
     [Fact]
     public void LinhaDoTempo_PosicaoDoDiaNaEpoca_ESeloSemData()
     {
-        Assert.Equal(0, ServicoInverno.Posicao(new DateOnly(2025, 10, 1), 2025));
-        Assert.Equal(1, ServicoInverno.Posicao(new DateOnly(2026, 4, 30), 2025));
+        Assert.Equal(0, ServicoInverno.Posicao(new DateOnly(2025, 10, 1), EpocaDasChuvas.DoSertao, 2025));
+        Assert.Equal(1, ServicoInverno.Posicao(new DateOnly(2026, 4, 30), EpocaDasChuvas.DoSertao, 2025));
         var anos = new[]
         {
             new InvernoDoAno(2025, EstadoInverno.Pegou, new DateOnly(2025, 12, 10), 25, null, null, null, new(2026, 5, 1)),
             new InvernoDoAno(2024, EstadoInverno.NaoPegou, null, null, null, null, null, new(2025, 5, 1)),
         };
 
-        var linhas = Servico.LinhaDoTempo(anos, new DateOnly(2026, 11, 20));
+        var linhas = Servico.LinhaDoTempo(anos, EpocaDasChuvas.DoSertao);
 
         Assert.Equal(("2025/26", "10 de dezembro"), (linhas[0].Rotulo, linhas[0].Texto));
         Assert.InRange(linhas[0].Posicao!.Value, 0.33, 0.34);
         Assert.Equal(("2024/25", "não pegou", (double?)null), (linhas[1].Rotulo, linhas[1].Texto, linhas[1].Posicao));
-        Assert.Equal(["out", "nov", "dez", "jan", "fev", "mar", "abr"], ServicoInverno.MesesDaEpoca(2025).Select(m => m.Mes));
+        Assert.Equal(["out", "nov", "dez", "jan", "fev", "mar", "abr"], ServicoInverno.MesesDaEpoca(EpocaDasChuvas.DoSertao, 2025).Select(m => m.Mes));
     }
 
     [Fact]
@@ -206,7 +205,7 @@ public class InvernoTestes
             Ano(2021, EstadoInverno.Pegou, new(2021, 10, 22)),
         };
 
-        Assert.Equal("A chuva pegou em 3 dos 4 anos. O mais comum é pegar em janeiro.", Servico.ResumoDosAnos(anos, new DateOnly(2026, 11, 21)));
-        Assert.Null(Servico.ResumoDosAnos(anos.Take(3).ToArray(), new DateOnly(2026, 11, 21)));
+        Assert.Equal("A chuva pegou em 3 dos 4 anos. O mais comum é pegar em janeiro.", Servico.ResumoDosAnos(anos, EpocaDasChuvas.DoSertao, new DateOnly(2026, 11, 21)));
+        Assert.Null(Servico.ResumoDosAnos(anos.Take(3).ToArray(), EpocaDasChuvas.DoSertao, new DateOnly(2026, 11, 21)));
     }
 }

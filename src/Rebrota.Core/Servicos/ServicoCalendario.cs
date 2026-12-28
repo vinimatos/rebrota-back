@@ -21,9 +21,9 @@ public sealed record CalendarioSeca(string Origem, IReadOnlyList<EtapaNaTela> Et
 /// <summary>
 /// Calendário da seca, sem banco e sem tela. As datas saem da chuva da própria fazenda quando há anos suficientes:
 /// o mês em que a chuva mais vezes pegou (<see cref="ServicoInverno.MesMaisComum"/>) e o mês que mais chove em média
-/// (<see cref="MesQueMaisChove"/>, com pelo menos <see cref="AnosMinimosNoPico"/> anos de cada mês). Sem isso, as épocas
-/// comuns do sertão (a época das chuvas de outubro a abril de <see cref="ServicoInverno"/>). Vedar segue
-/// <see cref="ServicoVedacao.MesInicioDeVedar"/>; a seca vai de maio a setembro. Nunca ordem: o que fazer em cada época.
+/// (<see cref="MesQueMaisChove"/>, com pelo menos <see cref="AnosMinimosNoPico"/> anos de cada mês). Sem isso, as
+/// comuns do sertão. Vedar, a conta da seca e a seca seguem a época das chuvas da fazenda (<see cref="EpocaDasChuvas"/>); com a
+/// chuva espalhada pelo ano, os meses mais secos. Nunca ordem: o que fazer em cada época.
 /// </summary>
 public sealed class ServicoCalendario(Frases frases)
 {
@@ -56,17 +56,27 @@ public sealed class ServicoCalendario(Frases frases)
 
     public CalendarioSeca Montar(IReadOnlyList<ChuvaDia> chuva, SituacaoDaFazenda fazenda, DateOnly hoje)
     {
-        var comeco = ServicoInverno.MesMaisComum(ServicoInverno.AnoAAno(chuva, hoje), hoje);
+        var epoca = EpocaDasChuvas.Da(chuva, hoje);
+        var espalhada = epoca.Origem == OrigemDaEpoca.Espalhada;
+        var comeco = ServicoInverno.MesMaisComum(ServicoInverno.AnoAAno(chuva, epoca, hoje), epoca, hoje);
         var pico = MesQueMaisChove(chuva);
         var origem = comeco is { } c
             ? pico is { } p ? Preencher(Textos.PelaChuva, ("mes", Datas.NomeDoMes(c)), ("pico", Datas.NomeDoMes(p)))
                 : Preencher(Textos.PelaChuvaSoComeco, ("mes", Datas.NomeDoMes(c)))
             : Textos.SemChuva;
+        // A época que não é a comum do sertão aparece junto: as datas de baixo mudam por causa dela
+        if (epoca.Origem is OrigemDaEpoca.DaFazenda or OrigemDaEpoca.Espalhada)
+            origem = comeco is null ? epoca.Resumo(frases.Inverno) : $"{origem} {epoca.Resumo(frases.Inverno)}";
+        // Poucos anos em que a chuva pegou, mas com época clara: as datas gerais do sertão estariam erradas aqui
+        if (epoca.Origem == OrigemDaEpoca.DaFazenda) comeco ??= epoca.MesInicio;
 
         var mesPalma = comeco is { } m ? (m + 10) % 12 + 1 : (int?)null;
+        string Periodo(string modelo, int de, int ate) =>
+            Preencher(modelo, ("de", Datas.Maiuscula(Datas.NomeDoMes(de))), ("ate", Datas.NomeDoMes(ate)));
         bool Em(params int[] meses) => meses.Contains(hoje.Month);
         int[] DeAte(int de, int ate) => [.. Enumerable.Range(0, (ate - de + 12) % 12 + 1).Select(i => (de - 1 + i) % 12 + 1)];
 
+        var mesDaConta = espalhada ? epoca.VedarInicio : epoca.SecaInicio;
         EtapaNaTela[] etapas =
         [
             new(EtapaCalendario.Palma, Textos.PalmaTitulo,
@@ -83,13 +93,18 @@ public sealed class ServicoCalendario(Frases frases)
             new(EtapaCalendario.Silagem, Textos.SilagemTitulo,
                 pico is { } pp ? Preencher(Textos.SilagemQuando, ("mes", Datas.Maiuscula(Datas.NomeDoMes(pp)))) : Textos.SilagemQuandoGeral,
                 Textos.SilagemTexto, null, pico is { } ppa ? Em(ppa) : Em(1, 2, 3)),
-            new(EtapaCalendario.Vedar, Textos.VedarTitulo, Textos.VedarQuando, Textos.VedarTexto,
+            new(EtapaCalendario.Vedar, Textos.VedarTitulo,
+                Periodo(espalhada ? Textos.VedarQuandoEspalhada : Textos.VedarQuando, epoca.VedarInicio, epoca.VedarFim), Textos.VedarTexto,
                 fazenda.PastosVedados > 0 ? Preencher(Textos.VedarSituacao, ("n", Numeros.Inteiro(fazenda.PastosVedados))) : Textos.VedarNenhum,
-                Em(DeAte(ServicoVedacao.MesInicioDeVedar, ServicoInverno.MesFim))),
-            new(EtapaCalendario.Conta, Textos.ContaTitulo, Textos.ContaQuando, Textos.ContaTexto, null, Em(ServicoInverno.MesFim % 12 + 1)),
-            new(EtapaCalendario.Seca, Textos.SecaTitulo, Textos.SecaQuando, Textos.SecaTexto,
+                Em(DeAte(epoca.VedarInicio, epoca.VedarFim))),
+            // Com a chuva espalhada, a conta vem meses antes dos mais secos: dá tempo de comprar
+            new(EtapaCalendario.Conta, Textos.ContaTitulo,
+                Preencher(espalhada ? Textos.ContaQuandoEspalhada : Textos.ContaQuando, ("mes", Datas.Maiuscula(Datas.NomeDoMes(mesDaConta)))),
+                Textos.ContaTexto, null, Em(mesDaConta)),
+            new(EtapaCalendario.Seca, Textos.SecaTitulo,
+                Periodo(espalhada ? Textos.SecaQuandoEspalhada : Textos.SecaQuando, epoca.SecaInicio, epoca.SecaFim), Textos.SecaTexto,
                 fazenda.Lotes == 0 ? null : fazenda.LotesSemNota > 0 ? Preencher(Textos.SecaSituacao, ("n", Numeros.Inteiro(fazenda.LotesSemNota))) : Textos.SecaEmDia,
-                Em(DeAte(ServicoInverno.MesFim % 12 + 1, ServicoInverno.MesInicio - 1))),
+                Em(DeAte(epoca.SecaInicio, epoca.SecaFim))),
             // Vacinas: o ano todo; "é agora" quando algum lote de gado está sem vacina lançada há mais de um ano
             new(EtapaCalendario.Vacinas, Textos.VacinasTitulo, Textos.VacinasQuando, Textos.VacinasTexto,
                 fazenda.LotesSemVacina is not { } semVacina ? null

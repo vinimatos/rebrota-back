@@ -37,8 +37,9 @@ public sealed class ChuvaQueryHandler(ContextoDaFazenda contexto, RepositorioChu
         var frasesTrimestre = trimestre.Frase(await chuva.SazonalAsync(id, cancelamento), hoje);
         // Começo do inverno: a série inteira (desde 2018), para o deste ano e os anteriores
         var historico = await chuva.ChuvaAsync(id, new DateOnly(2018, 1, 1), hoje, cancelamento);
-        var anos = ServicoInverno.AnoAAno(historico, hoje);
-        var anoAtual = ServicoInverno.AnoDoInverno(hoje);
+        var epoca = EpocaDasChuvas.Da(historico, hoje);
+        var anos = ServicoInverno.AnoAAno(historico, epoca, hoje);
+        var anoAtual = epoca.AnoDe(hoje);
         var atual = anos.FirstOrDefault(i => i.Ano == anoAtual);
         return BaseResult<ChuvaDto>.CreateSuccess(new(
             hoje, mes, ServicoChuva.TemDadoNoMes(serie, hoje), ultimos30, ultima, acumulados, resumoAcumulado, atualizacao,
@@ -50,15 +51,16 @@ public sealed class ChuvaQueryHandler(ContextoDaFazenda contexto, RepositorioChu
             combinada is null ? null : previsaoDoTempo.Creditos(combinada),
             regra.FraseEvaporacao(combinada?.Previsao, hoje),
             frasesTrimestre is { } t ? new FraseComFonteDto(t.Frase, t.Fonte) : null,
-            inverno.Cartao(atual, ServicoInverno.Veranico(combinada?.Previsao, hoje), hoje),
-            inverno.LinhaDoTempo(anos, hoje),
-            [.. ServicoInverno.MesesDaEpoca(anoAtual).Select(m => new MesDaEpocaDto(m.Mes, m.Posicao))],
-            inverno.ResumoDosAnos(anos, hoje),
-            $"{anoAtual}/{(anoAtual + 1) % 100:00}",
+            inverno.Cartao(atual, ServicoInverno.Veranico(combinada?.Previsao, hoje), epoca, hoje),
+            inverno.LinhaDoTempo(anos, epoca),
+            [.. ServicoInverno.MesesDaEpoca(epoca, anoAtual).Select(m => new MesDaEpocaDto(m.Mes, m.Posicao))],
+            inverno.ResumoDosAnos(anos, epoca, hoje),
+            epoca.Rotulo(anoAtual),
             inverno.Regra, inverno.ComoDecide, inverno.LegendaPegou, inverno.LegendaEsperando,
             await chuva.PluviometroAsync(id, hoje.AddDays(-90), cancelamento),
             contexto.SoLeitura,
-            $"/fazenda/{id}/chuva/relatorio-seca"), frases.Chuva.QuantoChoveu);
+            $"/fazenda/{id}/chuva/relatorio-seca",
+            new(epoca.Resumo(frases.Inverno), epoca.Explicacao(frases.Inverno))), frases.Chuva.QuantoChoveu);
     }
 }
 

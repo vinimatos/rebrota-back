@@ -24,37 +24,36 @@ public class ComidaParaASecaTestes
     [Fact]
     public void Alvo_FimDoMesEmQueAChuvaMaisPegou_ComOPrimeiroInverno()
     {
-        var alvo = ServicoComidaParaASeca.Alvo(Invernos(Ano(2026, EstadoInverno.AindaNao)), new(2026, 11, 10));
+        var alvo = ServicoComidaParaASeca.Alvo(Invernos(Ano(2026, EstadoInverno.AindaNao)), EpocaDasChuvas.DoSertao, new(2026, 11, 10));
         Assert.Equal(new AlvoDaSeca(new(2026, 12, 31), 12, 2022), alvo);
     }
 
     [Fact]
     public void Alvo_PertoDoFimDoMesSemAChuvaPegar_VaiParaOMesSeguinte()
     {
-        var alvo = ServicoComidaParaASeca.Alvo(Invernos(Ano(2026, EstadoInverno.Esperando, new(2026, 12, 10))), new(2026, 12, 20));
+        var alvo = ServicoComidaParaASeca.Alvo(Invernos(Ano(2026, EstadoInverno.Esperando, new(2026, 12, 10))), EpocaDasChuvas.DoSertao, new(2026, 12, 20));
         Assert.Equal(new DateOnly(2027, 1, 31), alvo!.Data);
     }
 
     [Fact]
     public void Alvo_ForaDaEpoca_ProximoInverno()
     {
-        var alvo = ServicoComidaParaASeca.Alvo(Invernos(Ano(2026, EstadoInverno.AindaNao)), new(2026, 7, 1));
+        var alvo = ServicoComidaParaASeca.Alvo(Invernos(Ano(2026, EstadoInverno.AindaNao)), EpocaDasChuvas.DoSertao, new(2026, 7, 1));
         Assert.Equal(new DateOnly(2026, 12, 31), alvo!.Data);
     }
 
     [Fact]
     public void Alvo_ChuvaJaPegouOuPoucosInvernos_SemData()
     {
-        Assert.Null(ServicoComidaParaASeca.Alvo(Invernos(Ano(2026, EstadoInverno.Pegou, new(2026, 11, 2))), new(2026, 11, 20)));
-        Assert.Null(ServicoComidaParaASeca.Alvo([Ano(2025, EstadoInverno.Pegou, new(2025, 12, 1)), Ano(2024, EstadoInverno.Pegou, new(2024, 12, 1))],
-            new(2026, 11, 10)));
+        Assert.Null(ServicoComidaParaASeca.Alvo(Invernos(Ano(2026, EstadoInverno.Pegou, new(2026, 11, 2))), EpocaDasChuvas.DoSertao, new(2026, 11, 20)));
+        Assert.Null(ServicoComidaParaASeca.Alvo([Ano(2025, EstadoInverno.Pegou, new(2025, 12, 1)), Ano(2024, EstadoInverno.Pegou, new(2024, 12, 1))], EpocaDasChuvas.DoSertao, new(2026, 11, 10)));
     }
 
     [Fact]
     public void Alvo_FimDaEpocaPassou_SemData()
     {
         // Em 20 de abril a época acaba em 10 dias: não há data com folga, e a tela não inventa uma
-        Assert.Null(ServicoComidaParaASeca.Alvo(Invernos(Ano(2025, EstadoInverno.Esperando, new(2026, 4, 1))), new(2026, 4, 20)));
+        Assert.Null(ServicoComidaParaASeca.Alvo(Invernos(Ano(2025, EstadoInverno.Esperando, new(2026, 4, 1))), EpocaDasChuvas.DoSertao, new(2026, 4, 20)));
     }
 
     private static FonteDaFazenda Fonte(TipoFonte tipo, DateOnly acaba) =>

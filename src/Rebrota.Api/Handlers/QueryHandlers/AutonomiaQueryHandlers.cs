@@ -75,7 +75,7 @@ public sealed class AutonomiaQueryHandler(ContextoDaFazenda contexto, AutonomiaD
 
         return BaseResult<AutonomiaDto>.CreateSuccess(new(hoje, new AutonomiaDoCartaoDto(comida, agua, primeiro), regra.Resposta(conta, hoje),
             [.. conta.ComplementosAntes.Select(Fonte)], conta.Falta, secas,
-            [.. ServicoChanceDeFaltar.Calcular(conta, historico, hoje).Select(c => chance.Frase(c, hoje))],
+            [.. ServicoChanceDeFaltar.Calcular(conta, historico, EpocaDasChuvas.Da(historico, hoje), hoje).Select(c => chance.Frase(c, hoje))],
             [.. fontes.Select(Fonte)], resumoBalanco,
             [.. seSecar.Select(s => new SeSecarDto(s.Fonte, s.Lotes, s.Animais, [.. s.Alternativas.Select(a =>
                 new AlternativaDeFonteDto(a.Nome, a.SemDado is { } sd ? $"sem dado ({sd})" : $"daria {regra.Faixa(a, hoje)}", a.Link))]))],

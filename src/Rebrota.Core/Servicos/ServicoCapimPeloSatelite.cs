@@ -36,7 +36,7 @@ public sealed record PerdaDeForca(Guid AreaId, string Nome, int DesdeAno, int In
 /// Andrade et al., Embrapa, 2017 e 2023): a reta dos mínimos quadrados sobre o verde máximo de cada ano, em pelo menos
 /// <see cref="MinimoInvernos"/> anos (a série do boletim), com inclinação abaixo de −<see cref="QuedaMinimaPorAno"/> por ano,
 /// o nível "moderado" de degradação, o que bateu com os pastos degradados do IBGE (r = 0,88). Aqui o ano é o inverno
-/// (outubro a junho), onde está o auge no semiárido. Como o boletim atribui parte da variação entre anos à chuva, com chuva
+/// (a época das chuvas da fazenda e mais <see cref="MesesDepoisDaChuva"/> meses), onde está o auge no semiárido. Como o boletim atribui parte da variação entre anos à chuva, com chuva
 /// medida e variando entre os invernos a queda tem de continuar depois de descontada a chuva (só tira avisos, nunca
 /// acrescenta). Um nível só, "pasto mais fraco", pois o estudo de 2023 achou concordância baixa ao separar três graus de
 /// degradação e indica usar duas classes.</item>
@@ -52,8 +52,10 @@ public sealed class ServicoCapimPeloSatelite(Frases frases)
 
     public const int MinimoInvernos = 6;
     public const double QuedaMinimaPorAno = 0.005;
-    /// <summary>Um inverno só entra na conta da chuva com pelo menos esta parte dos dias de outubro a abril com chuva medida.</summary>
+    /// <summary>Um inverno só entra na conta da chuva com pelo menos esta parte dos dias da época das chuvas com chuva medida.</summary>
     public const double CoberturaDaChuva = 0.9;
+    /// <summary>O verde ainda está no auge por uns meses depois que a época das chuvas acaba.</summary>
+    public const int MesesDepoisDaChuva = 2;
     /// <summary>Abaixo desta variação da chuva entre os invernos (desvio ÷ média), a chuva conta como parecida e não se desconta.</summary>
     public const double VariacaoDaChuva = 0.1;
 
@@ -114,16 +116,18 @@ public sealed class ServicoCapimPeloSatelite(Frases frases)
     }
 
     /// <summary>
-    /// O pasto perde força? Os invernos completos (de outubro de um ano a junho do seguinte, já passados), o auge do
+    /// O pasto perde força? Os invernos completos (a época das chuvas e os meses logo depois, já passados), o auge do
     /// verde de cada um e a inclinação da reta entre os anos (o método da Embrapa); com chuva medida que baste em todos e
     /// variando entre eles, a queda tem de continuar depois de descontar a chuva. Nulo quando não perde força ou quando os
     /// invernos não bastam. <see cref="PerdaDeForca.DesdeAno"/> é o primeiro inverno da série.
     /// </summary>
-    public static PerdaDeForca? PerdeForca(Guid areaId, string nome, IReadOnlyList<LeituraPonto> leituras, IReadOnlyList<ChuvaDia> chuva, DateOnly hoje)
+    public static PerdaDeForca? PerdeForca(Guid areaId, string nome, IReadOnlyList<LeituraPonto> leituras, IReadOnlyList<ChuvaDia> chuva,
+        EpocaDasChuvas epoca, DateOnly hoje)
     {
-        var ultimoCompleto = hoje >= new DateOnly(hoje.Year, 7, 1) ? hoje.Year - 1 : hoje.Year - 2;
+        var meses = epoca.Meses + MesesDepoisDaChuva;
+        var ultimoCompleto = epoca.Inicio(epoca.AnoDe(hoje)).AddMonths(meses) <= hoje ? epoca.AnoDe(hoje) : epoca.AnoDe(hoje) - 1;
         var invernos = leituras.Where(l => l.Valida)
-            .Select(l => (Inverno: l.Data.Month >= 10 ? l.Data.Year : l.Data.Month <= 6 ? l.Data.Year - 1 : -1, l.Data, l.Ndvi))
+            .Select(l => (Inverno: EpocaDasChuvas.Distancia(epoca.MesInicio, l.Data.Month) < meses ? epoca.AnoDe(l.Data) : -1, l.Data, l.Ndvi))
             .Where(l => l.Inverno >= 0 && l.Inverno <= ultimoCompleto)
             .GroupBy(l => l.Inverno)
             .Select(g => (Ano: g.Key, Auge: g.GroupBy(l => l.Data.Month).Select(m => Mediana([.. m.Select(l => l.Ndvi)])).Max(),
@@ -132,7 +136,7 @@ public sealed class ServicoCapimPeloSatelite(Frases frases)
             .OrderBy(i => i.Ano).ToList();
         if (invernos.Count < MinimoInvernos) return null;
 
-        var mm = invernos.Select(i => ChuvaDoInverno(chuva, i.Ano)).ToList();
+        var mm = invernos.Select(i => ChuvaDoInverno(chuva, epoca, i.Ano)).ToList();
         var comChuva = mm.All(m => m is not null);
         var anos = invernos.Select(i => (double)i.Ano).ToArray();
         var auges = invernos.Select(i => i.Auge).ToArray();
@@ -159,10 +163,10 @@ public sealed class ServicoCapimPeloSatelite(Frases frases)
         return v.Length % 2 == 1 ? v[v.Length / 2] : (v[v.Length / 2 - 1] + v[v.Length / 2]) / 2;
     }
 
-    /// <summary>A chuva de outubro a abril do inverno, ou nula com menos de <see cref="CoberturaDaChuva"/> dos dias medidos.</summary>
-    private static double? ChuvaDoInverno(IReadOnlyList<ChuvaDia> chuva, int ano)
+    /// <summary>A chuva da época, ou nula com menos de <see cref="CoberturaDaChuva"/> dos dias medidos.</summary>
+    private static double? ChuvaDoInverno(IReadOnlyList<ChuvaDia> chuva, EpocaDasChuvas epoca, int ano)
     {
-        var (de, ate) = (new DateOnly(ano, 10, 1), new DateOnly(ano + 1, 4, 30));
+        var (de, ate) = (epoca.Inicio(ano), epoca.Fim(ano));
         var dias = chuva.Where(c => c.Data >= de && c.Data <= ate).ToList();
         return dias.Count >= (ate.DayNumber - de.DayNumber + 1) * CoberturaDaChuva ? dias.Sum(c => c.Mm) : null;
     }

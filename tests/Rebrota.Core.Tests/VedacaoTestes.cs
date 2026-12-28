@@ -43,25 +43,29 @@ public sealed class VedacaoTestes
     [Fact]
     public void Cartao_SemVedacao_DicaSoNoFimDaEpocaDasChuvas()
     {
-        Assert.Equal(Frases.Padrao.Vedacao.Epoca, Servico.Cartao([], [], new DateOnly(2026, 3, 10)).Epoca);
-        Assert.Null(Servico.Cartao([], [], new DateOnly(2026, 6, 10)).Epoca);
-        Assert.Null(Servico.Cartao([], [], new DateOnly(2026, 12, 10)).Epoca);
+        Assert.Equal(Frases.Padrao.Vedacao.Epoca, Servico.Cartao([], [], EpocaDasChuvas.DoSertao, new DateOnly(2026, 3, 10)).Epoca);
+        Assert.Null(Servico.Cartao([], [], EpocaDasChuvas.DoSertao, new DateOnly(2026, 6, 10)).Epoca);
+        Assert.Null(Servico.Cartao([], [], EpocaDasChuvas.DoSertao, new DateOnly(2026, 12, 10)).Epoca);
+        // Com a chuva espalhada pelo ano e os meses mais secos de agosto a outubro, a dica vem de maio a julho
+        var espalhada = EpocaDasChuvas.DoSertao with { Origem = OrigemDaEpoca.Espalhada, SecaInicio = 8, SecaMeses = 3 };
+        Assert.Equal(Frases.Padrao.Vedacao.EpocaEspalhada, Servico.Cartao([], [], espalhada, new DateOnly(2026, 6, 10)).Epoca);
+        Assert.Null(Servico.Cartao([], [], espalhada, new DateOnly(2026, 3, 10)).Epoca);
     }
 
     [Fact]
     public void Cartao_Aberta_DiasPrazoENoPonto()
     {
         var hoje = new DateOnly(2026, 4, 14);
-        var c = Servico.Cartao([Aberta(new DateOnly(2026, 3, 5), 60)], [], hoje);
+        var c = Servico.Cartao([Aberta(new DateOnly(2026, 3, 5), 60)], [], EpocaDasChuvas.DoSertao, hoje);
         Assert.False(c.NoPonto);
         Assert.Equal("Vedado desde 5 de março, há 40 dias.", c.Frases[0]);
         Assert.Equal("Você pensou em deixar 60 dias: fica no ponto em 4 de maio.", c.Frases[1]);
         Assert.Equal(Frases.Padrao.Vedacao.SemHistorico, c.Frases[2]);
 
-        var depois = Servico.Cartao([Aberta(new DateOnly(2026, 3, 5), 60)], [], new DateOnly(2026, 5, 4));
+        var depois = Servico.Cartao([Aberta(new DateOnly(2026, 3, 5), 60)], [], EpocaDasChuvas.DoSertao, new DateOnly(2026, 5, 4));
         Assert.True(depois.NoPonto);
         Assert.Equal("O prazo que você pensou terminou em 4 de maio.", depois.Frases[1]);
-        Assert.Equal(Frases.Padrao.Vedacao.VedadoHoje, Servico.Cartao([Aberta(hoje)], [], hoje).Frases[0]);
+        Assert.Equal(Frases.Padrao.Vedacao.VedadoHoje, Servico.Cartao([Aberta(hoje)], [], EpocaDasChuvas.DoSertao, hoje).Frases[0]);
     }
 
     [Fact]
@@ -69,7 +73,7 @@ public sealed class VedacaoTestes
     {
         var hoje = new DateOnly(2026, 11, 21);
         var c = Servico.Cartao([new Vedacao(2, Area, "Pasto", new DateOnly(2026, 3, 5), null, new DateOnly(2026, 6, 3), true),
-            new Vedacao(1, Area, "Pasto", new DateOnly(2025, 3, 1), 60, new DateOnly(2025, 5, 1), false)], [], hoje);
+            new Vedacao(1, Area, "Pasto", new DateOnly(2025, 3, 1), 60, new DateOnly(2025, 5, 1), false)], [], EpocaDasChuvas.DoSertao, hoje);
         Assert.Null(c.Aberta);
         Assert.Equal(["Vedado de 5 de março a 3 de junho (90 dias), até um lote entrar.", "Vedado de 1 de março de 2025 a 1 de maio de 2025 (61 dias)."],
             c.Anteriores);

@@ -44,7 +44,7 @@ public class UreiaNaChuvaTestes
     {
         var pegou = new InvernoDoAno(2026, EstadoInverno.Pegou, new DateOnly(2026, 11, 20), 45, null, null, null, Hoje);
 
-        var g = ServicoUreiaNaChuva.Gatilho(pegou, [new(Hoje.AddDays(-12), 40), new(Hoje.AddDays(-2), 25), new(Hoje.AddDays(-1), 8)], null, Hoje);
+        var g = ServicoUreiaNaChuva.Gatilho(pegou, [new(Hoje.AddDays(-12), 40), new(Hoje.AddDays(-2), 25), new(Hoje.AddDays(-1), 8)], null, EpocaDasChuvas.DoSertao, Hoje);
 
         Assert.Equal(new ChuvaParaUreia(GatilhoUreia.ChuvaForte, Hoje.AddDays(-2), 25), g);
     }
@@ -55,11 +55,11 @@ public class UreiaNaChuvaTestes
         var pegou = new InvernoDoAno(2026, EstadoInverno.Pegou, new DateOnly(2026, 11, 20), 45, null, null, null, Hoje);
         var esperando = pegou with { Estado = EstadoInverno.Esperando, ConfirmaEm = new DateOnly(2026, 12, 20) };
 
-        Assert.Equal(GatilhoUreia.Pegou, ServicoUreiaNaChuva.Gatilho(pegou, [], null, Hoje)!.Gatilho);
-        Assert.Equal(GatilhoUreia.Comecou, ServicoUreiaNaChuva.Gatilho(esperando, [], null, Hoje)!.Gatilho);
+        Assert.Equal(GatilhoUreia.Pegou, ServicoUreiaNaChuva.Gatilho(pegou, [], null, EpocaDasChuvas.DoSertao, Hoje)!.Gatilho);
+        Assert.Equal(GatilhoUreia.Comecou, ServicoUreiaNaChuva.Gatilho(esperando, [], null, EpocaDasChuvas.DoSertao, Hoje)!.Gatilho);
         // Fora da época, a chuva que pegou no verão passado não dispara
-        Assert.Null(ServicoUreiaNaChuva.Gatilho(pegou with { Ano = 2025 }, [], null, new DateOnly(2026, 7, 10)));
-        Assert.Null(ServicoUreiaNaChuva.Gatilho(pegou with { Estado = EstadoInverno.AindaNao, Data = null }, [new(Hoje.AddDays(-3), 15)], null, Hoje));
+        Assert.Null(ServicoUreiaNaChuva.Gatilho(pegou with { Ano = 2025 }, [], null, EpocaDasChuvas.DoSertao, new DateOnly(2026, 7, 10)));
+        Assert.Null(ServicoUreiaNaChuva.Gatilho(pegou with { Estado = EstadoInverno.AindaNao, Data = null }, [new(Hoje.AddDays(-3), 15)], null, EpocaDasChuvas.DoSertao, Hoje));
     }
 
     [Fact]
@@ -68,11 +68,11 @@ public class UreiaNaChuvaTestes
         Previsao Prev(double mm, int? chance, DateOnly? emitida = null) =>
             new(emitida ?? Hoje, [new(Hoje.AddDays(1), 5, 90), new(Hoje.AddDays(3), mm, chance)]);
 
-        Assert.Equal(new ChuvaParaUreia(GatilhoUreia.Previsao, Hoje.AddDays(3), null, Hoje), ServicoUreiaNaChuva.Gatilho(null, [], Prev(30, 70), Hoje));
-        Assert.Null(ServicoUreiaNaChuva.Gatilho(null, [], Prev(30, 40), Hoje));
-        Assert.Null(ServicoUreiaNaChuva.Gatilho(null, [], Prev(30, null), Hoje));
-        Assert.Null(ServicoUreiaNaChuva.Gatilho(null, [], Prev(12, 90), Hoje));
-        Assert.Null(ServicoUreiaNaChuva.Gatilho(null, [], Prev(30, 70, Hoje.AddDays(-5)), Hoje));
+        Assert.Equal(new ChuvaParaUreia(GatilhoUreia.Previsao, Hoje.AddDays(3), null, Hoje), ServicoUreiaNaChuva.Gatilho(null, [], Prev(30, 70), EpocaDasChuvas.DoSertao, Hoje));
+        Assert.Null(ServicoUreiaNaChuva.Gatilho(null, [], Prev(30, 40), EpocaDasChuvas.DoSertao, Hoje));
+        Assert.Null(ServicoUreiaNaChuva.Gatilho(null, [], Prev(30, null), EpocaDasChuvas.DoSertao, Hoje));
+        Assert.Null(ServicoUreiaNaChuva.Gatilho(null, [], Prev(12, 90), EpocaDasChuvas.DoSertao, Hoje));
+        Assert.Null(ServicoUreiaNaChuva.Gatilho(null, [], Prev(30, 70, Hoje.AddDays(-5)), EpocaDasChuvas.DoSertao, Hoje));
     }
 
     [Fact]
@@ -100,20 +100,20 @@ public class UreiaNaChuvaTestes
     public void SemGatilho_NenhumPontoNemAviso()
     {
         Assert.Empty(Servico.Pontos([VacasComSal], null, Hoje));
-        Assert.Empty(Servico.Notificacoes([VacasComSal], null, Hoje));
+        Assert.Empty(Servico.Notificacoes([VacasComSal], null, EpocaDasChuvas.DoSertao, Hoje));
     }
 
     [Fact]
     public void Notificacao_UmaPorLoteEPorEpoca()
     {
-        var aviso = Assert.Single(Servico.Notificacoes([VacasComSal], new(GatilhoUreia.Pegou, new DateOnly(2026, 11, 20), null), Hoje));
+        var aviso = Assert.Single(Servico.Notificacoes([VacasComSal], new(GatilhoUreia.Pegou, new DateOnly(2026, 11, 20), null), EpocaDasChuvas.DoSertao, Hoje));
 
         Assert.Equal((TipoNotificacao.Ureia, $"ureia:2026:{Vacas}", "Chuva e ureia no lote Vacas paridas", $"/lote/{Vacas}"),
             (aviso.Tipo, aviso.Chave, aviso.Titulo, aviso.Link));
         Assert.StartsWith("A chuva pegou em ", aviso.Texto);
         // Janeiro ainda é a época que começou em outubro; julho é seca
-        Assert.Equal($"ureia:2026:{Vacas}", ServicoUreiaNaChuva.Chave(Vacas, new DateOnly(2027, 1, 15)));
-        Assert.Equal($"ureia:2027-seca:{Vacas}", ServicoUreiaNaChuva.Chave(Vacas, new DateOnly(2027, 7, 15)));
+        Assert.Equal($"ureia:2026:{Vacas}", ServicoUreiaNaChuva.Chave(Vacas, EpocaDasChuvas.DoSertao, new DateOnly(2027, 1, 15)));
+        Assert.Equal($"ureia:2027-seca:{Vacas}", ServicoUreiaNaChuva.Chave(Vacas, EpocaDasChuvas.DoSertao, new DateOnly(2027, 7, 15)));
     }
 
     private sealed class IgualLote : IEqualityComparer<LoteComUreia>

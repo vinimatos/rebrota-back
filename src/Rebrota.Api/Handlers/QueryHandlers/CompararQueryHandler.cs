@@ -46,7 +46,9 @@ public sealed class CompararQueryHandler(ContextoDaFazenda contexto, ItensDaFaze
             : planos.FirstOrDefault(c => c.Dados.LoteId == lote.Id) ?? (planos.Count > 0 ? planos[0] : null);
         var doLote = await comparador.LoteAsync(fazenda.Id, resumo, hoje, cancelamento);
 
-        var invernos = ServicoInverno.AnoAAno(await chuva.ChuvaAsync(fazenda.Id, new DateOnly(2018, 1, 1), hoje, cancelamento), hoje);
+        var historico = await chuva.ChuvaAsync(fazenda.Id, ServicoPainel.InicioDoHistorico, hoje, cancelamento);
+        var epoca = EpocaDasChuvas.Da(historico, hoje);
+        var invernos = ServicoInverno.AnoAAno(historico, epoca, hoje);
         string? ateAChuva = null;
         Comparacao? cmp;
         PrecoDeReferencia? arroba;
@@ -61,7 +63,7 @@ public sealed class CompararQueryHandler(ContextoDaFazenda contexto, ItensDaFaze
         {
             numeros = await parametros.ParametrosAsync(fazenda.Id, cancelamento);
             (arroba, var magro) = await contas.PrecosAsync(fazenda.Id, categoria, numeros, cancelamento);
-            var alvo = ServicoComidaParaASeca.Alvo(invernos, hoje);
+            var alvo = ServicoComidaParaASeca.Alvo(invernos, epoca, hoje);
             var dias = alvo is { } a ? a.Data.DayNumber - hoje.DayNumber : DiasSemChuva;
             if (alvo is not null) ateAChuva = Frases.Preencher(t.CompararAteAChuva, ("data", Datas.PorExtenso(alvo.Data, hoje)));
             cmp = ServicoComparador.CompararSemPlano(numeros, arroba, magro, doLote, hoje, dias);
@@ -70,7 +72,7 @@ public sealed class CompararQueryHandler(ContextoDaFazenda contexto, ItensDaFaze
 
         // Segurar até a chuva de cada cenário, com o mesmo preço de hoje
         var (arrobaHoje, magroHoje) = await contas.PrecosAsync(fazenda.Id, categoria, numeros, cancelamento);
-        var porCenario = ServicoCenariosDeChuva.Cenarios(invernos, hoje)
+        var porCenario = ServicoCenariosDeChuva.Cenarios(invernos, epoca, hoje)
             .Select(c => (c, ServicoComparador.CompararSemPlano(numeros, arrobaHoje, magroHoje, doLote, hoje, c.Ate.DayNumber - hoje.DayNumber)))
             .Where(x => x.Item2 is not null).Select(x => (x.c, x.Item2!.Segurar)).ToList();
         var (cenarios, aviso) = regraCenarios.SegurarNosCenarios(porCenario, t, hoje);

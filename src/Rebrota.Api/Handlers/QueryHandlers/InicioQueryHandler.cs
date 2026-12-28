@@ -80,8 +80,9 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
         {
             var historico = await leituras.ValidasAsync([.. dadosAreas.Select(d => d.Area.Id)], new DateOnly(2018, 1, 1), cancelamento);
             var chuvaDoHistorico = await chuva.ChuvaAsync(id, new DateOnly(2018, 1, 1), hoje, cancelamento);
+            var epocaDoHistorico = EpocaDasChuvas.Da(chuvaDoHistorico, hoje);
             outros.AddRange(dadosAreas
-                .Select(d => ServicoCapimPeloSatelite.PerdeForca(d.Area.Id, d.Area.Nome, historico.GetValueOrDefault(d.Area.Id) ?? [], chuvaDoHistorico, hoje))
+                .Select(d => ServicoCapimPeloSatelite.PerdeForca(d.Area.Id, d.Area.Nome, historico.GetValueOrDefault(d.Area.Id) ?? [], chuvaDoHistorico, epocaDoHistorico, hoje))
                 .OfType<PerdaDeForca>().Select(p => capimPeloSatelite.Ponto(p, hoje)));
         }
 
@@ -149,15 +150,16 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
                 comidaDaConta = conta.Comida;
                 contaDaAutonomia = conta;
                 var chuvaDesde2018 = await chuva.ChuvaAsync(id, new DateOnly(2018, 1, 1), hoje, cancelamento);
-                var chances = ServicoChanceDeFaltar.Calcular(conta, chuvaDesde2018, hoje);
+                var epoca = EpocaDasChuvas.Da(chuvaDesde2018, hoje);
+                var chances = ServicoChanceDeFaltar.Calcular(conta, chuvaDesde2018, epoca, hoje);
                 chanceDeFaltar = chances.MinBy(c => c.Acaba) is { } primeira ? chance.Frase(primeira, hoje) : null;
                 secaDeUmAno = secaLonga.Testar(conta, hoje).Count > 0 ? secaLonga.Testar(conta, hoje, ServicoSecaLonga.DiasDoCartao) : null;
                 // Comida para a seca: a conta da lotação até o fim do mês em que a chuva mais vezes pegou aqui
-                var invernos = ServicoInverno.AnoAAno(chuvaDesde2018, hoje);
-                var alvoDaSeca = ServicoComidaParaASeca.Alvo(invernos, hoje);
+                var invernos = ServicoInverno.AnoAAno(chuvaDesde2018, epoca, hoje);
+                var alvoDaSeca = ServicoComidaParaASeca.Alvo(invernos, epoca, hoje);
                 var ajuste = alvoDaSeca is null ? null : (await lotacaoDaFazenda.CarregarAsync(id, hoje, alvoDaSeca.Data, cancelamento)).Conta;
-                var chuvaPegou = ServicoInverno.NaEpoca(hoje)
-                    && invernos.FirstOrDefault(a => a.Ano == ServicoInverno.AnoDoInverno(hoje))?.Estado == EstadoInverno.Pegou;
+                var chuvaPegou = epoca.Contem(hoje)
+                    && invernos.FirstOrDefault(a => a.Ano == epoca.AnoDe(hoje))?.Estado == EstadoInverno.Pegou;
                 cartaoSeca = comidaParaASeca.Montar(id, hoje, alvoDaSeca, ajuste, ajuste is null ? null : telaLotacao.Resposta(ajuste, dizerQuem: true),
                     conta, frasesAutonomia.Value, chanceDeFaltar, secaDeUmAno, chuvaPegou);
                 var pontosAutonomia = regraAutonomia.Pontos(conta, hoje);
@@ -184,11 +186,11 @@ public sealed class InicioQueryHandler(ContextoDaFazenda contexto, IUsuarioAtual
             outros.AddRange(regraReproducao.Pontos(rep.Situacao, rep.CustoMesCabeca, comDinheiro, hoje));
 
             // Veranico na previsão enquanto a chuva ainda não pegou
-            if (ServicoInverno.NaEpoca(hoje))
+            if (ServicoInverno.Veranico(await chuva.PrevisaoAsync(id, hoje, cancelamento), hoje) is { } veranico)
             {
-                var historico = await chuva.ChuvaAsync(id, new DateOnly(ServicoInverno.AnoDoInverno(hoje), ServicoInverno.MesInicio, 1), hoje, cancelamento);
-                outros.AddRange(inverno.Pontos(ServicoInverno.Analisar(historico, ServicoInverno.AnoDoInverno(hoje)),
-                    ServicoInverno.Veranico(await chuva.PrevisaoAsync(id, hoje, cancelamento), hoje), hoje));
+                var historico = await chuva.ChuvaAsync(id, ServicoPainel.InicioDoHistorico, hoje, cancelamento);
+                var epoca = EpocaDasChuvas.Da(historico, hoje);
+                outros.AddRange(inverno.Pontos(ServicoInverno.Analisar(historico, epoca, epoca.AnoDe(hoje)), veranico, epoca, hoje));
             }
         }
         var pontos = atencao.Montar(areas, represas, hoje, situacaoEstoque, outros);
