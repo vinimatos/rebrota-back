@@ -14,6 +14,13 @@ public sealed record FonteDaFazenda(TipoFonte Tipo, string Nome, OrigemDado Orig
 {
     /// <summary>Entra na conta (tem data, ou não acaba).</summary>
     public bool ComConta => SemDado is null && (De is not null || NaoAcaba);
+
+    /// <summary>
+    /// A represa sem a profundidade informada: o link da tela Água já na pergunta (nulo: não é represa ou já tem). É o que
+    /// mais alarga a faixa, então a resposta da tela pede.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? LinkDaProfundidade { get; init; }
 }
 
 /// <summary>
@@ -69,9 +76,11 @@ public sealed record ComidaGuardada(string Nome, decimal Kg, int? Dias, decimal 
 public enum SituacaoDaResposta { Pendente, Urgente, Atencao, Folga }
 
 /// <summary>
-/// Um lado da resposta da autonomia, curto para bater o olho no celular: o rótulo ("Água"), o destaque ("11 a 60 dias"
-/// ou "Falta lançar"), o detalhe (as datas ou o que lançar) e, quando é o que acaba antes, a nota com o nome da fonte.
+/// Um lado da resposta da autonomia, curto para bater o olho no celular: o rótulo ("Água"), o destaque ("Conte com
+/// 11 dias", "Pode faltar já" ou "Falta lançar"), o detalhe (a data, o melhor caso ou o que lançar) e, quando é o que acaba antes, a nota com o nome da fonte.
 /// </summary>
 /// <param name="Troca">Com um lote que combinou passar para o suplemento: os dias com ele comendo também (<see cref="ProjecaoDaTroca"/>).</param>
+/// <param name="Dica">O que informar para a faixa ficar mais curta (a profundidade da represa); nula quando não falta.</param>
+/// <param name="DicaLink">A tela onde se informa a <paramref name="Dica"/>.</param>
 public sealed record LadoDaResposta(TipoFonte Tipo, string Rotulo, string Destaque, string? Detalhe, string? Nota, SituacaoDaResposta Situacao,
-    string? Troca = null);
+    string? Troca = null, string? Dica = null, string? DicaLink = null);

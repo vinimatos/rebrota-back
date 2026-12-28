@@ -75,8 +75,9 @@ public sealed class AutonomiaTestes
         var a = Calcular([Estoque(TipoSuplemento.Feno, 6000, 100)], fontes: [new(cisterna, [lote])], fator: dias => 1 + dias / 600.0);
         var resposta = Regra.Resposta(a, Hoje);
         var (comida, agua) = (resposta[0], resposta[1]);
-        Assert.Equal((TipoFonte.Comida, "Comida guardada", "54 a 60 dias"), (comida.Tipo, comida.Rotulo, comida.Destaque));
-        Assert.Equal("12 jan a 18 jan 2027", comida.Detalhe);
+        Assert.Equal((TipoFonte.Comida, "Comida guardada", "Conte com 54 dias"), (comida.Tipo, comida.Rotulo, comida.Destaque));
+        Assert.Equal("Até 12 jan. No melhor caso, até 18 jan 2027", comida.Detalhe);
+        Assert.Null(comida.Dica);
         Assert.Equal(SituacaoDaResposta.Folga, comida.Situacao);
         Assert.Equal(TipoFonte.Agua, agua.Tipo);
         // O que acaba antes leva a nota com o nome; o outro, não
@@ -91,6 +92,33 @@ public sealed class AutonomiaTestes
         var curta = Regra.Resposta(Calcular([Estoque(TipoSuplemento.Silagem, 1000, 100)]), Hoje)[0];
         Assert.Equal((SituacaoDaResposta.Urgente, "10 dias", "Até 29 nov", "Silagem acaba primeiro"),
             (curta.Situacao, curta.Destaque, curta.Detalhe, curta.Nota));
+    }
+
+    [Fact]
+    public void Resposta_ComADataMaisCedoJaChegada_PodeFaltarJa_EPedeAProfundidadeDaRepresa()
+    {
+        // Represa sem a profundidade: a conta vai de ontem (o pior caso) a 48 dias. Nada de "0 a 48 dias"
+        var id = Guid.NewGuid();
+        SituacaoRepresa Represa(bool pedir, int cedo = -1, int tarde = 48) =>
+            new(id, "Represa caatinga", NivelAgua.Acabando, "", [], null, Hoje, pedir ? null : 2, pedir, 40, [], Hoje.AddDays(cedo), Hoje.AddDays(tarde));
+        LadoDaResposta Agua(SituacaoRepresa r) => Regra.Resposta(Calcular(represas: [r]), Hoje)[1];
+
+        var agua = Agua(Represa(pedir: true));
+        Assert.Equal(("Pode faltar já", "No melhor caso, 48 dias (até 6 jan 2027)", "Represa caatinga acaba primeiro", SituacaoDaResposta.Urgente),
+            (agua.Destaque, agua.Detalhe, agua.Nota, agua.Situacao));
+        Assert.Equal(("Informe a profundidade de Represa caatinga: a conta fica mais certa.", $"/fazenda/{Fazenda}/agua?completar={id}#completar-{id}"),
+            (agua.Dica, agua.DicaLink));
+        Assert.Equal("no máximo 48 dias (até 6 de janeiro de 2027), mas já pode faltar",
+            Regra.Faixa(Calcular(represas: [Represa(true)]).Agua!, Hoje));
+
+        // Com a profundidade, a faixa é só do sol e do vento: não pede nada
+        var informada = Agua(Represa(pedir: false, cedo: 20, tarde: 30));
+        Assert.Equal(("Conte com 20 dias", "Até 9 dez. No melhor caso, até 19 dez", null, null),
+            (informada.Destaque, informada.Detalhe, informada.Dica, informada.DicaLink));
+        // Um dia no singular, e a faixa que já passou inteira continua "Já acabou"
+        Assert.Equal("Conte com 1 dia", Agua(Represa(false, 1, 5)).Destaque);
+        Assert.Equal("1 dia", Agua(Represa(false, 1, 1)).Destaque);
+        Assert.Equal("Já acabou", Agua(Represa(true, -5, 0)).Destaque);
     }
 
     [Fact]
