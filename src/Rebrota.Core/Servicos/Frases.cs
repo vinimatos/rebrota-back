@@ -1634,6 +1634,7 @@ public sealed class FrasesAutonomia
     public string AguaSemDado { get; init; } = "";
     public string Faixa { get; init; } = "";
     public string FaixaUmDia { get; init; } = "";
+    public string FaixaPodeFaltar { get; init; } = "";
     public string JaAcabou { get; init; } = "";
     public string MaisDeUmAno { get; init; } = "";
     public string NaoAcaba { get; init; } = "";
@@ -1702,7 +1703,9 @@ public sealed class FrasesAutonomia
     public string DetalheJaAcabou { get; init; } = "";
     public string DestaqueDias { get; init; } = "";
     public string DetalheDias { get; init; } = "";
-    public string DestaqueUmDia { get; init; } = "";
+    public string DestaquePodeFaltar { get; init; } = "";
+    public string DetalhePodeFaltar { get; init; } = "";
+    public string DicaProfundidade { get; init; } = "";
     public string DetalheUmDia { get; init; } = "";
     public string AcabaPrimeiro { get; init; } = "";
     public string FaltaResumo { get; init; } = "";

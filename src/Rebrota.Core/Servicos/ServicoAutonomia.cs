@@ -41,6 +41,9 @@ public sealed class ServicoAutonomia(Frases frases)
     /// <summary>O link da represa no balanço (também identifica a linha dela).</summary>
     public static string LinkDaRepresa(Guid fazendaId, Guid represaId) => $"/fazenda/{fazendaId}/agua#represa-{represaId}";
 
+    /// <summary>A tela Água com a represa aberta nas perguntas que faltam (a profundidade entre elas).</summary>
+    public static string LinkDasPerguntas(Guid fazendaId, Guid represaId) => $"/fazenda/{fazendaId}/agua?completar={represaId}#completar-{represaId}";
+
     public static bool EhVolume(TipoSuplemento tipo) =>
         tipo is TipoSuplemento.Silagem or TipoSuplemento.Palma or TipoSuplemento.Feno or TipoSuplemento.Capineira;
 
@@ -101,7 +104,8 @@ public sealed class ServicoAutonomia(Frases frases)
             var maisDeUmAno = semDado is null && r.AteDe is null;
             var vai = r.Animais > 0 ? reservaDe?.Invoke(r.AreaId, null) : null;
             lista.Add(new(TipoFonte.Agua, r.Nome, OrigemDado.Satelite, null, null, r.AteDe, r.AteAte, false, semDado,
-                vai ?? (maisDeUmAno ? Textos.MaisDeUmAno : null), LinkDaRepresa(fazendaId, r.AreaId), vai is not null));
+                vai ?? (maisDeUmAno ? Textos.MaisDeUmAno : null), LinkDaRepresa(fazendaId, r.AreaId), vai is not null)
+                { LinkDaProfundidade = r.PedirProfundidade ? LinkDasPerguntas(fazendaId, r.AreaId) : null });
         }
 
         foreach (var (e, lotes, chegamOuNulo, entra) in fontes.Where(f => f.Lotes.Count > 0 || f.Chegam is { Count: > 0 }))
@@ -248,7 +252,12 @@ public sealed class ServicoAutonomia(Frases frases)
     private static string? Juntar(params string?[] frases) =>
         frases.Where(f => f is not null).ToList() is { Count: > 0 } lista ? string.Join(" ", lista) : null;
 
-    /// <summary>"de 40 a 55 dias (de 28 de dezembro a 12 de janeiro)", "mais de um ano" ou "não acaba".</summary>
+    private string Dias(int n) => n == 1 ? frases.Painel.UmDia : Preencher(frases.Painel.VariosDias, ("n", n));
+
+    /// <summary>
+    /// "de 40 a 55 dias (de 28 de dezembro a 12 de janeiro)", "mais de um ano" ou "não acaba". Com a data mais cedo já
+    /// chegada, "no máximo 48 dias (até 13 de fevereiro), mas já pode faltar", em vez de "de 0 a 48 dias".
+    /// </summary>
     public string Faixa(FonteDaFazenda f, DateOnly hoje)
     {
         if (f.NaoAcaba) return Textos.NaoAcaba;
@@ -256,6 +265,7 @@ public sealed class ServicoAutonomia(Frases frases)
         var ate = f.Ate ?? de;
         var (dDe, dAte) = (Math.Max(0, de.DayNumber - hoje.DayNumber), Math.Max(0, ate.DayNumber - hoje.DayNumber));
         if (dAte == 0) return Textos.JaAcabou;
+        if (dDe == 0) return Preencher(Textos.FaixaPodeFaltar, ("dias", Dias(dAte)), ("dataAte", Datas.PorExtenso(ate, hoje)));
         return dDe == dAte
             ? Preencher(Textos.FaixaUmDia, ("dias", dAte), ("data", Datas.PorExtenso(ate, hoje)))
             : Preencher(Textos.Faixa, ("de", dDe), ("ate", dAte), ("dataDe", Datas.PorExtenso(de, hoje)), ("dataAte", Datas.PorExtenso(ate, hoje)));
@@ -285,10 +295,11 @@ public sealed class ServicoAutonomia(Frases frases)
     }
 
     /// <summary>
-    /// A resposta curta da tela, um lado para a comida e outro para a água: o número de dias em destaque, as datas embaixo
+    /// A resposta curta da tela, um lado para a comida e outro para a água: os dias em destaque, as datas embaixo
     /// e "acaba primeiro" no lado que acaba antes. Sem dado, "Falta lançar" e o que lançar. Sem comida de volume, o lado da
     /// comida mostra o suplemento ("Suplemento", com o gado no pasto). As frases inteiras do cartão
-    /// (<see cref="FrasesDoCartao"/>) continuam no Início.
+    /// (<see cref="FrasesDoCartao"/>) continuam no Início. Na faixa, o destaque é um número só, o da data mais cedo ("Conte com
+    /// 54 dias"), e o melhor caso vai embaixo; se a data mais cedo já chegou, "Pode faltar já".
     /// </summary>
     public IReadOnlyList<LadoDaResposta> Resposta(AutonomiaDaFazenda a, DateOnly hoje)
     {
@@ -327,10 +338,16 @@ public sealed class ServicoAutonomia(Frases frases)
         if (dAte == 0)
             return new(tipo, rotulo, Textos.DestaqueJaAcabou, Textos.DetalheJaAcabou, tipo == TipoFonte.Comida ? Textos.NotaJaAcabou : nota,
                 SituacaoDaResposta.Urgente);
-        return dDe == dAte
-            ? new(tipo, rotulo, Preencher(Textos.DestaqueUmDia, ("dias", dAte)), Preencher(Textos.DetalheUmDia, ("data", Datas.Curta(ate, hoje))), nota, situacao)
-            : new(tipo, rotulo, Preencher(Textos.DestaqueDias, ("de", dDe), ("ate", dAte)),
+        if (dDe == dAte)
+            return new(tipo, rotulo, Dias(dAte), Preencher(Textos.DetalheUmDia, ("data", Datas.Curta(ate, hoje))), nota, situacao);
+        // A faixa: o que falta informar para ela ficar mais curta
+        var dica = f.LinkDaProfundidade is null ? null : Preencher(Textos.DicaProfundidade, ("nome", f.Nome));
+        var lado = dDe == 0
+            ? new LadoDaResposta(tipo, rotulo, Textos.DestaquePodeFaltar,
+                Preencher(Textos.DetalhePodeFaltar, ("dias", Dias(dAte)), ("dataAte", Datas.Curta(ate, hoje))), nota, situacao)
+            : new LadoDaResposta(tipo, rotulo, Preencher(Textos.DestaqueDias, ("dias", Dias(dDe))),
                 Preencher(Textos.DetalheDias, ("dataDe", Datas.Curta(de, de.Year == ate.Year ? ate : hoje)), ("dataAte", Datas.Curta(ate, hoje))), nota, situacao);
+        return lado with { Dica = dica, DicaLink = f.LinkDaProfundidade };
     }
 
     /// <summary>A comida ou a água que acaba em menos de <see cref="DiasAtencao"/> dias (pela data mais cedo).</summary>
