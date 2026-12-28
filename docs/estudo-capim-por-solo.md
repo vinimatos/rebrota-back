@@ -12,19 +12,19 @@ pasto, o app mostra que capim combina com ela e com o gado que ele cria. Continu
    o pasto. Por isso o app deve dizer "combina", "com cuidado" ou "não combina", com o motivo, e não "o capim ideal é este".
 3. **Para a seca, com adubo, o massai rendeu mais carne por área que o buffel** nos três lugares em que a Embrapa comparou
    os dois. O buffel, o corrente e o andropógon são os menos exigentes.
-4. **Terra rasa e cascalho em lugar seco são o caso sem resposta pronta.** Para cascalho, a Embrapa indica o andropógon BRS
-   Sarandi, mas a ficha pede 800 mm de chuva por ano. Para terra rasa não achamos capim indicado.
+4. **Cascalho tem resposta; terra rasa continua sem.** Em terra com pedra, a Embrapa fala bem do buffel (fontes 15 e 16) e do
+   andropógon (fontes 5, 17 e 18), e o buffel serve também para o lugar seco. Para terra rasa não achamos capim indicado.
 
 ## O que cada capim aguenta
 
 | Capim | Terra | Água empoçada | Chuva por ano | Adubo | Fontes |
 |---|---|---|---|---|---|
-| **Buffel** | Drenada. Muito sensível ao alumínio; não vai bem em terra ácida (melhor com pH de 7 a 8) | **Não tolera** | 350 a 1.000 mm | Exige pouco, mas outra fonte da Embrapa pede terra fértil | 1, 2, 3 |
+| **Buffel** | Leve, funda e drenada; **área com pedra favorece**. Muito sensível ao alumínio; não vai bem em terra ácida (melhor com pH de 7 a 8) | **Não tolera** | 350 a 1.000 mm | Exige pouco, mas outra fonte da Embrapa pede terra fértil | 1, 2, 3, 15, 16 |
 | **Corrente** | Nasce naturalmente em areia; vai melhor no barro que segura umidade | Aguenta um pouco mais que o buffel; alagado sempre, não | As fontes divergem: menos de 500; 500 a 1.200; 600 a 1.800 mm | Exige pouco | 2, 3, 4 |
-| **Andropógon** (BRS Sarandi) | **Barro, areia e cascalho**; terra fraca e ácida | **Não** | As fontes divergem: menos de 500 (cartilha, para o andropógon em geral); **800 mm** (ficha do BRS Sarandi) | Exige pouco | 2, 5, 6 |
-| **Massai** | Todas as texturas; melhor na média e no barro | Sem fonte | Mais de 500 mm | **Exige muito** | 2, 7 |
-| **Piatã e paiaguás** | Fertilidade média | Sem fonte | Mais de 500 mm | Médio | 2, 8 |
-| **Marandu** (braquiarão) | Fertilidade média | **Aguenta mal** | Mais de 500 mm | Médio | 2, 8, 9 |
+| **Andropógon** (BRS Sarandi e Planaltina) | **Barro, areia e cascalho**; terra fraca e ácida | **Não** | As fontes divergem: menos de 500 (cartilha, para o andropógon em geral); **800 mm** (ficha do BRS Sarandi) | Exige pouco | 2, 5, 6, 17, 18 |
+| **Massai** | Todas as texturas; melhor na média e no barro | Sem fonte | As fontes divergem: mais de 500 mm (fonte 2); **800 mm** (fonte 19) | **Exige muito** | 2, 7, 19 |
+| **Piatã e paiaguás** | Fertilidade média | Sem fonte | Como o massai | Médio | 2, 8, 19 |
+| **Marandu** (braquiarão) | Fertilidade média | **Aguenta mal** | Como o massai | Médio | 2, 8, 9, 19 |
 | **Humidícola** | Terra fraca; baixada que alaga por um tempo | **Aguenta** | Os dados são de região chuvosa | Exige pouco | 8, 9 |
 
 **Corrente:** não há cultivar comercial registrada no Brasil (fonte 4), o que dificulta achar semente de qualidade.
@@ -66,13 +66,37 @@ A regra é nossa, montada com a tabela acima. **O técnico precisa conferir ante
 | Empoça água | Humidícola, se chover bem | Corrente | Buffel, andropógon, marandu, palma, leucena, gliricídia |
 | Areia, não empoça | Corrente, andropógon, buffel | Massai: só com adubo e mais de 500 mm | |
 | Barro que não empoça | Corrente, buffel, andropógon | Massai: com adubo e mais de 500 mm | |
-| Muita pedra, não rasa | Andropógon, onde chove uns 800 mm | Andropógon com menos chuva; buffel e corrente: sem fonte sobre pedra | |
+| Muita pedra, não rasa | Buffel; andropógon, onde chove uns 800 mm | Andropógon com menos chuva; os outros: sem fonte sobre pedra | |
+| Muita pedra, sem saber se é rasa | | Buffel e andropógon: ver antes se é rasa | |
 | Rasa, com ou sem pedra | Manejar a caatinga que já existe | Qualquer capim: perguntar ao técnico | Palma: alta restrição |
 | Chove menos de 500 mm | Buffel | Corrente e andropógon: as fontes divergem | Massai, piatã, paiaguás, marandu |
 | Exame com alumínio ou terra ácida | Andropógon | Os outros, depois de corrigir | Buffel sem corrigir |
 
 Na caatinga rasa e com pedra, a maniçoba (se drenar bem), a catingueira, o mandacaru e o xique-xique crescem naturalmente
 (fonte 3). Derrubar para plantar capim ali é o pior negócio: leitura nossa, a confirmar.
+
+## Terra rasa e cascalho: o que as fontes dizem
+
+Conferido em 28 de dezembro de 2026, a partir de uma lista de fontes que o responsável trouxe. O que está escrito nelas:
+
+- **Buffel com pedra:** "As áreas pedregosas têm demonstrado favorecer o desenvolvimento do capim", o que os autores atribuem à
+  umidade que a terra guarda melhor ali (fontes 15 e 16). As mesmas fontes dizem que ele cresce melhor em solo leve e **profundo**.
+- **Andropógon com cascalho:** a Embrapa descreve o Planaltina como "bastante adaptado" a solo com cascalho (fonte 17), e no Cerrado ele é
+  muito usado onde há "pedregulhos e cascalho na superfície do solo" (fonte 18). A chuva do Cerrado é maior que a do sertão.
+- **Terra rasa:** nenhuma fonte lida indica capim. Um capítulo da UFMG recomenda plantar o buffel com pouco revolvimento da terra, "em função
+  da pouca profundidade do solo, da declividade e da pedregosidade", e diz que não é preciso derrubar a caatinga, só ralear
+  (fonte 20). É como plantar, não garantia de que o pasto se forma.
+- **Corrente, massai, piatã, paiaguás e marandu:** nada sobre pedra nem sobre terra rasa.
+
+O que a lista dizia e **não** achamos nas publicações:
+
+- A cartilha do SENAR não fala de cascalho nem de terra rasa. Os 30 kg de semente por hectare estão lá, para semente fraca (valor
+  cultural abaixo de 40%), em qualquer terra. Para o buffel as fontes divergem: 5 a 10, ou 10 a 15 kg por hectare (fonte 1).
+- A Circular 52 mede o ganho de peso no BRS Sarandi, mas não o compara com o do Planaltina.
+- O Pasto Certo não pergunta se a terra é areia, barro, rasa ou com cascalho: pergunta drenagem, fertilidade, chuva e outras cinco coisas,
+  e só sugere braquiárias e Panicum. E avisa: abaixo de **800 mm por ano não recomenda** nenhum dos dois grupos (fonte 19).
+- *Estratégias de manejo de pastagens cultivadas no Semiárido* (Documentos 45, 2003) trata de manejo; não achamos indicação por tipo de
+  terra (o arquivo é digitalizado, com falhas de leitura).
 
 ## Outras situações que enriquecem a ideia
 
@@ -112,6 +136,8 @@ Na caatinga rasa e com pedra, a maniçoba (se drenar bem), a catingueira, o mand
    - a humidícola só aparece no pasto que empoça e fica "com cuidado": não achamos a chuva mínima dela;
    - o buffel com alumínio ou terra ácida fica "com cuidado", e não em "não combina", com o recado de falar com o técnico sobre corrigir a terra;
    - sem saber se empoça, nenhum capim fica em "combina"; em terra rasa também não, por falta de pesquisa;
+   - com muita pedra, o buffel e o andropógon só ficam em "combina" se o produtor disse que a terra não é rasa (cuidado nosso);
+   - massai, piatã, paiaguás e marandu entre 550 e 800 mm: a tela conta que as fontes não concordam;
    - perto do limite de chuva (10% para mais ou para menos, escolha nossa) é "com cuidado", porque a chuva é estimada pelo satélite;
    - não aparece na caatinga nem na reserva legal, para não puxar desmate;
    - leucena, gliricídia e palma ficaram de fora: não são capim.
@@ -127,6 +153,8 @@ Na caatinga rasa e com pedra, a maniçoba (se drenar bem), a catingueira, o mand
 3. O massai se paga em fazenda que não aduba?
 4. No sertão, o que você põe na baixada que empoça? A humidícola aguenta a seca?
 5. Onde se acha semente boa de corrente, e a que preço?
+6. Em terra rasa, algum capim se forma e dura? Com quantos palmos de terra?
+7. No cascalho daí, o buffel vai bem mesmo? E o andropógon, com menos de 800 mm?
 
 ## Fontes
 
@@ -159,3 +187,15 @@ Na caatinga rasa e com pedra, a maniçoba (se drenar bem), a catingueira, o mand
     <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/319852/1/COT37.pdf>
 14. *Capim-massai vedado no Semiárido*, Comunicado Técnico 131, Embrapa Caprinos e Ovinos:
     <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/968255/1/COT131.pdf>
+15. *Capim-búfel*, capítulo de *Espécies vegetais exóticas com potencialidades para o semi-árido brasileiro*, Embrapa, 2005 (áreas pedregosas):
+    <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/155510/1/Capim-bufel..pdf>
+16. *Capim-buffel: preservação "ex situ" e avaliação aprofundada*, Oliveira, Silva e Souza, Embrapa, 1999 (áreas pedregosas):
+    <https://www.alice.cnptia.embrapa.br/bitstream/doc/133707/1/Celia.pdf>
+17. *Andropogon gayanus cv. Planaltina*, página da Embrapa (cascalho):
+    <https://www.embrapa.br/busca-de-solucoes-tecnologicas/-/produto-servico/10292/andropogon-gayanus-cv-planaltina>
+18. *Capim-jaraguá e andropógon*, capítulo de livro no acervo da Embrapa (pedregulhos e cascalho no Cerrado):
+    <https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1153668/1/CapimJaraguaHyparrhenia.pdf>
+19. *Pasto Certo, versão 4.0*, Comunicado Técnico 171, Embrapa Gado de Corte (800 mm para braquiária e Panicum):
+    <https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1166788/1/Pasto-Certo.pdf>
+20. *Cenchrus ciliaris*, capítulo de livro da UFMG (plantio em terra rasa e com pedra):
+    <https://repositorio.ufmg.br/server/api/core/bitstreams/148eabd7-0af7-45c0-8358-ef72f7518342/content>

@@ -456,6 +456,7 @@ public sealed class FrasesCapimPorTerra
     public string NomeMarandu { get; init; } = "";
     public string NomeHumidicola { get; init; } = "";
     public string BomBuffel { get; init; } = "";
+    public string BomBuffelPedra { get; init; } = "";
     public string BomCorrente { get; init; } = "";
     public string BomAndropogon { get; init; } = "";
     public string NaoAguentaAgua { get; init; } = "";
@@ -465,9 +466,13 @@ public sealed class FrasesCapimPorTerra
     public string SemPesquisaAgua { get; init; } = "";
     public string SemPesquisaPedra { get; init; } = "";
     public string SemPesquisaRasa { get; init; } = "";
+    public string SemPesquisaPedraRasa { get; init; } = "";
+    public string BuffelRasa { get; init; } = "";
+    public string PedraVejaSeRasa { get; init; } = "";
     public string ChuvaPouca { get; init; } = "";
     public string ChuvaPerto { get; init; } = "";
     public string ChuvaPrecisa { get; init; } = "";
+    public string ChuvaPastoCerto { get; init; } = "";
     public string ChuvaDemais { get; init; } = "";
     public string CorrenteChuva { get; init; } = "";
     public string AndropogonChuva { get; init; } = "";
