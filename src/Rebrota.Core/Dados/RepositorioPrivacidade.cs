@@ -9,7 +9,7 @@ namespace Rebrota.Core.Dados;
 public sealed class RepositorioPrivacidade(FabricaConexao fabrica)
 {
     /// <summary>
-    /// Tabelas com fazenda_id que entram no "baixar meus dados" (as colunas de foto ficam de fora: são grandes e a pessoa
+    /// Tabelas com fazenda_id que entram no "baixar meus dados" (as colunas de foto e de arquivo ficam de fora: são grandes e a pessoa
     /// as vê na tela). Lista fechada, escrita aqui: o nome da tabela nunca vem de fora.
     /// </summary>
     private static readonly string[] TabelasDaFazenda =
@@ -17,7 +17,7 @@ public sealed class RepositorioPrivacidade(FabricaConexao fabrica)
         "lote", "racao_compra", "racao_contagem", "racao_saida", "custo_fixo", "despesa", "evento_saude", "remedio", "estrutura",
         "ocorrencia_estrutura", "carro_pipa", "venda", "reserva_campo", "analise_agua", "chuva_diaria", "animal", "pesagem_animal", "medicao_agua", "protocolo", "vedacao", "escore_corporal",
         "curral", "parametro_confinamento_valor", "ingrediente", "ingrediente_preco", "ciclo_confinamento",
-        "lote_conta",
+        "lote_conta", "solo_pasto", "exame_solo", "exame_solo_pasto",
     ];
 
     public async Task<bool> AceitouAsync(Guid usuarioId, string versao, CancellationToken cancelamento = default)
@@ -59,7 +59,7 @@ public sealed class RepositorioPrivacidade(FabricaConexao fabrica)
             "'tratos_dos_ciclos', (SELECT coalesce(jsonb_agg(to_jsonb(t) - 'envio' || jsonb_build_object('alimentos', (SELECT coalesce(jsonb_agg(to_jsonb(i) - 'trato_id'), '[]') FROM trato_item i WHERE i.trato_id = t.id)) ORDER BY t.ciclo_id, t.data), '[]') FROM trato t JOIN ciclo_confinamento c ON c.id = t.ciclo_id WHERE c.fazenda_id = @fazendaId)",
         };
         partes.AddRange(TabelasDaFazenda.Select(t =>
-            $"'{t}', (SELECT coalesce(jsonb_agg(to_jsonb(x) - 'foto' - 'envio'), '[]') FROM {t} x WHERE x.fazenda_id = @fazendaId)"));
+            $"'{t}', (SELECT coalesce(jsonb_agg(to_jsonb(x) - 'foto' - 'arquivo' - 'envio'), '[]') FROM {t} x WHERE x.fazenda_id = @fazendaId)"));
         return await conexao.ExecuteScalarAsync<string>($"SELECT jsonb_pretty(jsonb_build_object({string.Join(", ", partes)}))", new { fazendaId })
             ?? "{}";
     }

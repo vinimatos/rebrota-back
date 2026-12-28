@@ -751,7 +751,7 @@ public sealed class CotacoesNaAdminCommandHandlers(RepositorioCotacoes cotacoes,
         // Verde e com o dia, como no monólito (não o azul do reenvio)
         if (gravadas == 0) return Aviso("Essas cotações já estavam lançadas.", $"{categoria.Nome()}, {dia}.", jaRegistrado: true, tipo: TipoDoAviso.Sucesso);
         var titulo = gravadas == 1 ? "1 cotação lançada." : $"{gravadas} cotações lançadas.";
-        return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, $"{categoria.Nome()}, {dia}. Elas entram nas contas a partir de agora.",
+        return BaseResult<AvisoDto>.CreateSuccess(new AvisoDto(titulo, $"{categoria.Nome()}, {dia}. {(request.Data > relogio.Hoje ? "Elas entram nas contas à meia-noite." : "Elas entram nas contas a partir de agora.")}",
             Destaque: gravadas == 1 ? "Cotação lançada" : $"{gravadas} cotações lançadas"), titulo);
     }
 

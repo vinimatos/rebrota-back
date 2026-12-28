@@ -42,11 +42,15 @@ public sealed class CotacoesDoDiaTestes(BancoDeTeste banco) : IClassFixture<Banc
             new("Feira de Santana", "BA", "4200", true),   // fora da faixa por arroba
             new("Jequié", "BA", "abc", true),
             new("Alagoinhas", "BA", "400", true),
-        ], data: Hoje.AddDays(1), fonte: " ");
+        ], data: Hoje.AddDays(2), fonte: " ");
         Assert.Equal(["Data", "Fonte", "Linhas[0].Preco", "Linhas[1].Preco"], erros.Keys.Order(StringComparer.Ordinal));
         Assert.Equal("Informe o preço em reais, ex.: 410.", erros["Linhas[1].Preco"]);
         Assert.Single(lancar);
     }
+
+    [Fact]
+    public void ODiaDeAmanha_Entra() =>
+        Assert.Empty(Validar([new("Eunápolis", "BA", "386", true)], data: Hoje.AddDays(1)).Erros);
 
     [Fact]
     public void NenhumaPraca_ePracaRepetida()

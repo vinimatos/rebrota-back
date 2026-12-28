@@ -29,6 +29,7 @@ public sealed class Cenario
     public required long Retorno { get; init; }
     /// <summary>Uma medida da altura do capim no pasto, com foto.</summary>
     public required long MedidaCapim { get; init; }
+    public required long LaudoDoSolo { get; init; }
     /// <summary>Uma vacina no lote de leite, com a próxima dose marcada e carência.</summary>
     public required long Saude { get; init; }
     /// <summary>Um remédio guardado na fazenda.</summary>
@@ -135,6 +136,8 @@ public sealed class Cenario
         await retornos.ComplementarAsync(retorno, pasto, dono, "O capim está mais alto.", new FotoRetorno("image/jpeg", FotoDeTeste));
         var medida = await new RepositorioCapim(api.Fabrica).RegistrarMedidaAsync(pasto, hoje.AddDays(-1), AlturaCapim.Joelho, lote,
             new FotoRetorno("image/jpeg", FotoDeTeste), dono) ?? throw new InvalidOperationException("Medida do capim não gravou.");
+        var laudo = await new RepositorioSolo(api.Fabrica).GuardarExameAsync(fazenda, hoje.AddDays(-60), null, new NumerosDoExame(), null,
+            new FotoRetorno("image/jpeg", FotoDeTeste), [pasto], dono) ?? throw new InvalidOperationException("Exame de solo não gravou.");
         var curral = await new RepositorioCurrais(api.Fabrica).CadastrarAsync(fazenda,
             new CurralNovo("Curral da sede", 20, 10, 15, false, 10, 5, represa, null, null), dono);
         var ingredientes = new RepositorioIngredientes(api.Fabrica);
@@ -165,7 +168,7 @@ public sealed class Cenario
             Leite = leite, VendaLeite = vendaLeite, Animal = animal, Saude = evento, Remedio = remedio, Compra = compra, Reserva = reserva, Protocolo = protocolo,
             Custo = custo, Despesa = despesa, Ida = ida, Caminho = caminho.Id, Estrutura = estrutura,
             Ocorrencia = ocorrencia, Equipamento = equipamento, Melhoria = melhoria,
-            FotoDaObra = fotoDaObra, Curral = curral, Alimento = alimento, Engorda = engorda, RelatorioCar = relatorioCar, AutorizacaoDados = autorizacao, Represa = represa, Retorno = retorno, MedidaCapim = medida, Hoje = hoje,
+            FotoDaObra = fotoDaObra, Curral = curral, Alimento = alimento, Engorda = engorda, RelatorioCar = relatorioCar, AutorizacaoDados = autorizacao, Represa = represa, Retorno = retorno, MedidaCapim = medida, LaudoDoSolo = laudo, Hoje = hoje,
         };
     }
 
@@ -207,6 +210,7 @@ public sealed class Cenario
         "data" => Hoje.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "retornoId" => Retorno.ToString(CultureInfo.InvariantCulture),
         "fotoId" => MedidaCapim.ToString(CultureInfo.InvariantCulture),
+        "laudoId" => LaudoDoSolo.ToString(CultureInfo.InvariantCulture),
         "de" => "medida",
         "analiseId" or "modeloId" or "membroId" or "conferenciaId" or "estacaoId" or "exameId" or "vedacaoId" or "pesagemId" or "escoreId" or "suplementoId" or "itemId" or "medidaId" or "carroPipaId" or "cenarioId" or "precoId" => "1",
         "chave" => CatalogoParametros.Todos[0].Chave,

@@ -54,6 +54,7 @@ public sealed class SemSinalApiTestes(ApiDeTeste api)
         Assert.Contains(($"{f}/confinamento/hoje/{c.Engorda}", $"{a}/confinamento/engordas/{c.Engorda}/hoje"), doDono);
         Assert.Contains(($"/area/{c.Pasto}/saidas", $"{a}/areas/{c.Pasto}/saidas"), doDono);
         Assert.Contains(($"/area/{c.Caatinga}", $"{a}/areas/{c.Caatinga}"), doDono);
+        Assert.Contains(($"/fazenda/{c.Fazenda}/solo/exame", $"{a}/solo"), doDono);
         Assert.DoesNotContain(doDono, t => t.Tela == $"/area/{c.Caatinga}/saidas" || t.Tela == $"/area/{c.Represa}");
         Assert.Equal(doDono.Count, doDono.Select(t => t.Tela).Distinct().Count());
         await TodasRespondemAsync(dono, doDono);

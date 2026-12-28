@@ -68,9 +68,11 @@ O mesmo JSON pode ir pela tela, em vez de o script gravar: Área técnica → Co
 arquivo" (`POST api/v1/admin/cotacoes/dia/arquivo?categoria=BoiGordo`, campo `arquivo`, até 1 MB; `fonte`, a do
 formulário, vazia vale `Agrolink`). A regra está em `ArquivoDeCotacoes`, no Core:
 
-- **Grava na hora, sem conferência**, cada registro com praça, UF, dia (até hoje) e preço (R$ 50 a R$ 2.000 por
+- **Grava na hora, sem conferência**, cada registro com praça, UF, dia (até amanhã) e preço (R$ 50 a R$ 2.000 por
   arroba), como lançamento à mão de quem mandou (`origem = 'manual'`, com `usuario_id`), com o endereço do topo em `url`.
   Ao contrário do script, não segura o preço mais de 15% longe do último: quem manda o arquivo já decidiu.
+- **O dia de amanhã entra** (a coleta das 23h já traz a cotação com o dia seguinte): fica guardado e só vale, para o
+  produtor e para as contas, quando o dia chega. Depois de amanhã, não entra. O "Lançar o dia" aceita o mesmo.
 - **Só a praça repetida no dia com preços diferentes não entra:** volta no formulário, uma linha por preço,
   desmarcadas; a pessoa marca a certa e lança. O resto já ficou gravado.
 - **O que já está no sistema com o mesmo preço não entra de novo** (venha do script, de outro arquivo ou do

@@ -93,6 +93,7 @@ public static class DependencyInjectionConfig
         services.AddScoped<ConvitesDaPessoa>();
         services.AddScoped<RepositorioUsuarios>();
         services.AddScoped<RepositorioVedacao>();
+        services.AddScoped<RepositorioSolo>();
         services.AddScoped<RepositorioVendaEComida>();
         return services;
     }
@@ -160,6 +161,7 @@ public static class DependencyInjectionConfig
         services.AddSingleton<ServicoSuplementoQuePaga>();
         services.AddSingleton<ServicoTelaLotacao>();
         services.AddSingleton<ServicoVedacao>();
+        services.AddSingleton<ServicoSolo>();
         services.AddSingleton<ServicoVerminose>();
         services.AddSingleton<ServicoUreiaNaChuva>();
         services.AddSingleton<ServicoAvisosDoSino>();

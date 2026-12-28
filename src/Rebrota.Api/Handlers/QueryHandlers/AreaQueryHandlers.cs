@@ -13,13 +13,13 @@ namespace Rebrota.Api.Handlers.QueryHandlers;
 
 /// <summary>
 /// O detalhe da área (porta do <c>Area/Detalhe</c>): todas as frases, a régua, os dois gráficos, o mapa e os retornos de
-/// campo; para quem vê o gado, as frases do gado, "Quando mudar o lote", "Altura do capim" e "Pasto vedado".
+/// campo; para quem vê o gado, as frases do gado, "Quando mudar o lote", "Altura do capim", "Pasto vedado" e a terra do pasto.
 /// </summary>
 public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaFazenda itens, RepositorioAreas areas, RepositorioRetornos retornos,
     ServicoPainel painel, LeituraDoPastoService regra, ServicoAtencao atencao, RepositorioGado gado, ServicoGado regraGado, RepositorioDivisao divisao,
     ServicoDivisao regraDivisao, RepositorioHoraDeMudar mudanca, ServicoHoraDeMudar regraMudanca, RepositorioCapim capim, ServicoCapim regraCapim,
     RepositorioLotacao lotacao, RepositorioVedacao vedacoes, ServicoVedacao regraVedacao, RepositorioModelos modelos,
-    ServicoPrevisaoPasto previsaoPasto, Relogio relogio) : IRequestHandler<AreaDetalheQuery, BaseResult<AreaDetalheDto>>
+    ServicoPrevisaoPasto previsaoPasto, RepositorioSolo solos, ServicoSolo regraSolo, Frases frases, Relogio relogio) : IRequestHandler<AreaDetalheQuery, BaseResult<AreaDetalheDto>>
 {
     public async Task<BaseResult<AreaDetalheDto>> Handle(AreaDetalheQuery request, CancellationToken cancelamento)
     {
@@ -48,6 +48,7 @@ public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
         HoraDeMudarDto? horaDeMudar = null;
         CapimDto? cartaoCapim = null;
         CartaoVedacao? vedacao = null;
+        SoloDoPastoDto? solo = null;
         if (contexto.VeGado)
         {
             frasesDoGado = regraGado.FrasesDaArea(regraGado.Lotacao((await gado.NasAreasAsync([id], cancelamento))[id]), situacao.Tarefas, situacao.Selo,
@@ -59,6 +60,8 @@ public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
             if (area.Tipo is TipoArea.Pasto or TipoArea.Piquete)
                 cartaoCapim = await CapimAsync(id, noPasto, hoje, cancelamento);
             vedacao = regraVedacao.Cartao(await vedacoes.DaAreaAsync(id, ServicoVedacao.Anteriores + 1, cancelamento), dados.Leituras, hoje);
+            solo = SoloParaATela.DoPasto(regraSolo, frases.Solo, (await solos.DasAreasAsync([id], cancelamento)).GetValueOrDefault(id),
+                await solos.ExamesAsync(contexto.Id, id, cancelamento), contexto.Id, hoje);
         }
 
         var desenhos = await areas.DesenhosAsync([id], cancelamento);
@@ -68,7 +71,7 @@ public sealed class AreaDetalheQueryHandler(ContextoDaFazenda contexto, ItensDaF
             id, area.Numero, situacao.Nome, area.Tipo.Banco(), situacao.Tarefas, area.ReservaLegal, hoje, ListarPastosQueryHandler.Selo(situacao.Selo),
             situacao.FrasePrincipal, [.. situacao.Frases], atencao.OQueSignifica(situacao), situacao.Acao,
             situacao.DataUltimaFoto is { } foto ? regra.FraseFoto(foto, hoje) : null, situacao.DataUltimaFoto, situacao.Regua, podeVir, comoPodeFicar,
-            antes, contexto.VeGado, contexto.SoLeitura, contexto.EmNomeDe, frasesDoGado, horaDeMudar, cartaoCapim, vedacao,
+            antes, contexto.VeGado, contexto.SoLeitura, contexto.EmNomeDe, frasesDoGado, horaDeMudar, cartaoCapim, vedacao, solo,
             Graficos(dados, hoje), mapa,
             [.. lista.Select(r => new RetornoDeCampoDto(r.Id, r.Data, r.Resposta.Banco(), r.UsuarioNome, r.Comentario,
                 r.TemFoto ? $"/api/v1/fazendas/{contexto.Id}/areas/{id}/retornos/{r.Id}/foto" : null))]), situacao.Nome);

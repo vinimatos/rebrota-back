@@ -50,7 +50,7 @@ public sealed class AreasController(IMediator mediator) : RebrotaControllerBase(
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<BaseResult<AvisoDto>>> Medida(Guid fazendaId, Guid areaId, [FromForm] MedidaCapimRequest corpo,
         CancellationToken cancelamento) =>
-        await Responder(new RegistrarMedidaCapimCommand(areaId, corpo.Data, corpo.Altura, corpo.Cobertura, corpo.Estado, corpo.Envio, await FotoAsync(corpo.Foto, cancelamento)),
+        await Responder(new RegistrarMedidaCapimCommand(areaId, corpo.Data, corpo.Altura, corpo.Cobertura, corpo.Estado, corpo.Envio, await ArquivoEnviadoAsync(corpo.Foto, cancelamento)),
             cancelamento);
 
     /// <summary>O corte de 1 m², com o peso seco e a foto opcionais (<c>multipart/form-data</c>). Pasto ou piquete.</summary>
@@ -61,7 +61,7 @@ public sealed class AreasController(IMediator mediator) : RebrotaControllerBase(
     public async Task<ActionResult<BaseResult<AvisoDto>>> Corte(Guid fazendaId, Guid areaId, [FromForm] CorteCapimRequest corpo,
         CancellationToken cancelamento) =>
         await Responder(new RegistrarCorteCapimCommand(areaId, corpo.Data, corpo.Peso, corpo.Observacao, corpo.SecoM2, corpo.AmostraVerde,
-            corpo.AmostraSeca, corpo.Envio, await FotoAsync(corpo.Foto, cancelamento)), cancelamento);
+            corpo.AmostraSeca, corpo.Envio, await ArquivoEnviadoAsync(corpo.Foto, cancelamento)), cancelamento);
 
     /// <summary>"Usar como medida do pasto": o capim seco pelos cortes do dia vira a medida do pasto.</summary>
     [HttpPost("capim/usar-corte")]
@@ -101,12 +101,10 @@ public sealed class AreasController(IMediator mediator) : RebrotaControllerBase(
         CancellationToken cancelamento) =>
         Responder(new SalvarSaidasCommand(areaId, corpo.Respostas ?? []), cancelamento);
 
-    private static async Task<FotoEnviada?> FotoAsync(IFormFile? foto, CancellationToken cancelamento)
-    {
-        if (foto is not { Length: > 0 }) return null;
-        if (foto.Length > RepositorioRetornos.TamanhoMaximoFoto) return new FotoEnviada(foto.ContentType, foto.Length, null);
-        using var memoria = new MemoryStream();
-        await foto.CopyToAsync(memoria, cancelamento);
-        return new FotoEnviada(foto.ContentType, foto.Length, memoria.ToArray());
-    }
+    /// <summary>Como é a terra do pasto (pasto, piquete e caatinga). Responder de novo vale no lugar da anterior. Funciona sem sinal (<c>envio</c>).</summary>
+    [HttpPut("solo")]
+    [AcessoFazenda(UsoDaFazenda.Gravar, DadosDoProdutor = true, SoQuemEDaFazenda = true, Trilha = "contou como é a terra de um pasto")]
+    public Task<ActionResult<BaseResult<AvisoDto>>> Solo(Guid fazendaId, Guid areaId, [FromBody] SoloRequest corpo, CancellationToken cancelamento) =>
+        Responder(new ResponderSoloCommand(areaId, new(corpo.Terra, corpo.Pedra, corpo.Rasa, corpo.Empoca, corpo.PartesDiferentes, corpo.Capim,
+            corpo.CapimOutro), corpo.Envio), cancelamento);
 }
