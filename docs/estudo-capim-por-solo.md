@@ -1,6 +1,6 @@
 # Estudo: que capim combina com a terra de cada pasto
 
-Pesquisa de dezembro de 2026. **Nada aqui está no app ainda.** Ideia do responsável: quando o produtor informa a terra do
+Pesquisa de dezembro de 2026. **No app, só a etapa 1** ("Que capim combina", na tela do pasto); o resto é proposta. Ideia do responsável: quando o produtor informa a terra do
 pasto, o app mostra que capim combina com ela e com o gado que ele cria. Continua o
 [estudo do solo](estudo-solo-e-manejo.md). Só entrou o que lemos no documento de origem; o que é leitura nossa está dito.
 
@@ -108,6 +108,13 @@ Na caatinga rasa e com pedra, a maniçoba (se drenar bem), a catingueira, o mand
 
 1. **"Que capim combina"** na tela da terra do pasto: combina, com cuidado e não combina, com o motivo e a fonte. Sem número de
    produção e sem mandar trocar. Usa a terra, a chuva e o exame.
+   **Feito** (`ServicoCapimPorTerra`). O que ficou diferente da tabela acima, sempre para o lado do cuidado:
+   - a humidícola só aparece no pasto que empoça e fica "com cuidado": não achamos a chuva mínima dela;
+   - o buffel com alumínio ou terra ácida fica "com cuidado", com o recado de falar com o técnico sobre corrigir a terra;
+   - sem saber se empoça, nenhum capim fica em "combina"; em terra rasa também não, por falta de pesquisa;
+   - perto do limite de chuva (10% para mais ou para menos, escolha nossa) é "com cuidado", porque a chuva é estimada pelo satélite;
+   - não aparece na caatinga nem na reserva legal, para não puxar desmate;
+   - leucena, gliricídia e palma ficaram de fora: não são capim.
 2. **Aviso do capim que não combina** com a terra do pasto, só na tela do pasto, sem notificação.
 3. **"Vou formar um pasto"**: as duas perguntas novas, o capim, a semente e o que perguntar ao técnico.
 4. **Reserva e outros animais** (palma, leucena, gliricídia; cavalo).

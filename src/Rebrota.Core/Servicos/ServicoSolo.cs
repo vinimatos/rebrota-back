@@ -16,7 +16,8 @@ public sealed record LinhaDoExame(string Nome, string Valor);
 /// <summary>
 /// O solo de cada pasto e o exame de solo, sem banco e sem tela (docs/estudo-solo-e-manejo.md). O produtor responde o que
 /// vê (areia ou barro, pedra, terra rasa, água empoçada, o capim), sempre com "não sei"; o exame é convite, não
-/// obrigação. O app guarda e mostra: não receita calcário nem adubo, e nenhuma conta usa estas respostas ainda.
+/// obrigação. O app guarda e mostra: não receita calcário nem adubo, e nenhuma conta usa estas respostas ainda (só a
+/// orientação de capim: <see cref="ServicoCapimPorTerra"/>).
 /// </summary>
 public sealed class ServicoSolo(Frases frases)
 {

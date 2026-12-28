@@ -63,6 +63,9 @@ public sealed record RespostaAChuva(double? LimiarMm, int? DiasAteVerdejar, int 
     public bool Aprendida => LimiarMm is not null && DiasAteVerdejar is not null;
 }
 
+/// <summary>A média de chuva por ano, com o primeiro e o último ano que entraram na conta.</summary>
+public sealed record ChuvaMediaDoAno(double Mm, int De, int Ate);
+
 /// <summary>
 /// Chuva × pasto, sem banco e sem tela. O número sai dos dados da própria fazenda, nunca de uma tabela
 /// genérica. A previsão é sempre chance, nunca certeza, e vai numa linha separada do selo (que continua
@@ -128,6 +131,19 @@ public sealed class ServicoChuva(Frases frases)
             else if (d.Mm > 0) { garoa += d.Mm; diasGaroa++; }
         }
         return new ChuvaSeparada(Math.Round(molhou, 1), Math.Round(garoa, 1), diasMolhou, diasGaroa);
+    }
+
+    /// <summary>
+    /// Quanto chove por ano na fazenda, com a garoa (é o total que as publicações usam). Só entra ano fechado e com dado em
+    /// todos os dias. Nulo com menos de <see cref="ServicoInverno.AnosMinimosNoResumo"/> anos assim.
+    /// </summary>
+    public static ChuvaMediaDoAno? MediaDoAno(IEnumerable<ChuvaDia> chuva, DateOnly hoje)
+    {
+        var anos = chuva.Where(c => c.Data.Year < hoje.Year).GroupBy(c => c.Data.Year)
+            .Where(g => g.Select(c => c.Data).Distinct().Count() == (DateTime.IsLeapYear(g.Key) ? 366 : 365))
+            .Select(g => (Ano: g.Key, Mm: g.Sum(c => c.Mm))).ToList();
+        return anos.Count < ServicoInverno.AnosMinimosNoResumo ? null
+            : new(anos.Average(a => a.Mm), anos.Min(a => a.Ano), anos.Max(a => a.Ano));
     }
 
     /// <summary>

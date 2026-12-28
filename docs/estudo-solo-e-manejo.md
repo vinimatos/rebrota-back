@@ -146,7 +146,7 @@ regra corrigida vale para todos.
 ## Proposta, em etapas
 
 **Situação (dezembro de 2026):** as etapas 1 e 2 estão no app ("A terra dos pastos", migration 0120). As respostas e o
-exame ficam guardados e aparecem na tela do pasto, e **nenhuma conta usa isso ainda**. Pasto dividido ou juntado depois da
+exame ficam guardados e aparecem na tela do pasto, e **nenhuma conta usa isso ainda** (só a orientação de capim, em [estudo-capim-por-solo.md](estudo-capim-por-solo.md)). Pasto dividido ou juntado depois da
 resposta começa sem resposta: a terra das partes pode ser diferente. As etapas 3 a 6 não começaram.
 
 1. **Perguntar o solo de cada pasto** (opcional, com "não sei"): areia, misturado ou barro; pouca, média ou muita pedra;

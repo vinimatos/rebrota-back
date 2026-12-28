@@ -16,9 +16,13 @@ public static class SoloParaATela
     public const string TipoPdf = "application/pdf";
 
     public static SoloDoPastoDto DoPasto(ServicoSolo regra, FrasesSolo textos, SoloDoPasto? solo, IReadOnlyList<ExameSolo> exames, Guid fazendaId,
-        DateOnly hoje) =>
+        DateOnly hoje, QueCapimDto? queCapim) =>
         new(solo is null ? textos.SemResposta : regra.Resumo(solo.Respostas), solo is null ? [] : regra.Detalhes(solo, hoje), Respostas(solo),
-            [.. exames.Select(e => Exame(regra, textos, e, fazendaId, hoje))]);
+            [.. exames.Select(e => Exame(regra, textos, e, fazendaId, hoje))], queCapim);
+
+    public static QueCapimDto? QueCapim(ServicoCapimPorTerra regra, CapinsDaTerra? capins) => capins is null ? null
+        : new(capins.Resumo, [.. capins.Capins.GroupBy(c => c.Como).Select(g => new GrupoDeCapimDto(g.Key.Banco(), regra.Titulo(g.Key),
+            [.. g.Select(c => new CapimComMotivoDto(c.Nome, c.Motivo))]))], capins.Avisos);
 
     public static ExameDeSoloDto Exame(ServicoSolo regra, FrasesSolo textos, ExameSolo e, Guid fazendaId, DateOnly hoje) =>
         new(e.Id, e.Data, Frases.Preencher(textos.ExameDe, ("data", Datas.PorExtenso(e.Data, hoje))), e.Laboratorio,
